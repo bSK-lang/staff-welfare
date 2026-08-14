@@ -9,6 +9,9 @@ function getToken() {
 }
 
 function setSession(data) {
+  if (!data || !data.token) {
+    throw new Error('Invalid session data received');
+  }
   localStorage.setItem('wf_token', data.token);
   localStorage.setItem('wf_user',  JSON.stringify(data.user));
 }
@@ -28,37 +31,45 @@ async function apiFetch(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  try {
+    const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
 
-  // Unauthorised – kick back to login
-  if (res.status === 401) {
-    const user = getUser();
-    clearSession();
-    window.location.href = user?.role === 'admin' ? '/admin-login.html' : '/staff-login.html';
-    return;
+    // Unauthorised – kick back to login
+    if (res.status === 401) {
+      const user = getUser();
+      clearSession();
+      window.location.href = user?.role === 'admin' ? '/admin-login.html' : '/staff-login.html';
+      return;
+    }
+
+    const data = await res.json().catch(() => ({}));
+
+    // Password change required
+    if (res.status === 403 && data.must_change_password) {
+      window.location.href = '/change-password-required.html';
+      return;
+    }
+
+    // Other forbidden
+    if (res.status === 403) {
+      const user = getUser();
+      clearSession();
+      window.location.href = user?.role === 'admin' ? '/admin-login.html' : '/staff-login.html';
+      return;
+    }
+
+    if (!res.ok) {
+      const msg = data.error || (data.errors && data.errors.map(e => e.msg).join(', ')) || 'Request failed';
+      throw new Error(msg);
+    }
+    return data;
+  } catch (err) {
+    // Network or fetch error
+    if (err instanceof TypeError) {
+      throw new Error('Unable to connect to server. Please check your internet connection.');
+    }
+    throw err;
   }
-
-  const data = await res.json().catch(() => ({}));
-
-  // Password change required
-  if (res.status === 403 && data.must_change_password) {
-    window.location.href = '/change-password-required.html';
-    return;
-  }
-
-  // Other forbidden
-  if (res.status === 403) {
-    const user = getUser();
-    clearSession();
-    window.location.href = user?.role === 'admin' ? '/admin-login.html' : '/staff-login.html';
-    return;
-  }
-
-  if (!res.ok) {
-    const msg = data.error || (data.errors && data.errors.map(e => e.msg).join(', ')) || 'Request failed';
-    throw new Error(msg);
-  }
-  return data;
 }
 
 const api = {
