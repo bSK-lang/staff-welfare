@@ -90,7 +90,7 @@ function fmt(n, decimals = 2) {
 
 function fmtCurrency(n) {
   if (n == null || isNaN(n)) return '—';
-  return '₦' + fmt(n);
+  return 'GH₵' + fmt(n);
 }
 
 function fmtMonth(m) {
