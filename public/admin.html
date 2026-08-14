@@ -666,6 +666,7 @@ async function loadStaffList() {
         <td>
           <button class="btn btn-ghost btn-sm" onclick="toggleStaff(${s.id},${s.is_active})">${s.is_active?'🔒 Deactivate':'✅ Activate'}</button>
           <button class="btn btn-ghost btn-sm" onclick="openResetPw(${s.id},'${s.first_name} ${s.surname}')">🔑</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteStaff(${s.id},'${s.first_name} ${s.surname}')">🗑️</button>
         </td>
       </tr>`).join('')
     : '<tr><td colspan="7" class="table-empty">No staff accounts</td></tr>';
@@ -721,6 +722,21 @@ async function toggleStaff(id, currentActive) {
     toast(`Account ${action}d`);
     allStaff = [];
     loadStaffList();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function deleteStaff(id, name) {
+  if (!confirmAction(`⚠️ PERMANENTLY DELETE staff member "${name}"?\n\nThis will delete:\n- User account\n- Profile data\n- All financial records (contributions, loans, benefits, overheads)\n\nThis action CANNOT be undone!`)) return;
+  
+  // Double confirmation for safety
+  if (!confirmAction(`Are you absolutely sure? This will permanently delete all data for "${name}".`)) return;
+  
+  try {
+    await api.delete(`/admin/staff/${id}`);
+    toast('Staff member deleted successfully');
+    allStaff = [];
+    loadStaffList();
+    loadStaffOptions();
   } catch(e) { toast(e.message,'error'); }
 }
 

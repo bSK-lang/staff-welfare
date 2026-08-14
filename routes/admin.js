@@ -167,6 +167,25 @@ router.put('/staff/:id/reset-password', [
   }
 });
 
+// DELETE /api/admin/staff/:id - delete staff member permanently
+router.delete('/staff/:id', async (req, res) => {
+  const db = getDb();
+  try {
+    // Check if staff exists and is not admin
+    const user = await db.prepare('SELECT id, role FROM users WHERE id = ?').get(req.params.id);
+    if (!user) return res.status(404).json({ error: 'Staff member not found' });
+    if (user.role === 'admin') return res.status(403).json({ error: 'Cannot delete admin accounts' });
+
+    // Delete user (CASCADE will delete related records)
+    await db.prepare('DELETE FROM users WHERE id = ?').run(req.params.id);
+
+    res.json({ message: 'Staff member deleted successfully' });
+  } catch (err) {
+    console.error('Delete staff error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // ── Global Ledger ────────────────────────────────────────────────────────────
 
 // GET /api/admin/ledger  – system-wide financial summary
