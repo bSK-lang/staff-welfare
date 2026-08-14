@@ -1,5 +1,10 @@
 # Staff Welfare Scheme Management System
 
+[![GitHub](https://img.shields.io/badge/GitHub-bSK--lang%2Fstaff--welfare-blue?logo=github)](https://github.com/bSK-lang/staff-welfare)
+[![Node.js](https://img.shields.io/badge/Node.js-v14%2B-green?logo=node.js)](https://nodejs.org/)
+[![License](https://img.shields.io/badge/License-Proprietary-red)]()
+[![Status](https://img.shields.io/badge/Status-Production%20Ready-success)]()
+
 A comprehensive web application for managing staff welfare contributions, loans, benefits, and financial tracking with separate portals for Staff and Administrators.
 
 ## 🎯 Features
