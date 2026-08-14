@@ -42,9 +42,16 @@ async function allQuery(sql, params = []) {
 
 // Execute query (for inserts, updates, deletes)
 async function runQuery(sql, params = []) {
-  const result = await query(sql, params);
+  // For PostgreSQL INSERT statements, add RETURNING id if not present
+  let finalSql = sql;
+  if (sql.trim().toUpperCase().startsWith('INSERT') && !sql.toUpperCase().includes('RETURNING')) {
+    // Extract the table name to get the ID column
+    finalSql = sql.trim() + ' RETURNING id';
+  }
+  
+  const result = await query(finalSql, params);
   return {
-    lastID: result.rows[0]?.id || result.rows[0]?.lastval,
+    lastID: result.rows[0]?.id || null,
     changes: result.rowCount
   };
 }

@@ -72,21 +72,23 @@ router.post('/staff', [
       VALUES (?, ?, ?, 'staff', 1)
     `, [staff_number, email, hash]);
 
+    const userId = user.lastInsertRowid;
+
     await db.run(`
       INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, next_of_kin)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `, [user.lastInsertRowid, first_name, surname, other_names || null,
+    `, [userId, first_name, surname, other_names || null,
        phone || null, account_number || null, next_of_kin || null]);
 
     res.status(201).json({ 
-      id: user.lastInsertRowid, 
+      id: userId, 
       message: 'Staff account created',
       temporary_password: tempPassword,
       note: 'Share this password securely with the staff member. They will be required to change it on first login.'
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    console.error('Staff creation error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 
