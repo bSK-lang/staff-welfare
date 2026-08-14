@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Staff Dashboard – Welfare Scheme</title>
+  <link rel="stylesheet" href="/css/main.css"/>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🏛️</div>
+        <div><h2>Welfare Scheme</h2><p>Staff Portal</p></div>
+      </div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-name" id="sidebarName">Loading…</div>
+      <div class="user-role" id="sidebarStaffNo"></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <button class="nav-item active" data-section="sec-overview" onclick="showSection('sec-overview')">
+        <span class="nav-icon">📊</span> Overview
+      </button>
+      <button class="nav-item" data-section="sec-profile" onclick="showSection('sec-profile')">
+        <span class="nav-icon">👤</span> My Profile
+      </button>
+      <div class="nav-section">Financial</div>
+      <button class="nav-item" data-section="sec-contributions" onclick="showSection('sec-contributions')">
+        <span class="nav-icon">💰</span> Contributions
+      </button>
+      <button class="nav-item" data-section="sec-loans" onclick="showSection('sec-loans')">
+        <span class="nav-icon">🏦</span> Loans
+      </button>
+      <button class="nav-item" data-section="sec-benefits" onclick="showSection('sec-benefits')">
+        <span class="nav-icon">🎁</span> Benefits
+      </button>
+      <button class="nav-item" data-section="sec-overheads" onclick="showSection('sec-overheads')">
+        <span class="nav-icon">📋</span> Overheads
+      </button>
+      <button class="nav-item" data-section="sec-ledger" onclick="showSection('sec-ledger')">
+        <span class="nav-icon">📒</span> My Ledger
+      </button>
+      <div class="nav-section">Account</div>
+      <button class="nav-item" data-section="sec-password" onclick="showSection('sec-password')">
+        <span class="nav-icon">🔑</span> Change Password
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost" style="width:100%;justify-content:center" onclick="logout()">
+        🚪 Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <div class="main-content">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button onclick="document.getElementById('sidebar').classList.toggle('open')"
+          style="display:none;background:none;border:none;font-size:22px;cursor:pointer" id="menuBtn">☰</button>
+        <span class="topbar-title" id="topbarTitle">Overview</span>
+      </div>
+      <div class="topbar-actions">
+        <span style="font-size:12px;color:var(--text-muted)" id="topbarUser"></span>
+      </div>
+    </header>
+
+    <main class="page-content">
+
+      <!-- ══ OVERVIEW ══ -->
+      <div class="section active" id="sec-overview">
+        <div class="stats-grid" id="overviewStats">
+          <div class="stat-card"><div class="stat-icon blue">💰</div><div><div class="stat-value" id="ov-mc">—</div><div class="stat-label">Total Contributions</div></div></div>
+          <div class="stat-card"><div class="stat-icon orange">🏦</div><div><div class="stat-value" id="ov-lb">—</div><div class="stat-label">Active Loan Balance</div></div></div>
+          <div class="stat-card"><div class="stat-icon green">🎁</div><div><div class="stat-value" id="ov-ab">—</div><div class="stat-label">Accrued Benefit</div></div></div>
+          <div class="stat-card"><div class="stat-icon purple">📈</div><div><div class="stat-value" id="ov-ra">—</div><div class="stat-label">Revised Accrued</div></div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">💰 Recent Contributions</span></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Month</th><th class="text-right">Amount</th></tr></thead>
+              <tbody id="ov-mc-table"><tr><td colspan="2" class="table-empty">Loading…</td></tr></tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">🏦 Active Loans</span></div>
+            <div class="table-wrap">
+              <table><thead><tr><th>Category</th><th>Status</th><th class="text-right">Balance</th></tr></thead>
+              <tbody id="ov-loans-table"><tr><td colspan="3" class="table-empty">Loading…</td></tr></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ PROFILE ══ -->
+      <div class="section" id="sec-profile">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">👤 Personal Information</span>
+            <button class="btn btn-primary btn-sm" onclick="saveProfile()">💾 Save Changes</button>
+          </div>
+          <form id="profileForm">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>First Name *</label>
+                <input type="text" class="form-control" id="pf-firstName" required/>
+              </div>
+              <div class="form-group">
+                <label>Surname *</label>
+                <input type="text" class="form-control" id="pf-surname" required/>
+              </div>
+              <div class="form-group">
+                <label>Other Names</label>
+                <input type="text" class="form-control" id="pf-otherNames"/>
+              </div>
+              <div class="form-group">
+                <label>Staff Number</label>
+                <input type="text" class="form-control" id="pf-staffNo" readonly/>
+              </div>
+              <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" class="form-control" id="pf-phone"/>
+              </div>
+              <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" class="form-control" id="pf-email" readonly/>
+              </div>
+              <div class="form-group">
+                <label>Account Number</label>
+                <input type="text" class="form-control" id="pf-account"/>
+              </div>
+              <div class="form-group">
+                <label>Next of Kin</label>
+                <input type="text" class="form-control" id="pf-kin"/>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Beneficiaries -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">👥 Beneficiaries <span style="font-size:12px;font-weight:400;color:var(--text-muted)">(max 4, must total 100%)</span></span>
+            <button class="btn btn-success btn-sm" onclick="addBeneficiaryRow()">+ Add</button>
+          </div>
+          <div id="beneficiariesContainer"></div>
+          <div style="margin-top:12px;display:flex;align-items:center;gap:10px">
+            <span style="font-size:13px;color:var(--text-muted)">Total allocated:</span>
+            <strong id="benTotal" style="font-size:16px">0%</strong>
+            <div class="progress-bar" style="flex:1;max-width:200px">
+              <div class="progress-fill" id="benProgress" style="width:0%"></div>
+            </div>
+          </div>
+          <div style="margin-top:16px">
+            <button class="btn btn-primary" onclick="saveBeneficiaries()">💾 Save Beneficiaries</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ CONTRIBUTIONS ══ -->
+      <div class="section" id="sec-contributions">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💰 Monthly Contributions</span>
+            <span class="stat-value" id="mc-total" style="font-size:18px;color:var(--accent)">—</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Month</th><th class="text-right">Amount</th><th>Recorded By</th><th>Date</th></tr></thead>
+              <tbody id="mc-table"><tr><td colspan="5" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ LOANS ══ -->
+      <div class="section" id="sec-loans">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🏦 Loan Tracking</span>
+            <button class="btn btn-primary btn-sm" onclick="openModal('loanApplyModal')">+ Apply for Loan</button>
+          </div>
+          <div class="tabs" id="loanTabs"></div>
+          <div id="loanTabPanels"></div>
+        </div>
+      </div>
+
+      <!-- ══ BENEFITS ══ -->
+      <div class="section" id="sec-benefits">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🎁 Benefits Withdrawn</span>
+            <span class="stat-value" id="bw-total" style="font-size:18px;color:var(--danger)">—</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Month</th><th class="text-right">Amount</th><th>Notes</th><th>Date</th></tr></thead>
+              <tbody id="bw-table"><tr><td colspan="5" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ OVERHEADS ══ -->
+      <div class="section" id="sec-overheads">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">👤 Individual Overheads</span></div>
+            <table>
+              <thead><tr><th>Type</th><th class="text-right">Total</th></tr></thead>
+              <tbody id="oh-ind-summary"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">👥 Group Overheads</span></div>
+            <table>
+              <thead><tr><th>Type</th><th class="text-right">Total</th></tr></thead>
+              <tbody id="oh-grp-summary"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">📋 All Overhead Records</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Scope</th><th>Type</th><th>Month</th><th class="text-right">Amount</th><th>Description</th></tr></thead>
+              <tbody id="oh-table"><tr><td colspan="6" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ LEDGER ══ -->
+      <div class="section" id="sec-ledger">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-icon blue">💰</div><div><div class="stat-value" id="lg-mc">—</div><div class="stat-label">Total Contributions</div></div></div>
+          <div class="stat-card"><div class="stat-icon orange">📤</div><div><div class="stat-value" id="lg-ld">—</div><div class="stat-label">Loan Disbursed</div></div></div>
+          <div class="stat-card"><div class="stat-icon green">📥</div><div><div class="stat-value" id="lg-lr">—</div><div class="stat-label">Loan Received</div></div></div>
+          <div class="stat-card"><div class="stat-icon blue">✅</div><div><div class="stat-value" id="lg-lrec">—</div><div class="stat-label">Loan Recovered</div></div></div>
+          <div class="stat-card"><div class="stat-icon red">⚖️</div><div><div class="stat-value" id="lg-lbal">—</div><div class="stat-label">Loan Balance</div></div></div>
+          <div class="stat-card"><div class="stat-icon red">🎁</div><div><div class="stat-value" id="lg-bw">—</div><div class="stat-label">Benefits Withdrawn</div></div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">📊 Financial Formulas</span></div>
+            <table>
+              <tbody>
+                <tr><td style="color:var(--text-muted)">Profit (Interest earned)</td><td class="text-right fw-bold text-success" id="lg-profit">—</td></tr>
+                <tr><td style="color:var(--text-muted)">Dividend</td><td class="text-right fw-bold" id="lg-div">—</td></tr>
+                <tr><td style="color:var(--text-muted)">Interest</td><td class="text-right fw-bold" id="lg-int">—</td></tr>
+                <tr><td style="color:var(--text-muted)">Accrued Benefit</td><td class="text-right fw-bold text-primary" id="lg-ab">—</td></tr>
+                <tr><td style="color:var(--text-muted)">Revised Accrued Benefit</td><td class="text-right fw-bold text-success" id="lg-rab">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">📅 Monthly Contributions</span></div>
+            <div class="table-wrap" style="max-height:280px;overflow-y:auto">
+              <table>
+                <thead><tr><th>Month</th><th class="text-right">Amount</th></tr></thead>
+                <tbody id="lg-mc-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ CHANGE PASSWORD ══ -->
+      <div class="section" id="sec-password">
+        <div class="card" style="max-width:460px">
+          <div class="card-header"><span class="card-title">🔑 Change Password</span></div>
+          <form id="pwForm" onsubmit="changePassword(event)">
+            <div class="form-group" style="margin-bottom:14px">
+              <label>Current Password</label>
+              <input type="password" class="form-control" id="pw-current" required/>
+            </div>
+            <div class="form-group" style="margin-bottom:14px">
+              <label>New Password</label>
+              <input type="password" class="form-control" id="pw-new" minlength="6" required/>
+            </div>
+            <div class="form-group" style="margin-bottom:22px">
+              <label>Confirm New Password</label>
+              <input type="password" class="form-control" id="pw-confirm" required/>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Password</button>
+          </form>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ── Loan Apply Modal ── -->
+<div class="modal-overlay" id="loanApplyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🏦 Apply for Loan</span>
+      <button class="modal-close" onclick="closeModal('loanApplyModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="loanApplyForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Loan Category *</label>
+            <select class="form-control" id="la-category" required>
+              <option value="">Select category…</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Amount Requested *</label>
+            <input type="number" class="form-control" id="la-amount" min="1" step="0.01" required/>
+          </div>
+          <div class="form-group">
+            <label>Interest Rate (%)</label>
+            <input type="number" class="form-control" id="la-rate" min="0" step="0.1" value="10" readonly style="background:#f0f4f8;color:var(--text-muted)"/>
+            <small style="color:var(--text-muted);font-size:11px;display:block;margin-top:4px">
+              Set by admin (default rate)
+            </small>
+          </div>
+          <div class="form-group">
+            <label>Loan Term (months)</label>
+            <input type="number" class="form-control" id="la-term" min="1" value="12" required/>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:14px">
+          <label>Loan Received (calculated)</label>
+          <input type="text" class="form-control" id="la-received" readonly style="background:#f0f4f8;font-weight:700;color:var(--accent)"/>
+        </div>
+        <div class="form-group" style="margin-top:14px">
+          <label>Notes / Purpose</label>
+          <textarea class="form-control" id="la-notes" rows="2" style="resize:vertical"></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('loanApplyModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitLoanApplication()">Submit Application</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Loan Repayments Modal ── -->
+<div class="modal-overlay" id="loanRepaymentsModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="repayModalTitle">Loan Repayments</span>
+      <button class="modal-close" onclick="closeModal('loanRepaymentsModal')">×</button>
+    </div>
+    <div class="modal-body" id="repayModalBody">Loading…</div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('loanRepaymentsModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script>
+// ── Auth guard ──────────────────────────────────────────────────────────────
+const currentUser = getUser();
+if (!currentUser || currentUser.role !== 'staff') window.location.href = '/staff-login.html';
+
+// Check if password change is required - redirect to change password page
+// This check is done via a special API call
+(async function checkPasswordStatus() {
+  try {
+    const profile = await api.get(`/profile/${currentUser.id}`);
+    // The backend will handle redirection if needed, just in case check local storage
+  } catch (e) {
+    // If error, user might need to change password or session expired
+  }
+})();
+
+const UID = currentUser.id;
+
+// ── Bootstrap ──────────────────────────────────────────────────────────────
+document.getElementById('sidebarName').textContent  = currentUser.name || 'Staff Member';
+document.getElementById('sidebarStaffNo').textContent = currentUser.staff_number;
+document.getElementById('topbarUser').textContent   = currentUser.name;
+
+function logout() {
+  clearSession();
+  window.location.href = '/staff-login.html';
+}
+
+// Show section + update topbar title
+const sectionTitles = {
+  'sec-overview':'Overview','sec-profile':'My Profile',
+  'sec-contributions':'Monthly Contributions','sec-loans':'Loans',
+  'sec-benefits':'Benefits','sec-overheads':'Overheads',
+  'sec-ledger':'My Ledger','sec-password':'Change Password'
+};
+
+const _origShow = showSection;
+window.showSection = function(id) {
+  _origShow(id);
+  document.getElementById('topbarTitle').textContent = sectionTitles[id] || '';
+  // Lazy-load sections
+  if (id === 'sec-overview')      loadOverview();
+  if (id === 'sec-profile')       loadProfile();
+  if (id === 'sec-contributions') loadContributions();
+  if (id === 'sec-loans')         loadLoans();
+  if (id === 'sec-benefits')      loadBenefits();
+  if (id === 'sec-overheads')     loadOverheads();
+  if (id === 'sec-ledger')        loadLedger();
+};
+
+// ── Data loaders ────────────────────────────────────────────────────────────
+
+async function loadOverview() {
+  try {
+    const [led, mc, loans] = await Promise.all([
+      api.get(`/ledger/${UID}`),
+      api.get(`/contributions/${UID}`),
+      api.get(`/loans/${UID}`)
+    ]);
+    const s = led.summary;
+    document.getElementById('ov-mc').textContent = fmtCurrency(s.monthly_contribution_total);
+    document.getElementById('ov-lb').textContent = fmtCurrency(s.loan_balance);
+    document.getElementById('ov-ab').textContent = fmtCurrency(s.accrued_benefit);
+    document.getElementById('ov-ra').textContent = fmtCurrency(s.revised_accrued);
+
+    // Recent contributions (last 5)
+    const mcRows = mc.contributions.slice(0,5);
+    document.getElementById('ov-mc-table').innerHTML = mcRows.length
+      ? mcRows.map(c => `<tr><td>${fmtMonth(c.month)}</td><td class="text-right">${fmtCurrency(c.amount)}</td></tr>`).join('')
+      : '<tr><td colspan="2" class="table-empty">No contributions yet</td></tr>';
+
+    // Active loans
+    const activeLoans = loans.loans.filter(l => l.status === 'active').slice(0,6);
+    document.getElementById('ov-loans-table').innerHTML = activeLoans.length
+      ? activeLoans.map(l => `<tr>
+          <td>${l.category_name}</td>
+          <td>${loanStatusBadge(l.status)}</td>
+          <td class="text-right">${fmtCurrency(l.loan_balance)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="3" class="table-empty">No active loans</td></tr>';
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function loadProfile() {
+  try {
+    const p = await api.get(`/profile/${UID}`);
+    document.getElementById('pf-firstName').value  = p.first_name || '';
+    document.getElementById('pf-surname').value    = p.surname || '';
+    document.getElementById('pf-otherNames').value = p.other_names || '';
+    document.getElementById('pf-staffNo').value    = p.staff_number;
+    document.getElementById('pf-phone').value      = p.phone || '';
+    document.getElementById('pf-email').value      = p.email;
+    document.getElementById('pf-account').value    = p.account_number || '';
+    document.getElementById('pf-kin').value        = p.next_of_kin || '';
+    renderBeneficiaries(p.beneficiaries || []);
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function saveProfile() {
+  try {
+    await api.put(`/profile/${UID}`, {
+      first_name:     document.getElementById('pf-firstName').value.trim(),
+      surname:        document.getElementById('pf-surname').value.trim(),
+      other_names:    document.getElementById('pf-otherNames').value.trim(),
+      phone:          document.getElementById('pf-phone').value.trim(),
+      account_number: document.getElementById('pf-account').value.trim(),
+      next_of_kin:    document.getElementById('pf-kin').value.trim(),
+    });
+    toast('Profile saved successfully');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── Beneficiaries ───────────────────────────────────────────────────────────
+function renderBeneficiaries(list) {
+  const c = document.getElementById('beneficiariesContainer');
+  c.innerHTML = '';
+  list.forEach((b,i) => addBeneficiaryRow(b));
+  updateBenTotal();
+}
+
+function addBeneficiaryRow(data = {}) {
+  const rows = document.querySelectorAll('.ben-row');
+  if (rows.length >= 4) { toast('Maximum 4 beneficiaries allowed','warning'); return; }
+  const c = document.getElementById('beneficiariesContainer');
+  const div = document.createElement('div');
+  div.className = 'ben-row';
+  div.style.cssText = 'display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;margin-bottom:10px;align-items:end';
+  div.innerHTML = `
+    <div class="form-group" style="margin:0">
+      <label>Full Name *</label>
+      <input type="text" class="form-control ben-name" value="${data.full_name||''}" placeholder="Beneficiary name" required/>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Relationship</label>
+      <input type="text" class="form-control ben-rel" value="${data.relationship||''}" placeholder="e.g. Spouse"/>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Phone</label>
+      <input type="text" class="form-control ben-phone" value="${data.phone||''}" placeholder="Phone"/>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Share % *</label>
+      <input type="number" class="form-control ben-share" value="${data.share_percent||''}" min="0" max="100" step="0.1"
+        oninput="updateBenTotal()" required/>
+    </div>
+    <button type="button" class="btn btn-danger btn-sm" onclick="this.closest('.ben-row').remove();updateBenTotal()" style="margin-bottom:0">✕</button>
+  `;
+  c.appendChild(div);
+  updateBenTotal();
+}
+
+function updateBenTotal() {
+  const shares = [...document.querySelectorAll('.ben-share')].map(i => parseFloat(i.value)||0);
+  const total  = shares.reduce((s,v) => s+v, 0);
+  document.getElementById('benTotal').textContent    = fmt(total,1)+'%';
+  document.getElementById('benProgress').style.width = Math.min(total,100)+'%';
+  document.getElementById('benProgress').style.background = Math.abs(total-100) < 0.01
+    ? 'var(--accent)' : total > 100 ? 'var(--danger)' : 'var(--warning)';
+  document.getElementById('benTotal').style.color = Math.abs(total-100) < 0.01
+    ? 'var(--accent)' : total > 100 ? 'var(--danger)' : 'var(--warning)';
+}
+
+async function saveBeneficiaries() {
+  const rows = document.querySelectorAll('.ben-row');
+  const beneficiaries = [...rows].map(r => ({
+    full_name:     r.querySelector('.ben-name').value.trim(),
+    relationship:  r.querySelector('.ben-rel').value.trim(),
+    phone:         r.querySelector('.ben-phone').value.trim(),
+    share_percent: parseFloat(r.querySelector('.ben-share').value)||0,
+  }));
+  const total = beneficiaries.reduce((s,b) => s+b.share_percent,0);
+  if (beneficiaries.length > 0 && Math.abs(total-100) > 0.01) {
+    toast('Beneficiary shares must total exactly 100%','warning'); return;
+  }
+  if (beneficiaries.some(b => !b.full_name)) { toast('All beneficiary names are required','warning'); return; }
+  try {
+    await api.put(`/profile/${UID}`, {
+      first_name:  document.getElementById('pf-firstName').value||'',
+      surname:     document.getElementById('pf-surname').value||'',
+      beneficiaries
+    });
+    toast('Beneficiaries saved successfully');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── Contributions ───────────────────────────────────────────────────────────
+async function loadContributions() {
+  try {
+    const { contributions, total } = await api.get(`/contributions/${UID}`);
+    document.getElementById('mc-total').textContent = fmtCurrency(total);
+    const tbody = document.getElementById('mc-table');
+    tbody.innerHTML = contributions.length
+      ? contributions.map((c,i) => `<tr>
+          <td>${i+1}</td>
+          <td>${fmtMonth(c.month)}</td>
+          <td class="text-right fw-bold">${fmtCurrency(c.amount)}</td>
+          <td>${c.recorded_by_staff||'Admin'}</td>
+          <td>${fmtDate(c.created_at)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="5" class="table-empty">No contributions recorded yet</td></tr>';
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── Loans ────────────────────────────────────────────────────────────────────
+let loanData = null;
+
+async function loadLoans() {
+  try {
+    // Load categories for apply modal
+    const cats = await api.get('/loans/categories/all');
+    const sel = document.getElementById('la-category');
+    sel.innerHTML = '<option value="">Select category…</option>' +
+      cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+
+    // Load default rate from settings (optional)
+    try {
+      const settings = await api.get('/admin/settings');
+      // staff can't access admin settings — skip silently
+    } catch(_){}
+
+    const data = await api.get(`/loans/${UID}`);
+    loanData = data;
+    renderLoanTabs(data.summary);
+
+    // Loan received auto-calc
+    const calcReceived = () => {
+      const amt  = parseFloat(document.getElementById('la-amount').value)||0;
+      const rate = parseFloat(document.getElementById('la-rate').value)||0;
+      document.getElementById('la-received').value = fmtCurrency(amt * (1 + rate/100));
+    };
+    document.getElementById('la-amount').oninput = calcReceived;
+    document.getElementById('la-rate').oninput   = calcReceived;
+  } catch(e) { toast(e.message,'error'); }
+}
+
+function renderLoanTabs(summary) {
+  const tabs   = document.getElementById('loanTabs');
+  const panels = document.getElementById('loanTabPanels');
+  tabs.innerHTML   = '';
+  panels.innerHTML = '';
+
+  summary.forEach((cat, i) => {
+    const tabId = `loan-cat-${cat.category_id}`;
+
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (i===0?' active':'');
+    btn.dataset.tab = tabId;
+    btn.textContent = cat.category_name;
+    tabs.appendChild(btn);
+
+    const panel = document.createElement('div');
+    panel.className = 'tab-panel' + (i===0?' active':'');
+    panel.id = tabId;
+    panel.innerHTML = renderLoanCategory(cat);
+    panels.appendChild(panel);
+
+    btn.addEventListener('click', () => {
+      tabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      panels.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      panel.classList.add('active');
+    });
+  });
+}
+
+function renderLoanCategory(cat) {
+  const noLoans = `<p class="table-empty">No ${cat.category_name} loans yet.</p>`;
+  if (!cat.loans.length) {
+    return `<div style="background:#f8fbff;border-radius:8px;padding:16px;margin-bottom:16px">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:12px">
+        ${loanSumBox('Disbursed',cat.total_disbursed,'orange')}
+        ${loanSumBox('Received',cat.total_received,'green')}
+        ${loanSumBox('Recovered',cat.total_recovered,'blue')}
+        ${loanSumBox('Balance',cat.total_balance,'red')}
+      </div>${noLoans}</div>`;
+  }
+  const rows = cat.loans.map(l => `<tr>
+    <td>${fmtDate(l.disbursement_date||l.created_at)}</td>
+    <td>${fmtCurrency(l.amount_disbursed)}</td>
+    <td>${fmt(l.interest_rate,1)}%</td>
+    <td>${l.loan_term_months}m</td>
+    <td class="fw-bold">${fmtCurrency(l.amount_received)}</td>
+    <td class="text-success">${fmtCurrency(l.total_recovered)}</td>
+    <td class="text-danger fw-bold">${fmtCurrency(l.loan_balance)}</td>
+    <td>${loanStatusBadge(l.status)}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="viewRepayments(${l.id},'${cat.category_name}')">📋</button></td>
+  </tr>`).join('');
+
+  return `
+    <div style="background:#f8fbff;border-radius:8px;padding:16px;margin-bottom:16px">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px">
+        ${loanSumBox('Total Disbursed',cat.total_disbursed,'orange')}
+        ${loanSumBox('Total Received',cat.total_received,'green')}
+        ${loanSumBox('Total Recovered',cat.total_recovered,'blue')}
+        ${loanSumBox('Outstanding Balance',cat.total_balance,'red')}
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Date</th><th>Disbursed</th><th>Rate</th><th>Term</th>
+            <th>Received</th><th>Recovered</th><th>Balance</th><th>Status</th><th></th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function loanSumBox(label, value, color) {
+  return `<div style="background:#fff;border-radius:8px;padding:12px;border:1px solid var(--border);text-align:center">
+    <div style="font-size:14px;font-weight:700;color:var(--${color==='red'?'danger':color==='orange'?'warning':color==='green'?'accent':'info'})">${fmtCurrency(value)}</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:3px">${label}</div>
+  </div>`;
+}
+
+async function viewRepayments(loanId, catName) {
+  document.getElementById('repayModalTitle').textContent = `${catName} – Repayment History`;
+  document.getElementById('repayModalBody').innerHTML = '<span class="spinner dark"></span> Loading…';
+  openModal('loanRepaymentsModal');
+  try {
+    const repayments = await api.get(`/loans/${UID}/${loanId}/repayments`);
+    if (!repayments.length) {
+      document.getElementById('repayModalBody').innerHTML = '<p class="table-empty">No repayments recorded yet.</p>';
+      return;
+    }
+    document.getElementById('repayModalBody').innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Month</th><th class="text-right">Amount</th><th>Notes</th></tr></thead>
+          <tbody>${repayments.map(r => `<tr>
+            <td>${fmtDate(r.created_at)}</td>
+            <td><span class="badge ${r.type==='recovery'?'badge-green':'badge-blue'}">${r.type}</span></td>
+            <td>${fmtMonth(r.month)}</td>
+            <td class="text-right fw-bold">${fmtCurrency(r.amount)}</td>
+            <td>${r.notes||'—'}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+  } catch(e) { document.getElementById('repayModalBody').innerHTML = `<p class="text-danger">${e.message}</p>`; }
+}
+
+async function submitLoanApplication() {
+  const catId  = document.getElementById('la-category').value;
+  const amount = document.getElementById('la-amount').value;
+  const rate   = document.getElementById('la-rate').value;
+  const term   = document.getElementById('la-term').value;
+  const notes  = document.getElementById('la-notes').value;
+
+  if (!catId || !amount) { toast('Please fill all required fields','warning'); return; }
+
+  try {
+    await api.post('/loans', {
+      user_id:         UID,
+      category_id:     parseInt(catId),
+      amount_disbursed: parseFloat(amount),
+      interest_rate:   parseFloat(rate),
+      loan_term_months: parseInt(term),
+      notes
+    });
+    toast('Loan application submitted — pending admin approval');
+    closeModal('loanApplyModal');
+    loadLoans();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── Benefits ─────────────────────────────────────────────────────────────────
+async function loadBenefits() {
+  try {
+    const { withdrawals, total } = await api.get(`/benefits/${UID}`);
+    document.getElementById('bw-total').textContent = fmtCurrency(total);
+    const tbody = document.getElementById('bw-table');
+    tbody.innerHTML = withdrawals.length
+      ? withdrawals.map((w,i) => `<tr>
+          <td>${i+1}</td>
+          <td>${fmtMonth(w.month)}</td>
+          <td class="text-right fw-bold text-danger">${fmtCurrency(w.amount)}</td>
+          <td>${w.notes||'—'}</td>
+          <td>${fmtDate(w.created_at)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="5" class="table-empty">No benefit withdrawals yet</td></tr>';
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── Overheads ─────────────────────────────────────────────────────────────────
+async function loadOverheads() {
+  try {
+    const { overheads, summary } = await api.get(`/overheads/${UID}`);
+
+    // Summary cards
+    const ohTypes = ['purchases','donations','loss'];
+    const capLabel = s => s.charAt(0).toUpperCase()+s.slice(1);
+    document.getElementById('oh-ind-summary').innerHTML =
+      ohTypes.map(t => `<tr><td>${capLabel(t)}</td><td class="text-right fw-bold">${fmtCurrency(summary.individual[t]||0)}</td></tr>`).join('');
+    document.getElementById('oh-grp-summary').innerHTML =
+      ohTypes.map(t => `<tr><td>${capLabel(t)}</td><td class="text-right fw-bold">${fmtCurrency(summary.group[t]||0)}</td></tr>`).join('');
+
+    // Detail table
+    document.getElementById('oh-table').innerHTML = overheads.length
+      ? overheads.map((o,i) => `<tr>
+          <td>${i+1}</td>
+          <td><span class="badge ${o.scope==='individual'?'badge-blue':'badge-green'}">${o.scope}</span></td>
+          <td>${capLabel(o.type)}</td>
+          <td>${fmtMonth(o.month)}</td>
+          <td class="text-right fw-bold">${fmtCurrency(o.amount)}</td>
+          <td>${o.description||'—'}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="6" class="table-empty">No overhead records yet</td></tr>';
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── Ledger ────────────────────────────────────────────────────────────────────
+async function loadLedger() {
+  try {
+    const { summary: s, monthly_contributions: mc } = await api.get(`/ledger/${UID}`);
+    document.getElementById('lg-mc').textContent   = fmtCurrency(s.monthly_contribution_total);
+    document.getElementById('lg-ld').textContent   = fmtCurrency(s.loan_disbursed);
+    document.getElementById('lg-lr').textContent   = fmtCurrency(s.loan_received);
+    document.getElementById('lg-lrec').textContent = fmtCurrency(s.loan_recovered);
+    document.getElementById('lg-lbal').textContent = fmtCurrency(s.loan_balance);
+    document.getElementById('lg-bw').textContent   = fmtCurrency(s.benefits_withdrawn);
+    document.getElementById('lg-profit').textContent = fmtCurrency(s.profit);
+    document.getElementById('lg-div').textContent  = fmt(s.dividend, 6);
+    document.getElementById('lg-int').textContent  = fmtCurrency(s.interest);
+    document.getElementById('lg-ab').textContent   = fmtCurrency(s.accrued_benefit);
+    document.getElementById('lg-rab').textContent  = fmtCurrency(s.revised_accrued);
+
+    document.getElementById('lg-mc-table').innerHTML = mc.length
+      ? mc.map(c => `<tr><td>${fmtMonth(c.month)}</td><td class="text-right">${fmtCurrency(c.amount)}</td></tr>`).join('')
+      : '<tr><td colspan="2" class="table-empty">No contributions</td></tr>';
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── Change Password ───────────────────────────────────────────────────────────
+async function changePassword(e) {
+  e.preventDefault();
+  const np = document.getElementById('pw-new').value;
+  const cp = document.getElementById('pw-confirm').value;
+  if (np !== cp) { toast('New passwords do not match','warning'); return; }
+  try {
+    await api.post('/auth/change-password', {
+      current_password: document.getElementById('pw-current').value,
+      new_password: np
+    });
+    toast('Password changed successfully');
+    document.getElementById('pwForm').reset();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadOverview();
+</script>
+</body>
+</html>

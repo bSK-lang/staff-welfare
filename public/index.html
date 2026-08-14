@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Staff Welfare Scheme</title>
+  <link rel="stylesheet" href="/css/main.css"/>
+</head>
+<body class="login-page">
+<div class="login-card" style="text-align:center;max-width:520px">
+  <div class="logo">
+    <div class="icon">🏛️</div>
+    <h1>Staff Welfare Scheme</h1>
+    <p class="subtitle">Management System</p>
+  </div>
+  
+  <div style="margin:32px 0 24px;padding:24px;background:#f8fbff;border-radius:10px;border:1px solid var(--border)">
+    <h3 style="font-size:16px;color:var(--primary);margin-bottom:12px">🔐 Secure Access Portals</h3>
+    <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:16px">
+      This system uses separate secure portals for Staff and Administrators.
+      Please use the appropriate URL provided to you by your system administrator.
+    </p>
+    <div style="text-align:left;font-size:12px;color:var(--text-muted);background:#fff;padding:14px;border-radius:8px">
+      <div style="margin-bottom:8px">
+        <strong style="color:var(--primary)">👤 Staff Portal:</strong><br/>
+        <code style="background:#f0f4f8;padding:2px 6px;border-radius:4px;font-size:11px">/staff-login.html</code>
+      </div>
+      <div>
+        <strong style="color:#6c3483">🛡️ Admin Portal:</strong><br/>
+        <code style="background:#f0f4f8;padding:2px 6px;border-radius:4px;font-size:11px">/admin-login.html</code>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:20px;background:#fff9e6;border-radius:10px;border:1px solid #f9e79f">
+    <div style="font-size:12px;color:#935116;text-align:left">
+      <strong>ℹ️ Note:</strong> For security reasons, portal links are not publicly displayed. 
+      Contact your system administrator if you need access credentials.
+    </div>
+  </div>
+</div>
+<script src="/js/api.js"></script>
+<script>
+  const u = getUser();
+  if (u && u.role === 'staff') window.location.href = '/staff.html';
+  if (u && u.role === 'admin') window.location.href = '/admin.html';
+</script>
+</body>
+</html>

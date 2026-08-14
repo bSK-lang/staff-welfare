@@ -1,0 +1,231 @@
+// Database schema using sqlite3 with promises
+const sqlite3 = require('sqlite3').verbose();
+const path = require('path');
+const bcrypt = require('bcryptjs');
+
+const DB_PATH = path.join(__dirname, 'welfare.db');
+let db;
+
+// Promisify database operations
+function runAsync(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.run(sql, params, function(err) {
+      if (err) reject(err);
+      else resolve({ lastID: this.lastID, changes: this.changes });
+    });
+  });
+}
+
+function getAsync(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => {
+      if (err) reject(err);
+      else resolve(row);
+    });
+  });
+}
+
+function allAsync(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.all(sql, params, (err, rows) => {
+      if (err) reject(err);
+      else resolve(rows);
+    });
+  });
+}
+
+function execAsync(sql) {
+  return new Promise((resolve, reject) => {
+    db.exec(sql, (err) => {
+      if (err) reject(err);
+      else resolve();
+    });
+  });
+}
+
+function getDb() {
+  if (!db) {
+    db = new sqlite3.Database(DB_PATH);
+  }
+  // Return wrapped db with promise methods
+  return {
+    run: runAsync,
+    get: getAsync,
+    all: allAsync,
+    exec: execAsync,
+    prepare: (sql) => db.prepare(sql) // For compatibility
+  };
+}
+
+async function initializeDatabase() {
+  db = new sqlite3.Database(DB_PATH);
+  
+  await execAsync('PRAGMA foreign_keys = ON');
+
+  // Create all tables
+  await execAsync(`
+    CREATE TABLE IF NOT EXISTS users (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      staff_number TEXT UNIQUE NOT NULL,
+      email       TEXT UNIQUE NOT NULL,
+      password    TEXT NOT NULL,
+      role        TEXT NOT NULL DEFAULT 'staff' CHECK(role IN ('staff','admin')),
+      is_active   INTEGER NOT NULL DEFAULT 1,
+      must_change_password INTEGER NOT NULL DEFAULT 0,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS profiles (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id       INTEGER NOT NULL UNIQUE,
+      first_name    TEXT NOT NULL,
+      surname       TEXT NOT NULL,
+      other_names   TEXT,
+      phone         TEXT,
+      account_number TEXT,
+      next_of_kin   TEXT,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS beneficiaries (
+      id            INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id       INTEGER NOT NULL,
+      full_name     TEXT NOT NULL,
+      relationship  TEXT,
+      phone         TEXT,
+      share_percent REAL NOT NULL DEFAULT 0,
+      created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS monthly_contributions (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id     INTEGER NOT NULL,
+      amount      REAL NOT NULL,
+      month       TEXT NOT NULL,
+      notes       TEXT,
+      recorded_by INTEGER,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS loan_categories (
+      id    INTEGER PRIMARY KEY AUTOINCREMENT,
+      name  TEXT NOT NULL UNIQUE
+    );
+
+    CREATE TABLE IF NOT EXISTS loans (
+      id                INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id           INTEGER NOT NULL,
+      category_id       INTEGER NOT NULL,
+      amount_disbursed  REAL NOT NULL,
+      interest_rate     REAL NOT NULL DEFAULT 0,
+      loan_term_months  INTEGER NOT NULL DEFAULT 12,
+      amount_received   REAL NOT NULL,
+      amount_recovered  REAL NOT NULL DEFAULT 0,
+      amount_refunded   REAL NOT NULL DEFAULT 0,
+      status            TEXT NOT NULL DEFAULT 'pending',
+      disbursement_date TEXT,
+      approved_by       INTEGER,
+      notes             TEXT,
+      created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS loan_repayments (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      loan_id     INTEGER NOT NULL,
+      user_id     INTEGER NOT NULL,
+      amount      REAL NOT NULL,
+      type        TEXT NOT NULL DEFAULT 'recovery',
+      month       TEXT NOT NULL,
+      recorded_by INTEGER,
+      notes       TEXT,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS benefits_withdrawn (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id     INTEGER NOT NULL,
+      amount      REAL NOT NULL,
+      month       TEXT NOT NULL,
+      notes       TEXT,
+      recorded_by INTEGER,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS overheads (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id     INTEGER NOT NULL,
+      scope       TEXT NOT NULL DEFAULT 'individual',
+      type        TEXT NOT NULL,
+      amount      REAL NOT NULL,
+      month       TEXT NOT NULL,
+      description TEXT,
+      recorded_by INTEGER,
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS system_settings (
+      key         TEXT PRIMARY KEY,
+      value       TEXT NOT NULL,
+      description TEXT,
+      updated_by  INTEGER,
+      updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS accrued_benefits (
+      id              INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id         INTEGER NOT NULL,
+      period          TEXT NOT NULL,
+      accrued_benefit REAL NOT NULL DEFAULT 0,
+      interest_earned REAL NOT NULL DEFAULT 0,
+      profit_share    REAL NOT NULL DEFAULT 0,
+      created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(user_id, period)
+    );
+  `);
+
+  // Seed loan categories
+  const catCount = await getAsync('SELECT COUNT(*) as count FROM loan_categories');
+  if (catCount.count === 0) {
+    const categories = ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group', 'Xmas', 'Easter', 'Chairman', 'Other'];
+    for (const cat of categories) {
+      await runAsync('INSERT INTO loan_categories (name) VALUES (?)', [cat]);
+    }
+  }
+
+  // Seed system settings
+  const setCount = await getAsync('SELECT COUNT(*) as count FROM system_settings');
+  if (setCount.count === 0) {
+    await runAsync(`INSERT INTO system_settings (key, value, description) VALUES (?, ?, ?)`,
+      ['default_interest_rate', '10', 'Default loan interest rate (%)']);
+    await runAsync(`INSERT INTO system_settings (key, value, description) VALUES (?, ?, ?)`,
+      ['default_loan_term', '12', 'Default loan term in months']);
+    await runAsync(`INSERT INTO system_settings (key, value, description) VALUES (?, ?, ?)`,
+      ['current_financial_period', new Date().toISOString().slice(0,7), 'Current active financial period']);
+  }
+
+  // Seed default admin
+  const adminExists = await getAsync("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
+  if (!adminExists) {
+    const hash = bcrypt.hashSync('Admin@1234', 12);
+    const adminUser = await runAsync(`
+      INSERT INTO users (staff_number, email, password, role)
+      VALUES (?, ?, ?, ?)
+    `, ['ADMIN001', 'admin@welfare.org', hash, 'admin']);
+
+    await runAsync(`
+      INSERT INTO profiles (user_id, first_name, surname)
+      VALUES (?, ?, ?)
+    `, [adminUser.lastID, 'System', 'Administrator']);
+
+    console.log('✅ Default admin created: admin@welfare.org / Admin@1234');
+  }
+
+  console.log('✅ Database initialized successfully');
+  return getDb();
+}
+
+module.exports = { getDb, initializeDatabase };

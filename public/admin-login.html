@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin Login – Welfare Scheme</title>
+  <link rel="stylesheet" href="/css/main.css"/>
+  <style>
+    .login-card .icon { background: #8e44ad !important; }
+    .btn-admin { background: #8e44ad; color:#fff; }
+    .btn-admin:hover { background: #7d3c98; }
+    .portal-link { text-align:center; margin-top:18px; font-size:12px; color:var(--text-muted); }
+  </style>
+</head>
+<body class="login-page" style="background:linear-gradient(135deg,#6c3483 0%,#8e44ad 100%)">
+<div class="login-card">
+  <div class="logo">
+    <div class="icon">🛡️</div>
+    <h1>Admin Portal</h1>
+    <p class="subtitle">Staff Welfare Scheme – Administration</p>
+  </div>
+
+  <form id="loginForm">
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Admin Email</label>
+      <input type="email" id="email" class="form-control" placeholder="admin@welfare.org" required autofocus/>
+    </div>
+    <div class="form-group" style="margin-bottom:22px">
+      <label>Password</label>
+      <input type="password" id="password" class="form-control" placeholder="••••••••" required/>
+    </div>
+    <button type="submit" class="btn btn-admin" style="width:100%;justify-content:center;padding:12px">
+      Sign In as Admin
+    </button>
+    <div id="loginError" style="display:none;margin-top:12px;padding:10px 14px;background:#fadbd8;border-radius:8px;color:#922b21;font-size:13px;"></div>
+  </form>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+  const user = getUser();
+  if (user && user.role === 'admin') window.location.href = '/admin.html';
+  if (user && user.role === 'staff') window.location.href = '/staff.html';
+
+  document.getElementById('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]');
+    const errEl = document.getElementById('loginError');
+    errEl.style.display = 'none';
+
+    const origText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner"></span> Signing in…';
+    btn.disabled = true;
+
+    try {
+      const data = await api.post('/auth/login', {
+        email:    document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value,
+        role:     'admin'
+      });
+      setSession(data);
+      window.location.href = '/admin.html';
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.style.display = 'block';
+      btn.innerHTML = origText;
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
