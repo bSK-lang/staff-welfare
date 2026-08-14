@@ -53,11 +53,13 @@ The system automatically calculates:
 
 ## 🚀 Installation & Setup
 
-### Prerequisites
+### Local Development
+
+#### Prerequisites
 - Node.js (v14 or higher)
 - npm
 
-### Steps
+#### Steps
 
 1. **Install dependencies**
 ```cmd
@@ -68,6 +70,7 @@ npm install
 Edit `.env` file to customize:
 - JWT_SECRET
 - PORT (default: 3000)
+- DATABASE_URL (leave empty for local SQLite)
 
 3. **Start the server**
 ```cmd
@@ -86,6 +89,28 @@ npm run dev
 
 **Security Note:** Portal URLs are intentionally separated for security. Keep admin portal URL confidential.
 
+### Cloud Deployment
+
+This application supports deployment to cloud platforms with PostgreSQL:
+
+- **Vercel** (Frontend/Backend hosting)
+- **Neon** or **Supabase** (PostgreSQL database)
+- **Render** (Alternative hosting)
+
+📖 **See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) for detailed deployment instructions**
+
+#### Quick Deploy to Vercel + Neon:
+1. Push code to GitHub
+2. Create Neon PostgreSQL database → Get connection string
+3. Import repository to Vercel
+4. Add environment variables:
+   - `DATABASE_URL` = Your Neon connection string
+   - `JWT_SECRET` = Random 32+ character string
+   - `NODE_ENV` = production
+5. Deploy! 🚀
+
+The application automatically detects PostgreSQL and switches from SQLite.
+
 ## 🔑 Default Credentials
 
 **Admin Account:**
@@ -102,40 +127,54 @@ npm run dev
 ```
 staff-welfare/
 ├── database/
-│   ├── schema.js          # Database schema & initialization
-│   └── welfare.db         # SQLite database (auto-created)
+│   ├── schema.js              # SQLite schema (local dev)
+│   ├── schema-postgres.js     # PostgreSQL schema (cloud)
+│   ├── db-adapter.js          # Database abstraction layer
+│   └── welfare.db             # SQLite database (auto-created locally)
 ├── middleware/
-│   └── auth.js            # Authentication & authorization middleware
+│   └── auth.js                # Authentication & authorization middleware
 ├── routes/
-│   ├── auth.js            # Authentication endpoints
-│   ├── profile.js         # Profile management
-│   ├── contributions.js   # Monthly contributions
-│   ├── loans.js           # Loan management
-│   ├── benefits.js        # Benefits tracking
-│   ├── overheads.js       # Overheads management
-│   ├── ledger.js          # Financial ledger
-│   └── admin.js           # Admin-specific endpoints
+│   ├── auth.js                # Authentication endpoints
+│   ├── profile.js             # Profile management
+│   ├── contributions.js       # Monthly contributions
+│   ├── loans.js               # Loan management
+│   ├── benefits.js            # Benefits tracking
+│   ├── overheads.js           # Overheads management
+│   ├── ledger.js              # Financial ledger
+│   └── admin.js               # Admin-specific endpoints
 ├── public/
 │   ├── css/
-│   │   └── main.css       # Application styles
+│   │   └── main.css           # Application styles
 │   ├── js/
-│   │   ├── api.js         # API helper functions
-│   │   └── ui.js          # UI utilities
-│   ├── index.html         # Landing page
-│   ├── staff-login.html   # Staff login page
-│   ├── admin-login.html   # Admin login page
-│   ├── staff.html         # Staff dashboard
-│   └── admin.html         # Admin dashboard
-├── .env                   # Environment configuration
-├── server.js              # Express server setup
-├── package.json           # Dependencies
-└── README.md              # This file
+│   │   ├── api.js             # API helper functions
+│   │   └── ui.js              # UI utilities
+│   ├── index.html             # Landing page
+│   ├── staff-login.html       # Staff login page
+│   ├── admin-login.html       # Admin login page
+│   ├── staff.html             # Staff dashboard
+│   ├── admin.html             # Admin dashboard
+│   └── change-password-required.html  # Password change page
+├── .env                       # Environment configuration
+├── .env.example               # Environment template
+├── vercel.json                # Vercel deployment config
+├── render.yaml                # Render deployment config
+├── server.js                  # Express server setup
+├── package.json               # Dependencies
+├── README.md                  # This file
+├── DEPLOYMENT_GUIDE.md        # Cloud deployment guide
+└── PASSWORD_POLICY.md         # Password security documentation
 ```
 
 ## 🗄️ Database Schema
 
-The application uses SQLite with the following main tables:
-- **users**: Staff and admin accounts
+The application supports both **SQLite** (local development) and **PostgreSQL** (cloud deployment):
+
+- **Local:** Uses SQLite with `database/schema.js`
+- **Cloud:** Uses PostgreSQL with `database/schema-postgres.js`
+- **Auto-detection:** Set `DATABASE_URL` environment variable to use PostgreSQL
+
+### Main Tables:
+- **users**: Staff and admin accounts with password change tracking
 - **profiles**: Personal information
 - **beneficiaries**: Up to 4 beneficiaries per staff
 - **monthly_contributions**: Contribution records
@@ -145,7 +184,14 @@ The application uses SQLite with the following main tables:
 - **benefits_withdrawn**: Benefit withdrawal records
 - **overheads**: Individual and group overhead tracking
 - **accrued_benefits**: Financial ledger per period
-- **system_settings**: Configurable system parameters
+- **system_settings**: Configurable system parameters (interest rates, loan terms)
+
+### Key Features:
+- **Auto-generated passwords** for new staff accounts
+- **Mandatory password change** on first login for staff
+- **Admin-controlled interest rates** on loans
+- Foreign key constraints for data integrity
+- Automatic timestamps on all records
 
 ## 🔧 API Endpoints
 

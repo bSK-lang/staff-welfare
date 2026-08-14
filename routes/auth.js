@@ -3,7 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
-const { getDb } = require('../database/schema');
+const { getDb, adaptQuery } = require('../database/db-adapter');
 
 // POST /api/auth/login
 router.post('/login', [
@@ -20,10 +20,8 @@ router.post('/login', [
   const db = getDb();
 
   try {
-    const user = await db.get(
-      'SELECT * FROM users WHERE email = ? AND role = ?',
-      [email, role]
-    );
+    const query = adaptQuery('SELECT * FROM users WHERE email = ? AND role = ?', [email, role]);
+    const user = await db.get(query.sql, query.params);
 
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
@@ -38,10 +36,8 @@ router.post('/login', [
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    const profile = await db.get(
-      'SELECT first_name, surname FROM profiles WHERE user_id = ?',
-      [user.id]
-    );
+    const profileQuery = adaptQuery('SELECT first_name, surname FROM profiles WHERE user_id = ?', [user.id]);
+    const profile = await db.get(profileQuery.sql, profileQuery.params);
 
     const token = jwt.sign(
       { id: user.id, role: user.role, staff_number: user.staff_number },
@@ -78,14 +74,19 @@ router.post('/change-password', authenticateToken, [
   const db = getDb();
 
   try {
-    const user = await db.get('SELECT * FROM users WHERE id = ?', [req.user.id]);
+    const userQuery = adaptQuery('SELECT * FROM users WHERE id = ?', [req.user.id]);
+    const user = await db.get(userQuery.sql, userQuery.params);
+    
     if (!bcrypt.compareSync(current_password, user.password)) {
       return res.status(401).json({ error: 'Current password is incorrect' });
     }
 
     const hash = bcrypt.hashSync(new_password, 12);
-    await db.run('UPDATE users SET password = ?, must_change_password = 0, updated_at = datetime(\'now\') WHERE id = ?',
-      [hash, req.user.id]);
+    const updateQuery = adaptQuery(
+      'UPDATE users SET password = ?, must_change_password = 0, updated_at = datetime(\'now\') WHERE id = ?',
+      [hash, req.user.id]
+    );
+    await db.run(updateQuery.sql, updateQuery.params);
 
     res.json({ message: 'Password changed successfully' });
   } catch (err) {

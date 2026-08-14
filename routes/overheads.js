@@ -1,33 +1,38 @@
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
-const { getDb } = require('../database/schema');
+const { getDb } = require('../database/db-adapter');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth');
 
 // GET /api/overheads/:userId
-router.get('/:userId', authenticateToken, requireOwnerOrAdmin, (req, res) => {
+router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
   const db = getDb();
   const userId = parseInt(req.params.userId);
 
-  const overheads = db.prepare(`
-    SELECT o.*, u.staff_number as recorded_by_staff
-    FROM overheads o
-    LEFT JOIN users u ON u.id = o.recorded_by
-    WHERE o.user_id = ?
-    ORDER BY o.month DESC, o.scope, o.type
-  `).all(userId);
+  try {
+    const overheads = await db.prepare(`
+      SELECT o.*, u.staff_number as recorded_by_staff
+      FROM overheads o
+      LEFT JOIN users u ON u.id = o.recorded_by
+      WHERE o.user_id = ?
+      ORDER BY o.month DESC, o.scope, o.type
+    `).all(userId);
 
-  // Structured summary
-  const summary = {
-    individual: { purchases: 0, donations: 0, loss: 0 },
-    group:      { purchases: 0, donations: 0, loss: 0 }
-  };
+    // Structured summary
+    const summary = {
+      individual: { purchases: 0, donations: 0, loss: 0 },
+      group:      { purchases: 0, donations: 0, loss: 0 }
+    };
 
-  overheads.forEach(o => {
-    summary[o.scope][o.type] += o.amount;
-  });
+    overheads.forEach(o => {
+      summary[o.scope][o.type] += o.amount;
+    });
 
-  res.json({ overheads, summary });
+    res.json({ overheads, summary });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 // POST /api/overheads
@@ -37,30 +42,40 @@ router.post('/', authenticateToken, requireAdmin, [
   body('type').isIn(['purchases', 'donations', 'loss']),
   body('amount').isFloat({ min: 0.01 }),
   body('month').matches(/^\d{4}-\d{2}$/),
-], (req, res) => {
+], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const db = getDb();
   const { user_id, scope, type, amount, month, description } = req.body;
 
-  const user = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'staff'").get(user_id);
-  if (!user) return res.status(404).json({ error: 'Staff member not found' });
+  try {
+    const user = await db.prepare("SELECT id FROM users WHERE id = ? AND role = 'staff'").get(user_id);
+    if (!user) return res.status(404).json({ error: 'Staff member not found' });
 
-  const result = db.prepare(`
-    INSERT INTO overheads (user_id, scope, type, amount, month, description, recorded_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(user_id, scope, type, parseFloat(amount), month, description || null, req.user.id);
+    const result = await db.prepare(`
+      INSERT INTO overheads (user_id, scope, type, amount, month, description, recorded_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(user_id, scope, type, parseFloat(amount), month, description || null, req.user.id);
 
-  res.status(201).json({ id: result.lastInsertRowid, message: 'Overhead recorded' });
+    res.status(201).json({ id: result.lastInsertRowid, message: 'Overhead recorded' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 // DELETE /api/overheads/:id
-router.delete('/:id', authenticateToken, requireAdmin, (req, res) => {
+router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();
-  const result = db.prepare('DELETE FROM overheads WHERE id = ?').run(req.params.id);
-  if (result.changes === 0) return res.status(404).json({ error: 'Record not found' });
-  res.json({ message: 'Overhead deleted' });
+  try {
+    const result = await db.prepare('DELETE FROM overheads WHERE id = ?').run(req.params.id);
+    if (result.changes === 0) return res.status(404).json({ error: 'Record not found' });
+    res.json({ message: 'Overhead deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 module.exports = router;

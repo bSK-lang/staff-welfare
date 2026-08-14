@@ -1,30 +1,35 @@
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
-const { getDb } = require('../database/schema');
+const { getDb } = require('../database/db-adapter');
 const { authenticateToken, requireOwnerOrAdmin } = require('../middleware/auth');
 
 // GET /api/profile/:userId
-router.get('/:userId', authenticateToken, requireOwnerOrAdmin, (req, res) => {
+router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
   const db = getDb();
   const userId = parseInt(req.params.userId);
 
-  const profile = db.prepare(`
-    SELECT u.id, u.staff_number, u.email, u.role, u.is_active,
-           p.first_name, p.surname, p.other_names, p.phone,
-           p.account_number, p.next_of_kin, p.created_at
-    FROM users u
-    LEFT JOIN profiles p ON p.user_id = u.id
-    WHERE u.id = ?
-  `).get(userId);
+  try {
+    const profile = await db.prepare(`
+      SELECT u.id, u.staff_number, u.email, u.role, u.is_active,
+             p.first_name, p.surname, p.other_names, p.phone,
+             p.account_number, p.next_of_kin, p.created_at
+      FROM users u
+      LEFT JOIN profiles p ON p.user_id = u.id
+      WHERE u.id = ?
+    `).get(userId);
 
-  if (!profile) return res.status(404).json({ error: 'Profile not found' });
+    if (!profile) return res.status(404).json({ error: 'Profile not found' });
 
-  const beneficiaries = db.prepare(
-    'SELECT * FROM beneficiaries WHERE user_id = ? ORDER BY id'
-  ).all(userId);
+    const beneficiaries = await db.prepare(
+      'SELECT * FROM beneficiaries WHERE user_id = ? ORDER BY id'
+    ).all(userId);
 
-  res.json({ ...profile, beneficiaries });
+    res.json({ ...profile, beneficiaries });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 // PUT /api/profile/:userId
@@ -36,7 +41,7 @@ router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
   body('next_of_kin').optional().trim(),
   body('beneficiaries').optional().isArray({ max: 4 })
     .withMessage('Maximum 4 beneficiaries allowed'),
-], (req, res) => {
+], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
@@ -52,11 +57,11 @@ router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
     }
   }
 
-  const updateProfile = db.transaction(() => {
+  try {
     // Upsert profile
-    const existing = db.prepare('SELECT id FROM profiles WHERE user_id = ?').get(userId);
+    const existing = await db.prepare('SELECT id FROM profiles WHERE user_id = ?').get(userId);
     if (existing) {
-      db.prepare(`
+      await db.prepare(`
         UPDATE profiles SET
           first_name = ?, surname = ?, other_names = ?,
           phone = ?, account_number = ?, next_of_kin = ?,
@@ -65,7 +70,7 @@ router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
       `).run(first_name, surname, other_names || null, phone || null,
              account_number || null, next_of_kin || null, userId);
     } else {
-      db.prepare(`
+      await db.prepare(`
         INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, next_of_kin)
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `).run(userId, first_name, surname, other_names || null, phone || null,
@@ -74,19 +79,20 @@ router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
 
     // Update beneficiaries
     if (beneficiaries !== undefined) {
-      db.prepare('DELETE FROM beneficiaries WHERE user_id = ?').run(userId);
-      const insertBen = db.prepare(`
-        INSERT INTO beneficiaries (user_id, full_name, relationship, phone, share_percent)
-        VALUES (?, ?, ?, ?, ?)
-      `);
+      await db.prepare('DELETE FROM beneficiaries WHERE user_id = ?').run(userId);
       for (const b of beneficiaries) {
-        insertBen.run(userId, b.full_name, b.relationship || null, b.phone || null, parseFloat(b.share_percent));
+        await db.prepare(`
+          INSERT INTO beneficiaries (user_id, full_name, relationship, phone, share_percent)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(userId, b.full_name, b.relationship || null, b.phone || null, parseFloat(b.share_percent));
       }
     }
-  });
 
-  updateProfile();
-  res.json({ message: 'Profile updated successfully' });
+    res.json({ message: 'Profile updated successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
 });
 
 module.exports = router;

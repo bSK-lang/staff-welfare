@@ -1,0 +1,268 @@
+// PostgreSQL database schema for cloud deployment
+const { Pool } = require('pg');
+const bcrypt = require('bcryptjs');
+
+let pool;
+
+function getPool() {
+  if (!pool) {
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+      max: 20,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 2000,
+    });
+  }
+  return pool;
+}
+
+// Wrapper for query with connection from pool
+async function query(sql, params = []) {
+  const client = await getPool().connect();
+  try {
+    const result = await client.query(sql, params);
+    return result;
+  } finally {
+    client.release();
+  }
+}
+
+// Get single row
+async function getQuery(sql, params = []) {
+  const result = await query(sql, params);
+  return result.rows[0] || null;
+}
+
+// Get all rows
+async function allQuery(sql, params = []) {
+  const result = await query(sql, params);
+  return result.rows;
+}
+
+// Execute query (for inserts, updates, deletes)
+async function runQuery(sql, params = []) {
+  const result = await query(sql, params);
+  return {
+    lastID: result.rows[0]?.id || result.rows[0]?.lastval,
+    changes: result.rowCount
+  };
+}
+
+function getDb() {
+  return {
+    get: getQuery,
+    all: allQuery,
+    run: async (sql, params) => {
+      const result = await query(sql, params);
+      return {
+        lastID: result.rows[0]?.id,
+        changes: result.rowCount
+      };
+    },
+    query: query
+  };
+}
+
+async function initializeDatabase() {
+  console.log('🔄 Initializing PostgreSQL database...');
+
+  try {
+    // Create tables
+    await query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        staff_number VARCHAR(50) UNIQUE NOT NULL,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        role VARCHAR(20) NOT NULL DEFAULT 'staff' CHECK(role IN ('staff','admin')),
+        is_active INTEGER NOT NULL DEFAULT 1,
+        must_change_password INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS profiles (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+        first_name VARCHAR(100) NOT NULL,
+        surname VARCHAR(100) NOT NULL,
+        other_names VARCHAR(100),
+        phone VARCHAR(20),
+        account_number VARCHAR(50),
+        next_of_kin TEXT,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS beneficiaries (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        full_name VARCHAR(255) NOT NULL,
+        relationship VARCHAR(50),
+        phone VARCHAR(20),
+        share_percent DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK(share_percent >= 0 AND share_percent <= 100),
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS monthly_contributions (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        amount DECIMAL(15,2) NOT NULL CHECK(amount > 0),
+        month VARCHAR(7) NOT NULL,
+        notes TEXT,
+        recorded_by INTEGER REFERENCES users(id),
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS loan_categories (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(50) NOT NULL UNIQUE
+      );
+    `);
+
+    // Seed loan categories
+    const catCount = await getQuery('SELECT COUNT(*) as count FROM loan_categories');
+    if (parseInt(catCount.count) === 0) {
+      const categories = ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group', 'Xmas', 'Easter', 'Chairman', 'Other'];
+      for (const cat of categories) {
+        await query('INSERT INTO loan_categories (name) VALUES ($1)', [cat]);
+      }
+    }
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS loans (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        category_id INTEGER NOT NULL REFERENCES loan_categories(id),
+        amount_disbursed DECIMAL(15,2) NOT NULL CHECK(amount_disbursed > 0),
+        interest_rate DECIMAL(5,2) NOT NULL DEFAULT 0 CHECK(interest_rate >= 0),
+        loan_term_months INTEGER NOT NULL DEFAULT 12,
+        amount_received DECIMAL(15,2) NOT NULL,
+        amount_recovered DECIMAL(15,2) NOT NULL DEFAULT 0,
+        amount_refunded DECIMAL(15,2) NOT NULL DEFAULT 0,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','closed','rejected')),
+        disbursement_date DATE,
+        approved_by INTEGER REFERENCES users(id),
+        notes TEXT,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS loan_repayments (
+        id SERIAL PRIMARY KEY,
+        loan_id INTEGER NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        amount DECIMAL(15,2) NOT NULL CHECK(amount > 0),
+        type VARCHAR(20) NOT NULL DEFAULT 'recovery' CHECK(type IN ('recovery','refund')),
+        month VARCHAR(7) NOT NULL,
+        recorded_by INTEGER REFERENCES users(id),
+        notes TEXT,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS benefits_withdrawn (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        amount DECIMAL(15,2) NOT NULL CHECK(amount > 0),
+        month VARCHAR(7) NOT NULL,
+        notes TEXT,
+        recorded_by INTEGER REFERENCES users(id),
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS overheads (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        scope VARCHAR(20) NOT NULL DEFAULT 'individual' CHECK(scope IN ('individual','group')),
+        type VARCHAR(20) NOT NULL CHECK(type IN ('purchases','donations','loss')),
+        amount DECIMAL(15,2) NOT NULL CHECK(amount > 0),
+        month VARCHAR(7) NOT NULL,
+        description TEXT,
+        recorded_by INTEGER REFERENCES users(id),
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS system_settings (
+        key VARCHAR(50) PRIMARY KEY,
+        value TEXT NOT NULL,
+        description TEXT,
+        updated_by INTEGER REFERENCES users(id),
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // Seed system settings
+    const setCount = await getQuery('SELECT COUNT(*) as count FROM system_settings');
+    if (parseInt(setCount.count) === 0) {
+      await query(`INSERT INTO system_settings (key, value, description) VALUES ($1, $2, $3)`,
+        ['default_interest_rate', '10', 'Default loan interest rate (%)']);
+      await query(`INSERT INTO system_settings (key, value, description) VALUES ($1, $2, $3)`,
+        ['default_loan_term', '12', 'Default loan term in months']);
+      await query(`INSERT INTO system_settings (key, value, description) VALUES ($1, $2, $3)`,
+        ['current_financial_period', new Date().toISOString().slice(0,7), 'Current active financial period']);
+    }
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS accrued_benefits (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        period VARCHAR(7) NOT NULL,
+        accrued_benefit DECIMAL(15,2) NOT NULL DEFAULT 0,
+        interest_earned DECIMAL(15,2) NOT NULL DEFAULT 0,
+        profit_share DECIMAL(15,2) NOT NULL DEFAULT 0,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(user_id, period)
+      );
+    `);
+
+    // Create indexes for better performance
+    await query('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
+    await query('CREATE INDEX IF NOT EXISTS idx_users_staff_number ON users(staff_number)');
+    await query('CREATE INDEX IF NOT EXISTS idx_loans_user_id ON loans(user_id)');
+    await query('CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status)');
+    await query('CREATE INDEX IF NOT EXISTS idx_monthly_contributions_user_id ON monthly_contributions(user_id)');
+
+    // Seed default admin
+    const adminExists = await getQuery("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
+    if (!adminExists) {
+      const hash = bcrypt.hashSync('Admin@1234', 12);
+      const adminResult = await query(`
+        INSERT INTO users (staff_number, email, password, role)
+        VALUES ($1, $2, $3, $4) RETURNING id
+      `, ['ADMIN001', 'admin@welfare.org', hash, 'admin']);
+
+      await query(`
+        INSERT INTO profiles (user_id, first_name, surname)
+        VALUES ($1, $2, $3)
+      `, [adminResult.rows[0].id, 'System', 'Administrator']);
+
+      console.log('✅ Default admin created: admin@welfare.org / Admin@1234');
+    }
+
+    console.log('✅ PostgreSQL database initialized successfully');
+    return getDb();
+  } catch (error) {
+    console.error('❌ Database initialization error:', error);
+    throw error;
+  }
+}
+
+module.exports = { getDb, initializeDatabase, query, getQuery, allQuery, runQuery };

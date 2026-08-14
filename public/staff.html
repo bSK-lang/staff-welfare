@@ -578,12 +578,6 @@ async function loadLoans() {
     sel.innerHTML = '<option value="">Select category…</option>' +
       cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
 
-    // Load default rate from settings (optional)
-    try {
-      const settings = await api.get('/admin/settings');
-      // staff can't access admin settings — skip silently
-    } catch(_){}
-
     const data = await api.get(`/loans/${UID}`);
     loanData = data;
     renderLoanTabs(data.summary);
@@ -708,18 +702,17 @@ async function viewRepayments(loanId, catName) {
 async function submitLoanApplication() {
   const catId  = document.getElementById('la-category').value;
   const amount = document.getElementById('la-amount').value;
-  const rate   = document.getElementById('la-rate').value;
   const term   = document.getElementById('la-term').value;
   const notes  = document.getElementById('la-notes').value;
 
   if (!catId || !amount) { toast('Please fill all required fields','warning'); return; }
 
   try {
-    await api.post('/loans', {
+    // Staff cannot set interest rate - backend uses system default
+    const response = await api.post('/loans', {
       user_id:         UID,
       category_id:     parseInt(catId),
       amount_disbursed: parseFloat(amount),
-      interest_rate:   parseFloat(rate),
       loan_term_months: parseInt(term),
       notes
     });

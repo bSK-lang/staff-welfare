@@ -5,7 +5,9 @@ const helmet    = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path      = require('path');
 
-const { initializeDatabase } = require('./database/schema');
+const { initializeDatabase, usePostgres } = require('./database/db-adapter');
+
+console.log(`\n📊 Using database: ${usePostgres ? 'PostgreSQL' : 'SQLite'}`);
 
 // ── Init DB ───────────────────────────────────────────────────────────────────
 initializeDatabase();

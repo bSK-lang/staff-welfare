@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { getDb } = require('../database/schema');
+const { getDb, adaptQuery } = require('../database/db-adapter');
 
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
@@ -12,10 +12,11 @@ function authenticateToken(req, res, next) {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     // Verify user still exists and is active
-    getDb().get(
+    const query = adaptQuery(
       'SELECT id, staff_number, email, role, is_active, must_change_password FROM users WHERE id = ?',
       [decoded.id]
-    ).then(user => {
+    );
+    getDb().get(query.sql, query.params).then(user => {
       if (!user || !user.is_active) {
         return res.status(401).json({ error: 'Account not found or deactivated' });
       }
