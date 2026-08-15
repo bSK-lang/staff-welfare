@@ -22,8 +22,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
     res.json({ contributions, total });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    console.error('Contributions fetch error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 

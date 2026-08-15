@@ -27,8 +27,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
     res.json({ ...profile, beneficiaries });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    console.error('Profile fetch error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 
