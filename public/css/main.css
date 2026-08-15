@@ -594,4 +594,44 @@ tbody tr:last-child td { border-bottom: none; }
     background: rgba(0,0,0,0.5);
     z-index: -1;
   }
+  
+  /* Ensure tables are scrollable on mobile */
+  .table-wrap { 
+    overflow-x: auto; 
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  /* Reduce font sizes on mobile */
+  .topbar-title { font-size: 16px; }
+  .card-title { font-size: 14px; }
+  .stat-value { font-size: 20px; }
+  
+  /* Make modals full width on small screens */
+  .modal {
+    max-width: calc(100vw - 32px);
+    margin: 16px;
+  }
+  
+  /* Adjust buttons on mobile */
+  .btn { font-size: 12px; padding: 8px 14px; }
+  
+  /* Stack form actions on mobile */
+  .modal-footer { 
+    flex-direction: column-reverse; 
+  }
+  .modal-footer .btn { 
+    width: 100%; 
+    justify-content: center;
+  }
+}
+
+/* Prevent horizontal scroll */
+body, html {
+  overflow-x: hidden;
+  width: 100%;
+}
+
+.app-shell {
+  overflow-x: hidden;
+  width: 100%;
 }
