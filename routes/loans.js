@@ -11,22 +11,39 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
   try {
     const loans = await db.prepare(`
-      SELECT l.*, lc.name as category_name,
-             COALESCE(SUM(CASE WHEN lr.type = 'recovery' THEN lr.amount ELSE 0 END), 0) as total_recovered,
-             COALESCE(SUM(CASE WHEN lr.type = 'refund'   THEN lr.amount ELSE 0 END), 0) as total_refunded
+      SELECT l.*, lc.name as category_name
       FROM loans l
       JOIN loan_categories lc ON lc.id = l.category_id
-      LEFT JOIN loan_repayments lr ON lr.loan_id = l.id
       WHERE l.user_id = ?
-      GROUP BY l.id
       ORDER BY l.created_at DESC
     `).all(userId);
 
+    // Get repayments for all loans
+    const repayments = await db.prepare(`
+      SELECT loan_id, type, SUM(amount) as total
+      FROM loan_repayments
+      WHERE user_id = ?
+      GROUP BY loan_id, type
+    `).all(userId);
+
+    // Build repayment map
+    const repaymentMap = {};
+    repayments.forEach(r => {
+      if (!repaymentMap[r.loan_id]) repaymentMap[r.loan_id] = { recovered: 0, refunded: 0 };
+      if (r.type === 'recovery') repaymentMap[r.loan_id].recovered = r.total;
+      if (r.type === 'refund') repaymentMap[r.loan_id].refunded = r.total;
+    });
+
     // Compute live balance for each loan
-    const enriched = loans.map(loan => ({
-      ...loan,
-      loan_balance: Math.max(0, loan.amount_received - loan.total_recovered),
-    }));
+    const enriched = loans.map(loan => {
+      const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
+      return {
+        ...loan,
+        total_recovered: rep.recovered,
+        total_refunded: rep.refunded,
+        loan_balance: Math.max(0, loan.amount_received - rep.recovered),
+      };
+    });
 
     // Summary by category
     const categories = await db.prepare('SELECT * FROM loan_categories').all();
@@ -46,8 +63,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
     res.json({ summary, loans: enriched });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    console.error('Loans fetch error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 

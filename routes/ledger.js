@@ -17,20 +17,42 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
     // Loans
     const loanRows = await db.prepare(`
-      SELECT l.amount_disbursed, l.amount_received, l.category_id,
-             COALESCE(SUM(CASE WHEN r.type='recovery' THEN r.amount ELSE 0 END),0) as recovered,
-             COALESCE(SUM(CASE WHEN r.type='refund'   THEN r.amount ELSE 0 END),0) as refunded
+      SELECT l.id, l.amount_disbursed, l.amount_received, l.category_id
       FROM loans l
-      LEFT JOIN loan_repayments r ON r.loan_id = l.id
       WHERE l.user_id = ? AND l.status IN ('active','closed')
-      GROUP BY l.id
     `).all(uid);
 
-    const loanDisbursed = loanRows.reduce((s, l) => s + l.amount_disbursed, 0);
-    const loanReceived  = loanRows.reduce((s, l) => s + l.amount_received, 0);
-    const loanRecovered = loanRows.reduce((s, l) => s + l.recovered, 0);
-    const loanRefunded  = loanRows.reduce((s, l) => s + l.refunded, 0);
-    const loanBalance   = Math.max(0, loanReceived - loanRecovered);
+    // Get repayments separately
+    const repayments = await db.prepare(`
+      SELECT loan_id, type, SUM(amount) as total
+      FROM loan_repayments
+      WHERE user_id = ?
+      GROUP BY loan_id, type
+    `).all(uid);
+
+    // Build repayment map
+    const repaymentMap = {};
+    repayments.forEach(r => {
+      if (!repaymentMap[r.loan_id]) repaymentMap[r.loan_id] = { recovered: 0, refunded: 0 };
+      if (r.type === 'recovery') repaymentMap[r.loan_id].recovered = r.total;
+      if (r.type === 'refund') repaymentMap[r.loan_id].refunded = r.total;
+    });
+
+    // Calculate totals
+    let loanDisbursed = 0;
+    let loanReceived = 0;
+    let loanRecovered = 0;
+    let loanRefunded = 0;
+
+    loanRows.forEach(loan => {
+      loanDisbursed += loan.amount_disbursed;
+      loanReceived += loan.amount_received;
+      const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
+      loanRecovered += rep.recovered;
+      loanRefunded += rep.refunded;
+    });
+
+    const loanBalance = Math.max(0, loanReceived - loanRecovered);
 
     // Benefits
     const benefitsRow = await db.prepare(
@@ -84,8 +106,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       monthly_contributions: monthly,
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    console.error('Ledger fetch error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 
