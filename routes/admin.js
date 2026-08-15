@@ -67,12 +67,12 @@ router.post('/staff', [
     const hash = bcrypt.hashSync(tempPassword, 12);
 
     // Create user with must_change_password flag
-    const user = await db.run(`
+    const userResult = await db.run(`
       INSERT INTO users (staff_number, email, password, role, must_change_password) 
       VALUES (?, ?, ?, 'staff', 1)
     `, [staff_number, email, hash]);
 
-    const userId = user.lastInsertRowid;
+    const userId = userResult.lastInsertRowid;
 
     await db.run(`
       INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, next_of_kin)
