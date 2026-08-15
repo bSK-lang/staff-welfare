@@ -230,6 +230,14 @@ a:hover { text-decoration: underline; }
   margin-bottom: 24px;
 }
 
+/* Two column grid for cards */
+.two-col-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
 /* Loan category stat boxes */
 .loan-stats-grid {
   display: grid;
@@ -592,6 +600,12 @@ tbody tr:last-child td { border-bottom: none; }
     grid-template-columns: repeat(2, 1fr); 
     gap: 10px;
     margin-bottom: 16px;
+  }
+  
+  /* Two column grids become single column on mobile */
+  .two-col-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
   
   /* Loan category stats also in 2x2 grid on mobile */
