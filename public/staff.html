@@ -174,8 +174,19 @@
       <div class="section" id="sec-contributions">
         <div class="card">
           <div class="card-header">
-            <span class="card-title">💰 Monthly Contributions</span>
-            <span class="stat-value" id="mc-total" style="font-size:18px;color:var(--accent)">—</span>
+            <div>
+              <span class="card-title">💰 Monthly Contributions</span>
+              <div style="margin-top:8px">
+                <label style="font-size:11px;color:var(--text-muted);margin-right:6px">Year:</label>
+                <select id="mc-year-select" onchange="loadContributions()" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
+                  <!-- Years will be populated by JavaScript -->
+                </select>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Total for <span id="mc-year-label">Year</span></div>
+              <span class="stat-value" id="mc-total" style="font-size:20px;color:var(--accent)">—</span>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -563,18 +574,47 @@ async function saveBeneficiaries() {
 // ── Contributions ───────────────────────────────────────────────────────────
 async function loadContributions() {
   try {
-    const { contributions, total } = await api.get(`/contributions/${UID}`);
-    document.getElementById('mc-total').textContent = fmtCurrency(total);
+    const { contributions } = await api.get(`/contributions/${UID}`);
+    
+    // Populate year selector on first load
+    const yearSelect = document.getElementById('mc-year-select');
+    if (yearSelect.options.length === 0) {
+      const currentYear = new Date().getFullYear();
+      const years = [...new Set(contributions.map(c => c.month.split('-')[0]))];
+      if (years.length === 0) years.push(currentYear.toString());
+      
+      years.sort((a, b) => b - a); // Descending order (newest first)
+      years.forEach(year => {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        if (year == currentYear) option.selected = true;
+        yearSelect.appendChild(option);
+      });
+    }
+    
+    // Get selected year
+    const selectedYear = yearSelect.value;
+    document.getElementById('mc-year-label').textContent = selectedYear;
+    
+    // Filter contributions for selected year
+    const yearContributions = contributions.filter(c => c.month.startsWith(selectedYear));
+    
+    // Calculate total for the year
+    const yearTotal = yearContributions.reduce((sum, c) => sum + c.amount, 0);
+    document.getElementById('mc-total').textContent = fmtCurrency(yearTotal);
+    
+    // Display contributions (January to December for the selected year)
     const tbody = document.getElementById('mc-table');
-    tbody.innerHTML = contributions.length
-      ? contributions.map((c,i) => `<tr>
-          <td>${i+1}</td>
+    tbody.innerHTML = yearContributions.length
+      ? yearContributions.map((c, i) => `<tr>
+          <td>${i + 1}</td>
           <td>${fmtMonth(c.month)}</td>
           <td class="text-right fw-bold">${fmtCurrency(c.amount)}</td>
-          <td>${c.recorded_by_staff||'Admin'}</td>
+          <td>${c.recorded_by_staff || 'Admin'}</td>
           <td>${fmtDate(c.created_at)}</td>
         </tr>`).join('')
-      : '<tr><td colspan="5" class="table-empty">No contributions recorded yet</td></tr>';
+      : `<tr><td colspan="5" class="table-empty">No contributions for ${selectedYear}</td></tr>`;
   } catch(e) { toast(e.message,'error'); }
 }
 
