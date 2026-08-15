@@ -971,6 +971,28 @@ async function saveSettings(e) {
   } catch(e) { toast(e.message,'error'); }
 }
 
+// ── Mobile Menu Handling ──────────────────────────────────────────────────────
+// Close sidebar when clicking on nav items on mobile
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    if (window.innerWidth <= 768) {
+      document.getElementById('sidebar').classList.remove('open');
+    }
+  });
+});
+
+// Close sidebar when clicking outside on mobile
+document.addEventListener('click', (e) => {
+  const sidebar = document.getElementById('sidebar');
+  const menuBtn = document.getElementById('menuBtn');
+  if (window.innerWidth <= 768 && 
+      sidebar.classList.contains('open') && 
+      !sidebar.contains(e.target) && 
+      e.target !== menuBtn) {
+    sidebar.classList.remove('open');
+  }
+});
+
 // ── Init ────────────────────────────────────────────────────────────────────
 loadDashboard();
 loadStaffOptions();
