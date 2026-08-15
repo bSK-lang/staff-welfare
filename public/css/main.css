@@ -239,6 +239,7 @@ a:hover { text-decoration: underline; }
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0; /* Allow flex items to shrink below content size */
 }
 
 .stat-icon {
@@ -578,10 +579,11 @@ tbody tr:last-child td { border-bottom: none; }
   .main-content { margin-left: 0; }
   .page-content { padding: 12px; }
   
-  /* Single column layout for stats on mobile */
+  /* Two column layout for stats on mobile (fits 4 cards in 2x2) */
   .stats-grid { 
-    grid-template-columns: 1fr; 
-    gap: 12px;
+    grid-template-columns: repeat(2, 1fr); 
+    gap: 10px;
+    margin-bottom: 16px;
   }
   
   /* Single column for forms */
@@ -626,8 +628,8 @@ tbody tr:last-child td { border-bottom: none; }
   
   .stat-card { padding: 14px; gap: 12px; }
   .stat-icon { width: 40px; height: 40px; font-size: 18px; }
-  .stat-value { font-size: 18px; }
-  .stat-label { font-size: 11px; }
+  .stat-value { font-size: 16px; }
+  .stat-label { font-size: 10px; }
   
   /* Make modals full width on small screens */
   .modal {
@@ -691,9 +693,14 @@ tbody tr:last-child td { border-bottom: none; }
 
 /* Extra small screens (phones < 375px) */
 @media (max-width: 375px) {
+  /* Stack stat cards in single column on very small screens */
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
   .stat-card { padding: 12px; }
   .stat-icon { width: 36px; height: 36px; font-size: 16px; }
-  .stat-value { font-size: 16px; }
+  .stat-value { font-size: 15px; }
   .stat-label { font-size: 10px; }
   
   .topbar { height: 52px; }
