@@ -627,7 +627,7 @@ function renderLoanCategory(cat) {
   const noLoans = `<p class="table-empty">No ${cat.category_name} loans yet.</p>`;
   if (!cat.loans.length) {
     return `<div style="background:#f8fbff;border-radius:8px;padding:16px;margin-bottom:16px">
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:12px">
+      <div class="loan-stats-grid">
         ${loanSumBox('Disbursed',cat.total_disbursed,'orange')}
         ${loanSumBox('Received',cat.total_received,'green')}
         ${loanSumBox('Recovered',cat.total_recovered,'blue')}
@@ -648,7 +648,7 @@ function renderLoanCategory(cat) {
 
   return `
     <div style="background:#f8fbff;border-radius:8px;padding:16px;margin-bottom:16px">
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px">
+      <div class="loan-stats-grid">
         ${loanSumBox('Total Disbursed',cat.total_disbursed,'orange')}
         ${loanSumBox('Total Received',cat.total_received,'green')}
         ${loanSumBox('Total Recovered',cat.total_recovered,'blue')}

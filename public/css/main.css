@@ -230,6 +230,14 @@ a:hover { text-decoration: underline; }
   margin-bottom: 24px;
 }
 
+/* Loan category stat boxes */
+.loan-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
 .stat-card {
   background: var(--card);
   border-radius: var(--radius);
@@ -586,6 +594,13 @@ tbody tr:last-child td { border-bottom: none; }
     margin-bottom: 16px;
   }
   
+  /* Loan category stats also in 2x2 grid on mobile */
+  .loan-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  
   /* Single column for forms */
   .form-grid { grid-template-columns: 1fr; }
   
@@ -695,6 +710,11 @@ tbody tr:last-child td { border-bottom: none; }
 @media (max-width: 375px) {
   /* Stack stat cards in single column on very small screens */
   .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  /* Loan stats also single column on very small screens */
+  .loan-stats-grid {
     grid-template-columns: 1fr;
   }
   
