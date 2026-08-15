@@ -12,6 +12,10 @@
     .btn-admin { background:#8e44ad;color:#fff; }
     .btn-admin:hover { background:#7d3c98; }
     .stat-icon.purple2 { background:#e8daef;color:#8e44ad; }
+    
+    /* Hide content until authenticated */
+    .app-shell { opacity: 0; }
+    .app-shell.authenticated { opacity: 1; transition: opacity 0.2s ease; }
   </style>
 </head>
 <body>
@@ -507,7 +511,12 @@
 <script>
 // ── Auth Guard ──────────────────────────────────────────────────────────────
 const currentUser = getUser();
-if (!currentUser || currentUser.role !== 'admin') window.location.href = '/admin-login.html';
+if (!currentUser || currentUser.role !== 'admin') {
+  window.location.href = '/admin-login.html';
+} else {
+  // Show app shell after authentication verified
+  document.querySelector('.app-shell').classList.add('authenticated');
+}
 
 document.getElementById('sidebarName').textContent  = currentUser.name || 'Administrator';
 document.getElementById('sidebarEmail').textContent = currentUser.email;

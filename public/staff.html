@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5"/>
   <title>Staff Dashboard – Welfare Scheme</title>
   <link rel="stylesheet" href="/css/main.css"/>
+  <style>
+    /* Hide content until authenticated */
+    .app-shell { opacity: 0; }
+    .app-shell.authenticated { opacity: 1; transition: opacity 0.2s ease; }
+  </style>
 </head>
 <body>
 <div class="app-shell">
@@ -367,7 +372,12 @@
 <script>
 // ── Auth guard ──────────────────────────────────────────────────────────────
 const currentUser = getUser();
-if (!currentUser || currentUser.role !== 'staff') window.location.href = '/staff-login.html';
+if (!currentUser || currentUser.role !== 'staff') {
+  window.location.href = '/staff-login.html';
+} else {
+  // Show app shell after authentication verified
+  document.querySelector('.app-shell').classList.add('authenticated');
+}
 
 // Check if password change is required - redirect to change password page
 // This check is done via a special API call
