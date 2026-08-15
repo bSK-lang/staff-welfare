@@ -61,9 +61,15 @@ function getDb() {
     get: getQuery,
     all: allQuery,
     run: async (sql, params) => {
-      const result = await query(sql, params);
+      // For PostgreSQL INSERT statements, add RETURNING id if not present
+      let finalSql = sql;
+      if (sql.trim().toUpperCase().startsWith('INSERT') && !sql.toUpperCase().includes('RETURNING')) {
+        finalSql = sql.trim() + ' RETURNING id';
+      }
+      
+      const result = await query(finalSql, params);
       return {
-        lastID: result.rows[0]?.id,
+        lastID: result.rows[0]?.id || null,
         changes: result.rowCount
       };
     },
