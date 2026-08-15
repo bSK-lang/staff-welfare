@@ -47,7 +47,7 @@ router.post('/login', [
 
     res.json({
       token,
-      must_change_password: user.must_change_password === 1,
+      must_change_password: Boolean(user.must_change_password),
       user: {
         id: user.id,
         staff_number: user.staff_number,
@@ -57,7 +57,8 @@ router.post('/login', [
       }
     });
   } catch (err) {
-    res.status(500).json({ error: 'Server error' });
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 
