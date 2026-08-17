@@ -41,73 +41,76 @@
 
 <script src="/js/api.js"></script>
 <script>
-  // Version: 2.4.1 - Login fix
+  console.log('Login page loaded - Version 2.4.2');
   
-  // Redirect if already logged in
-  const user = getUser();
-  if (user) {
-    // Check for saved redirect URL
-    const redirectUrl = sessionStorage.getItem('redirect_after_login');
-    if (redirectUrl && redirectUrl !== '/login' && redirectUrl !== '/') {
-      sessionStorage.removeItem('redirect_after_login');
-      window.location.href = redirectUrl;
-    } else {
-      // Default redirects
-      if (user.role === 'staff') window.location.href = '/staff';
-      if (user.role === 'admin') window.location.href = '/admin';
+  // Check if already logged in
+  const existingUser = getUser();
+  if (existingUser) {
+    console.log('User already logged in:', existingUser.role);
+    if (existingUser.role === 'admin') {
+      window.location.replace('/admin');
+    } else if (existingUser.role === 'staff') {
+      window.location.replace('/staff');
     }
   }
 
-  document.getElementById('loginForm')?.addEventListener('submit', async function(e) {
-    e.preventDefault();
-    const btn = e.target.querySelector('button[type=submit]');
-    const errEl = document.getElementById('loginError');
-    errEl.style.display = 'none';
-
-    const origText = btn.innerHTML;
-    btn.innerHTML = '<span class="spinner"></span> Signing in…';
-    btn.disabled = true;
-
-    try {
-      const data = await api.post('/auth/login', {
-        email:    document.getElementById('email').value.trim(),
-        password: document.getElementById('password').value
-      });
+  // Handle form submission
+  const form = document.getElementById('loginForm');
+  if (form) {
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      console.log('Form submitted');
       
-      console.log('Login successful:', data); // Debug log
-      
-      setSession(data);
-      
-      // Check if password change is required
-      if (data.must_change_password) {
-        window.location.href = '/change-password';
-        return;
-      }
+      const btn = e.target.querySelector('button[type=submit]');
+      const errEl = document.getElementById('loginError');
+      errEl.style.display = 'none';
 
-      // Check for saved redirect URL (but not /login or /)
-      const redirectUrl = sessionStorage.getItem('redirect_after_login');
-      if (redirectUrl && redirectUrl !== '/login' && redirectUrl !== '/') {
-        console.log('Redirecting to saved URL:', redirectUrl); // Debug log
-        sessionStorage.removeItem('redirect_after_login');
-        window.location.href = redirectUrl;
-        return;
-      }
+      const origText = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span> Signing in…';
+      btn.disabled = true;
 
-      // Default redirect based on role
-      console.log('Redirecting based on role:', data.user.role); // Debug log
-      if (data.user.role === 'admin') {
-        window.location.href = '/admin';
-      } else {
-        window.location.href = '/staff';
+      try {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        
+        console.log('Attempting login for:', email);
+        
+        const data = await api.post('/auth/login', { email, password });
+        
+        console.log('Login API response:', data);
+        
+        if (!data || !data.token || !data.user) {
+          throw new Error('Invalid response from server');
+        }
+        
+        setSession(data);
+        console.log('Session saved');
+        
+        // Check if password change is required
+        if (data.must_change_password) {
+          console.log('Password change required, redirecting...');
+          window.location.replace('/change-password');
+          return;
+        }
+
+        // Redirect based on role
+        console.log('Redirecting based on role:', data.user.role);
+        if (data.user.role === 'admin') {
+          window.location.replace('/admin');
+        } else {
+          window.location.replace('/staff');
+        }
+      } catch (err) {
+        console.error('Login error:', err);
+        errEl.textContent = err.message || 'Invalid email or password';
+        errEl.style.display = 'block';
+        btn.innerHTML = origText;
+        btn.disabled = false;
       }
-    } catch (err) {
-      console.error('Login error:', err); // Debug log
-      errEl.textContent = err.message || 'Invalid email or password';
-      errEl.style.display = 'block';
-      btn.innerHTML = origText;
-      btn.disabled = false;
-    }
-  });
+    });
+  } else {
+    console.error('Login form not found!');
+  }
 </script>
 </body>
 </html>
