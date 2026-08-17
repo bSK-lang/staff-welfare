@@ -554,9 +554,11 @@
 // ── Auth Guard ──────────────────────────────────────────────────────────────
 const currentUser = getUser();
 if (!currentUser || currentUser.role !== 'admin') {
-  // Save current page for redirect after login
-  sessionStorage.setItem('redirect_after_login', window.location.pathname);
-  window.location.href = '/login';
+  // Only save redirect if not from browser back/forward navigation
+  if (performance.navigation.type !== 2) {
+    sessionStorage.setItem('redirect_after_login', window.location.pathname);
+  }
+  window.location.replace('/login'); // Use replace to avoid back button issues
 } else {
   // Show app shell after authentication verified
   document.querySelector('.app-shell').classList.add('authenticated');
