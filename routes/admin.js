@@ -341,4 +341,62 @@ router.put('/settings/:key', [
   }
 });
 
+// PUT /api/admin/profile/:id - Update admin email/password
+router.put('/profile/:id', [
+  body('current_password').notEmpty(),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const { current_password, new_email, new_password } = req.body;
+  const userId = parseInt(req.params.id);
+
+  // Ensure admin can only update their own profile
+  if (req.user.id !== userId) {
+    return res.status(403).json({ error: 'You can only update your own profile' });
+  }
+
+  const db = getDb();
+
+  try {
+    // Verify current password
+    const user = await db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const passwordMatch = bcrypt.compareSync(current_password, user.password);
+    if (!passwordMatch) {
+      return res.status(401).json({ error: 'Current password is incorrect' });
+    }
+
+    // Update email if provided
+    if (new_email && new_email !== user.email) {
+      // Check if email already exists
+      const existingUser = await db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(new_email, userId);
+      if (existingUser) {
+        return res.status(400).json({ error: 'Email already in use by another account' });
+      }
+      
+      await db.prepare('UPDATE users SET email = ?, updated_at = datetime(\'now\') WHERE id = ?').run(new_email, userId);
+    }
+
+    // Update password if provided
+    if (new_password) {
+      if (new_password.length < 6) {
+        return res.status(400).json({ error: 'New password must be at least 6 characters' });
+      }
+      
+      const hash = bcrypt.hashSync(new_password, 12);
+      await db.prepare('UPDATE users SET password = ?, updated_at = datetime(\'now\') WHERE id = ?').run(hash, userId);
+    }
+
+    res.json({ message: 'Admin profile updated successfully' });
+  } catch (err) {
+    console.error('Admin profile update error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 module.exports = router;
