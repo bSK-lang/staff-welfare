@@ -385,7 +385,7 @@
 // ── Auth guard ──────────────────────────────────────────────────────────────
 const currentUser = getUser();
 if (!currentUser || currentUser.role !== 'staff') {
-  window.location.href = '/staff-login.html';
+  window.location.href = '/login.html';
 } else {
   // Show app shell after authentication verified
   document.querySelector('.app-shell').classList.add('authenticated');
@@ -411,7 +411,7 @@ document.getElementById('topbarUser').textContent   = currentUser.name;
 
 function logout() {
   clearSession();
-  window.location.href = '/staff-login.html';
+  window.location.href = '/login.html';
 }
 
 // Show section + update topbar title

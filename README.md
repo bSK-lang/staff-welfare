@@ -83,11 +83,10 @@ npm run dev
 ```
 
 4. **Access the application**
-- Main page: http://localhost:3000 (information only)
-- **Staff Portal:** http://localhost:3000/staff-login.html
-- **Admin Portal:** http://localhost:3000/admin-login.html
+- Main page: http://localhost:3000 (redirects to login)
+- **Login Portal:** http://localhost:3000/login.html (Unified for Staff & Admin)
 
-**Security Note:** Portal URLs are intentionally separated for security. Keep admin portal URL confidential.
+**Note:** The system automatically redirects users to the appropriate portal (Staff or Admin) based on their credentials.
 
 ### Cloud Deployment
 
@@ -114,7 +113,7 @@ The application automatically detects PostgreSQL and switches from SQLite.
 ## 🔑 Default Credentials
 
 **Admin Account:**
-- URL: http://localhost:3000/admin-login.html
+- URL: http://localhost:3000/login.html
 - Email: `admin@welfare.org`
 - Password: `Admin@1234`
 
@@ -148,9 +147,8 @@ staff-welfare/
 │   ├── js/
 │   │   ├── api.js             # API helper functions
 │   │   └── ui.js              # UI utilities
-│   ├── index.html             # Landing page
-│   ├── staff-login.html       # Staff login page
-│   ├── admin-login.html       # Admin login page
+│   ├── index.html             # Landing page (redirects to login)
+│   ├── login.html             # Unified login page (Staff & Admin)
 │   ├── staff.html             # Staff dashboard
 │   ├── admin.html             # Admin dashboard
 │   └── change-password-required.html  # Password change page

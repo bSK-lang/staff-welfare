@@ -36,9 +36,8 @@ async function apiFetch(path, options = {}) {
 
     // Unauthorised – kick back to login
     if (res.status === 401) {
-      const user = getUser();
       clearSession();
-      window.location.href = user?.role === 'admin' ? '/admin-login.html' : '/staff-login.html';
+      window.location.href = '/login.html';
       return;
     }
 
@@ -52,9 +51,8 @@ async function apiFetch(path, options = {}) {
 
     // Other forbidden
     if (res.status === 403) {
-      const user = getUser();
       clearSession();
-      window.location.href = user?.role === 'admin' ? '/admin-login.html' : '/staff-login.html';
+      window.location.href = '/login.html';
       return;
     }
 

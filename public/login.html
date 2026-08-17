@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Login – Staff Welfare Scheme</title>
+  <link rel="stylesheet" href="/css/admin.css"/>
+  <style>
+    .login-card .icon { background: linear-gradient(135deg, #0f766e 0%, #8e44ad 100%); }
+    .btn-login { background: linear-gradient(135deg, #0f766e 0%, #8e44ad 100%); color:#fff; }
+    .btn-login:hover { opacity: 0.9; }
+  </style>
+</head>
+<body class="login-page" style="background:linear-gradient(135deg,#0f766e 0%, #8e44ad 100%)">
+<div class="login-card">
+  <div class="logo">
+    <div class="icon">🏛️</div>
+    <h1>Staff Welfare Scheme</h1>
+    <p class="subtitle">Management Portal</p>
+  </div>
+
+  <form id="loginForm">
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Email Address</label>
+      <input type="email" id="email" class="form-control" placeholder="your.email@example.com" required autofocus/>
+    </div>
+    <div class="form-group" style="margin-bottom:22px">
+      <label>Password</label>
+      <input type="password" id="password" class="form-control" placeholder="••••••••" required/>
+    </div>
+    <button type="submit" class="btn btn-login" style="width:100%;justify-content:center;padding:12px">
+      Sign In
+    </button>
+    <div id="loginError" style="display:none;margin-top:12px;padding:10px 14px;background:#fadbd8;border-radius:8px;color:#922b21;font-size:13px;"></div>
+  </form>
+  
+  <div style="margin-top:20px;text-align:center;font-size:13px;color:var(--text-muted);">
+    <p>Enter your credentials to access the portal</p>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+  // Redirect if already logged in
+  const user = getUser();
+  if (user) {
+    if (user.role === 'staff') window.location.href = '/staff.html';
+    if (user.role === 'admin') window.location.href = '/admin.html';
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]');
+    const errEl = document.getElementById('loginError');
+    errEl.style.display = 'none';
+
+    const origText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner"></span> Signing in…';
+    btn.disabled = true;
+
+    try {
+      const data = await api.post('/auth/login', {
+        email:    document.getElementById('email').value.trim(),
+        password: document.getElementById('password').value
+      });
+      setSession(data);
+      
+      // Check if password change is required
+      if (data.must_change_password) {
+        window.location.href = '/change-password-required.html';
+        return;
+      }
+
+      // Redirect based on role
+      if (data.user.role === 'admin') {
+        window.location.href = '/admin.html';
+      } else {
+        window.location.href = '/staff.html';
+      }
+    } catch (err) {
+      errEl.textContent = err.message || 'Invalid email or password';
+      errEl.style.display = 'block';
+      btn.innerHTML = origText;
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
