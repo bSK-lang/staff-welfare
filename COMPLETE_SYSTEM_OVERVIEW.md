@@ -38,7 +38,7 @@ A **full-stack web application** for managing a staff welfare fund/scheme, featu
 ## 👥 User Roles & Portals
 
 ### 1. **Staff Portal** (New Card-Based Design)
-**URL**: `/staff-login.html` → `/staff.html`
+**URL**: `/login` → `/staff`
 
 **Design Style:**
 - Modern card-based single-page layout
@@ -61,7 +61,7 @@ A **full-stack web application** for managing a staff welfare fund/scheme, featu
 - Password management
 
 ### 2. **Admin Portal** (Traditional Sidebar Design)
-**URL**: `/admin-login.html` → `/admin.html`
+**URL**: `/login` → `/admin`
 
 **Design Style:**
 - Purple-themed sidebar navigation
@@ -537,17 +537,14 @@ staff-welfare/
 │   └── profile.js             # Profile management
 ├── public/
 │   ├── css/
-│   │   ├── main.css           # New staff portal styles (card-based)
-│   │   ├── admin.css          # Admin portal styles (sidebar)
-│   │   └── main-old.css       # Backup of old design
+│   │   ├── main.css           # Staff portal styles (card-based)
+│   │   └── admin.css          # Admin portal styles (sidebar)
 │   ├── js/
 │   │   ├── api.js             # API helpers & session management
 │   │   └── ui.js              # UI utilities
-│   ├── index.html             # Landing page
-│   ├── staff-login.html       # Staff login
-│   ├── staff.html             # Staff dashboard (NEW DESIGN)
-│   ├── staff-old.html         # Staff dashboard (OLD DESIGN - backup)
-│   ├── admin-login.html       # Admin login
+│   ├── index.html             # Landing page (redirects to login)
+│   ├── login.html             # Unified login portal
+│   ├── staff.html             # Staff dashboard
 │   ├── admin.html             # Admin dashboard
 │   └── change-password-required.html  # Password change page
 ├── server.js                  # Express server
@@ -594,8 +591,7 @@ npm start
 
 5. **Access Application**
 - Homepage: http://localhost:3000
-- Staff Login: http://localhost:3000/staff-login.html
-- Admin Login: http://localhost:3000/admin-login.html
+- Unified Login: http://localhost:3000/login
 
 ### Production Deployment (Vercel)
 
@@ -700,8 +696,7 @@ Detailed deployment guide: `DEPLOYMENT_GUIDE.md`
 **GitHub Repository**: https://github.com/bSK-lang/staff-welfare
 **Live Application**: https://staff-welfare.vercel.app
 
-**Admin Portal**: https://staff-welfare.vercel.app/admin-login.html
-**Staff Portal**: https://staff-welfare.vercel.app/staff-login.html
+**Login Portal**: https://staff-welfare.vercel.app/login
 
 ---
 
