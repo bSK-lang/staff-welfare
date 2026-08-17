@@ -80,6 +80,9 @@ function showSection(id) {
 
   const navItem = document.querySelector(`.nav-item[data-section="${id}"]`);
   if (navItem) navItem.classList.add('active');
+  
+  // Save current section to sessionStorage for page refresh persistence
+  sessionStorage.setItem('admin_active_section', id);
 }
 
 // ── Formatting helpers ────────────────────────────────────────────────────

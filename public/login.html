@@ -44,6 +44,15 @@
   // Redirect if already logged in
   const user = getUser();
   if (user) {
+    // Check for saved redirect URL
+    const redirectUrl = sessionStorage.getItem('redirect_after_login');
+    if (redirectUrl) {
+      sessionStorage.removeItem('redirect_after_login');
+      window.location.href = redirectUrl;
+      return;
+    }
+    
+    // Default redirects
     if (user.role === 'staff') window.location.href = '/staff';
     if (user.role === 'admin') window.location.href = '/admin';
   }
@@ -71,7 +80,15 @@
         return;
       }
 
-      // Redirect based on role
+      // Check for saved redirect URL
+      const redirectUrl = sessionStorage.getItem('redirect_after_login');
+      if (redirectUrl && redirectUrl !== '/login') {
+        sessionStorage.removeItem('redirect_after_login');
+        window.location.href = redirectUrl;
+        return;
+      }
+
+      // Default redirect based on role
       if (data.user.role === 'admin') {
         window.location.href = '/admin';
       } else {
