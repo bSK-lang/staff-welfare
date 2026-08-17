@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5"/>
   <title>Staff Portal – Welfare Scheme</title>
   <link rel="stylesheet" href="/css/main.css"/>
+  <style>
+    /* Hide content until authenticated */
+    body { opacity: 0; }
+    body.authenticated { opacity: 1; transition: opacity 0.2s ease; }
+  </style>
 </head>
 <body>
   
@@ -212,6 +217,9 @@
         sessionStorage.setItem('redirect_after_login', window.location.pathname);
       }
       window.location.replace('/login'); // Use replace to avoid back button issues
+    } else {
+      // Show page after authentication verified
+      document.body.classList.add('authenticated');
     }
 
     const UID = currentUser.id;
