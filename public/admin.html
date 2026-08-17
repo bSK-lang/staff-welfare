@@ -513,7 +513,7 @@
 // ── Auth Guard ──────────────────────────────────────────────────────────────
 const currentUser = getUser();
 if (!currentUser || currentUser.role !== 'admin') {
-  window.location.href = '/login.html';
+  window.location.href = '/login';
 } else {
   // Show app shell after authentication verified
   document.querySelector('.app-shell').classList.add('authenticated');
@@ -525,7 +525,7 @@ document.getElementById('topbarUser').textContent   = currentUser.email;
 
 function logout() {
   clearSession();
-  window.location.href = '/login.html';
+  window.location.href = '/login';
 }
 
 // Section navigation

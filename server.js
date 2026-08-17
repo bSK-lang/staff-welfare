@@ -40,6 +40,23 @@ app.use('/api/admin',         require('./routes/admin'));
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));
 
+// ── Clean URL Routes (without .html) ──────────────────────────────────────────
+app.get('/login', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'login.html'));
+});
+
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+app.get('/staff', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'staff.html'));
+});
+
+app.get('/change-password', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'change-password-required.html'));
+});
+
 // SPA fallback — serve index for any non-API route
 app.get('*', (req, res) => {
   if (!req.path.startsWith('/api')) {
@@ -56,5 +73,5 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`\n🚀 Staff Welfare Scheme running at http://localhost:${PORT}`);
-  console.log(`   Login Portal → http://localhost:${PORT}/login.html\n`);
+  console.log(`   Login Portal → http://localhost:${PORT}/login\n`);
 });

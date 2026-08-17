@@ -37,7 +37,7 @@ async function apiFetch(path, options = {}) {
     // Unauthorised – kick back to login
     if (res.status === 401) {
       clearSession();
-      window.location.href = '/login.html';
+      window.location.href = '/login';
       return;
     }
 
@@ -45,14 +45,14 @@ async function apiFetch(path, options = {}) {
 
     // Password change required
     if (res.status === 403 && data.must_change_password) {
-      window.location.href = '/change-password-required.html';
+      window.location.href = '/change-password';
       return;
     }
 
     // Other forbidden
     if (res.status === 403) {
       clearSession();
-      window.location.href = '/login.html';
+      window.location.href = '/login';
       return;
     }
 

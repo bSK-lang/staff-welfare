@@ -207,7 +207,7 @@
     // Auth guard
     const currentUser = getUser();
     if (!currentUser || currentUser.role !== 'staff') {
-      window.location.href = '/login.html';
+      window.location.href = '/login';
     }
 
     const UID = currentUser.id;
@@ -250,7 +250,7 @@
 
     function logout() {
       clearSession();
-      window.location.href = '/login.html';
+      window.location.href = '/login';
     }
 
     function fmtCurrency(val) {

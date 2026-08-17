@@ -44,8 +44,8 @@
   // Redirect if already logged in
   const user = getUser();
   if (user) {
-    if (user.role === 'staff') window.location.href = '/staff.html';
-    if (user.role === 'admin') window.location.href = '/admin.html';
+    if (user.role === 'staff') window.location.href = '/staff';
+    if (user.role === 'admin') window.location.href = '/admin';
   }
 
   document.getElementById('loginForm').addEventListener('submit', async e => {
@@ -67,15 +67,15 @@
       
       // Check if password change is required
       if (data.must_change_password) {
-        window.location.href = '/change-password-required.html';
+        window.location.href = '/change-password';
         return;
       }
 
       // Redirect based on role
       if (data.user.role === 'admin') {
-        window.location.href = '/admin.html';
+        window.location.href = '/admin';
       } else {
-        window.location.href = '/staff.html';
+        window.location.href = '/staff';
       }
     } catch (err) {
       errEl.textContent = err.message || 'Invalid email or password';
