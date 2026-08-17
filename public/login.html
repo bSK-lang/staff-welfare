@@ -46,15 +46,14 @@
   if (user) {
     // Check for saved redirect URL
     const redirectUrl = sessionStorage.getItem('redirect_after_login');
-    if (redirectUrl) {
+    if (redirectUrl && redirectUrl !== '/login' && redirectUrl !== '/') {
       sessionStorage.removeItem('redirect_after_login');
       window.location.href = redirectUrl;
-      return;
+    } else {
+      // Default redirects
+      if (user.role === 'staff') window.location.href = '/staff';
+      if (user.role === 'admin') window.location.href = '/admin';
     }
-    
-    // Default redirects
-    if (user.role === 'staff') window.location.href = '/staff';
-    if (user.role === 'admin') window.location.href = '/admin';
   }
 
   document.getElementById('loginForm').addEventListener('submit', async e => {
@@ -72,6 +71,9 @@
         email:    document.getElementById('email').value.trim(),
         password: document.getElementById('password').value
       });
+      
+      console.log('Login successful:', data); // Debug log
+      
       setSession(data);
       
       // Check if password change is required
@@ -80,21 +82,24 @@
         return;
       }
 
-      // Check for saved redirect URL
+      // Check for saved redirect URL (but not /login or /)
       const redirectUrl = sessionStorage.getItem('redirect_after_login');
-      if (redirectUrl && redirectUrl !== '/login') {
+      if (redirectUrl && redirectUrl !== '/login' && redirectUrl !== '/') {
+        console.log('Redirecting to saved URL:', redirectUrl); // Debug log
         sessionStorage.removeItem('redirect_after_login');
         window.location.href = redirectUrl;
         return;
       }
 
       // Default redirect based on role
+      console.log('Redirecting based on role:', data.user.role); // Debug log
       if (data.user.role === 'admin') {
         window.location.href = '/admin';
       } else {
         window.location.href = '/staff';
       }
     } catch (err) {
+      console.error('Login error:', err); // Debug log
       errEl.textContent = err.message || 'Invalid email or password';
       errEl.style.display = 'block';
       btn.innerHTML = origText;

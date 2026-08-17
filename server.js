@@ -57,6 +57,19 @@ app.get('/change-password', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'change-password-required.html'));
 });
 
+// Legacy routes with .html extension (redirect to clean URLs)
+app.get('/login.html', (req, res) => {
+  res.redirect(301, '/login');
+});
+
+app.get('/admin.html', (req, res) => {
+  res.redirect(301, '/admin');
+});
+
+app.get('/staff.html', (req, res) => {
+  res.redirect(301, '/staff');
+});
+
 // SPA fallback — serve index for any non-API route
 app.get('*', (req, res) => {
   if (!req.path.startsWith('/api')) {
