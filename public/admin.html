@@ -635,7 +635,13 @@ let allStaff = [];
 async function loadStaffOptions() {
   if (allStaff.length) return; // cached
   try {
-    allStaff = await api.get('/admin/staff');
+    const staffData = await api.get('/admin/staff');
+    if (!Array.isArray(staffData)) {
+      console.error('Staff data is not an array:', staffData);
+      allStaff = [];
+      return;
+    }
+    allStaff = staffData;
     const opts = allStaff.map(s => `<option value="${s.id}">${s.staff_number} – ${s.first_name} ${s.surname}</option>`).join('');
     ['mc-staff','loan-staff','repay-staff','ben-staff','oh-staff','mc-filter'].forEach(id => {
       const el = document.getElementById(id);
@@ -644,7 +650,10 @@ async function loadStaffOptions() {
         el.innerHTML = (hasBlank ? '<option value="">Select staff…</option>' : '') + opts;
       }
     });
-  } catch(e) { toast(e.message,'error'); }
+  } catch(e) { 
+    console.error('Load staff options error:', e);
+    toast(e.message,'error'); 
+  }
 }
 
 // ── Load Loan Categories ────────────────────────────────────────────────────
@@ -748,6 +757,10 @@ async function rejectLoan(id) {
 async function loadStaffList() {
   await loadStaffOptions(); // ensure list loaded
   const tbody = document.getElementById('staff-table');
+  if (!Array.isArray(allStaff)) {
+    tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Error loading staff list</td></tr>';
+    return;
+  }
   tbody.innerHTML = allStaff.length
     ? allStaff.map(s => `<tr>
         <td>${s.staff_number}</td>
