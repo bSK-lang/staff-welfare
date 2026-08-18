@@ -664,7 +664,9 @@ async function loadDashboard() {
     const data = await api.get('/admin/ledger');
     
     // Active Staff card
-    document.getElementById('dash-staff').textContent = data.staff_count;
+    if (document.getElementById('dash-staff')) {
+      document.getElementById('dash-staff').textContent = data.staff_count || 0;
+    }
 
     // General Accounts Summary cards
     document.getElementById('gas-contributions').textContent = fmtCurrency(data.total_contributions);
@@ -680,7 +682,7 @@ async function loadDashboard() {
     const calculatedDividend = netContributions > 0 ? (loanProfit / netContributions) : 0;
     document.getElementById('gas-dividend').textContent = fmt(calculatedDividend, 6);
 
-    const oh = data.overhead_summary;
+    const oh = data.overhead_summary || { individual: {}, group: {} };
     document.getElementById('dash-overheads').innerHTML = `
       <div style="margin-bottom:10px"><strong>Individual:</strong>
         Purchases: ${fmtCurrency(oh.individual.purchases||0)}, 
@@ -692,7 +694,10 @@ async function loadDashboard() {
         Donations: ${fmtCurrency(oh.group.donations||0)}, 
         Loss: ${fmtCurrency(oh.group.loss||0)}
       </div>`;
-  } catch(e) { toast(e.message,'error'); }
+  } catch(e) { 
+    console.error('Dashboard load error:', e);
+    toast(e.message,'error'); 
+  }
 }
 
 // ── Pending Loans ───────────────────────────────────────────────────────────
