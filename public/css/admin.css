@@ -86,7 +86,32 @@ a:hover { text-decoration: underline; }
   top: 0; left: 0;
   height: 100vh;
   z-index: 100;
-  transition: transform var(--transition);
+  transition: transform var(--transition), width var(--transition);
+}
+
+/* Collapsed sidebar on desktop */
+.sidebar.collapsed {
+  width: 70px;
+}
+
+.sidebar.collapsed .sidebar-brand h2,
+.sidebar.collapsed .sidebar-brand p,
+.sidebar.collapsed .sidebar-user .user-name,
+.sidebar.collapsed .sidebar-user .user-role,
+.sidebar.collapsed .nav-section,
+.sidebar.collapsed .nav-item span:not(.nav-icon),
+.sidebar.collapsed .sidebar-footer .btn span {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sidebar.collapsed .nav-item {
+  justify-content: center;
+  padding: 12px;
+}
+
+.sidebar.collapsed .sidebar-footer .btn {
+  justify-content: center;
 }
 
 .sidebar-header {
@@ -169,6 +194,11 @@ a:hover { text-decoration: underline; }
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  transition: margin-left var(--transition);
+}
+
+.sidebar.collapsed ~ .main-content {
+  margin-left: 70px;
 }
 
 .topbar {
@@ -618,11 +648,20 @@ tbody tr:last-child td { border-bottom: none; }
   /* Single column for forms */
   .form-grid { grid-template-columns: 1fr; }
   
-  /* Show hamburger menu on mobile */
-  #menuBtn { display: block !important; }
-  
   /* Add overlay when sidebar is open on mobile */
   .sidebar.open::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: var(--sidebar-w);
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: -1;
+  }
+  
+  /* Ensure tables are scrollable on mobile */
+  .table-wrap {
     content: '';
     position: fixed;
     top: 0;
