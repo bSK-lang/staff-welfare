@@ -207,6 +207,19 @@
     </div>
   </main>
 
+  <!-- Modal Container -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title"></h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modal-content" class="modal-content">
+        <!-- Dynamic content loaded here -->
+      </div>
+    </div>
+  </div>
+
   <script src="/js/api.js"></script>
   <script>
     // Auth guard
@@ -254,10 +267,1026 @@
       }
     }
 
-    function openSection(section) {
-      // Redirect to old interface sections for now
-      // We'll implement modal views later
-      window.location.href = `/staff.html#${section}`;
+    // Modal functions
+    function openModal(title, content) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-content').innerHTML = content;
+      document.getElementById('modal-overlay').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    // Close modal on overlay click
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+
+    // Close modal on ESC key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    async function openSection(section) {
+      const content = document.getElementById('modal-content');
+      
+      try {
+        switch(section) {
+          case 'mc':
+            await loadMonthlyContributions();
+            break;
+          case 'interest':
+            await loadInterest();
+            break;
+          case 'benefits-withdrawn':
+            await loadBenefitsWithdrawn();
+            break;
+          case 'loan-payment':
+            await loadLoanPayments();
+            break;
+          case 'accrued-benefit':
+            await loadAccruedBenefit();
+            break;
+          case 'loan-received':
+            await loadLoanReceived();
+            break;
+          case 'loan-balance':
+            await loadLoanBalance();
+            break;
+          case 'apply-loan':
+            await loadApplyLoan();
+            break;
+          case 'profile':
+            await loadProfile();
+            break;
+          case 'change-password':
+            await loadChangePassword();
+            break;
+          default:
+            openModal('Section', '<p class="error-message">Unknown section</p>');
+        }
+      } catch (e) {
+        openModal('Error', `<p class="error-message">Failed to load section: ${e.message}</p>`);
+      }
+    }
+
+    // 1. Monthly Contributions
+    async function loadMonthlyContributions() {
+      openModal('Monthly Contributions', '<div class="loading">Loading...</div>');
+      
+      try {
+        const data = await api.get(`/contributions/${UID}`);
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-card">
+              <div class="summary-label">Total Contributions (2026)</div>
+              <div class="summary-value">${fmtCurrency(data.total)}</div>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Amount</th>
+                    <th>Notes</th>
+                    <th>Date Recorded</th>
+                  </tr>
+                </thead>
+                <tbody>
+        `;
+        
+        if (data.contributions.length === 0) {
+          html += '<tr><td colspan="4" class="no-data">No contributions recorded yet</td></tr>';
+        } else {
+          data.contributions.forEach(c => {
+            html += `
+              <tr>
+                <td>${formatMonth(c.month)}</td>
+                <td class="amount">${fmtCurrency(c.amount)}</td>
+                <td>${c.notes || '—'}</td>
+                <td>${formatDate(c.created_at)}</td>
+              </tr>
+            `;
+          });
+        }
+        
+        html += `
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load contributions: ${e.message}</p>`;
+      }
+    }
+
+    // 2. Interest
+    async function loadInterest() {
+      openModal('Interest Allocated', '<div class="loading">Loading...</div>');
+      
+      try {
+        const ledger = await api.get(`/ledger/${UID}`);
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-card">
+              <div class="summary-label">Total Interest Allocated (2026)</div>
+              <div class="summary-value">${fmtCurrency(ledger.summary.interest)}</div>
+            </div>
+            
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">Dividend Rate</div>
+                <div class="info-value">${(ledger.summary.dividend * 100).toFixed(2)}%</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Your Profit Share</div>
+                <div class="info-value">${fmtCurrency(ledger.summary.profit)}</div>
+              </div>
+            </div>
+            
+            <div class="description">
+              <p><strong>How interest is calculated:</strong></p>
+              <p>Interest = Dividend × Your Profit Share</p>
+              <p>The dividend is calculated monthly based on total fund performance, and your share is proportional to your accrued benefit.</p>
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load interest data: ${e.message}</p>`;
+      }
+    }
+
+    // 3. Benefits Withdrawn
+    async function loadBenefitsWithdrawn() {
+      openModal('Benefits Withdrawn', '<div class="loading">Loading...</div>');
+      
+      try {
+        const data = await api.get(`/benefits/${UID}`);
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-card">
+              <div class="summary-label">Total Benefits Withdrawn (2026)</div>
+              <div class="summary-value">${fmtCurrency(data.total)}</div>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Amount</th>
+                    <th>Notes</th>
+                    <th>Date Recorded</th>
+                  </tr>
+                </thead>
+                <tbody>
+        `;
+        
+        if (data.withdrawals.length === 0) {
+          html += '<tr><td colspan="4" class="no-data">No withdrawals recorded</td></tr>';
+        } else {
+          data.withdrawals.forEach(w => {
+            html += `
+              <tr>
+                <td>${formatMonth(w.month)}</td>
+                <td class="amount">${fmtCurrency(w.amount)}</td>
+                <td>${w.notes || '—'}</td>
+                <td>${formatDate(w.created_at)}</td>
+              </tr>
+            `;
+          });
+        }
+        
+        html += `
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load benefits data: ${e.message}</p>`;
+      }
+    }
+
+    // 4. Loan Payments
+    async function loadLoanPayments() {
+      openModal('Loan Payment History', '<div class="loading">Loading...</div>');
+      
+      try {
+        const loansData = await api.get(`/loans/${UID}`);
+        const loans = loansData.loans;
+        
+        // Collect all repayments from all loans
+        let allRepayments = [];
+        for (const loan of loans) {
+          const repayData = await api.get(`/loans/${UID}/${loan.id}/repayments`);
+          repayData.forEach(r => {
+            allRepayments.push({
+              ...r,
+              loan_category: loan.category_name,
+              loan_id: loan.id
+            });
+          });
+        }
+        
+        // Sort by month descending
+        allRepayments.sort((a, b) => b.month.localeCompare(a.month));
+        
+        const totalRecovered = allRepayments
+          .filter(r => r.type === 'recovery')
+          .reduce((sum, r) => sum + parseFloat(r.amount), 0);
+        const totalRefunded = allRepayments
+          .filter(r => r.type === 'refund')
+          .reduce((sum, r) => sum + parseFloat(r.amount), 0);
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-grid">
+              <div class="summary-card">
+                <div class="summary-label">Total Recovered</div>
+                <div class="summary-value">${fmtCurrency(totalRecovered)}</div>
+              </div>
+              <div class="summary-card">
+                <div class="summary-label">Total Refunded</div>
+                <div class="summary-value">${fmtCurrency(totalRefunded)}</div>
+              </div>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Loan Category</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+        `;
+        
+        if (allRepayments.length === 0) {
+          html += '<tr><td colspan="5" class="no-data">No loan payments recorded</td></tr>';
+        } else {
+          allRepayments.forEach(r => {
+            html += `
+              <tr>
+                <td>${formatMonth(r.month)}</td>
+                <td>${r.loan_category}</td>
+                <td><span class="badge badge-${r.type}">${r.type}</span></td>
+                <td class="amount">${fmtCurrency(r.amount)}</td>
+                <td>${r.notes || '—'}</td>
+              </tr>
+            `;
+          });
+        }
+        
+        html += `
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load loan payments: ${e.message}</p>`;
+      }
+    }
+
+    // 5. Accrued Benefit
+    async function loadAccruedBenefit() {
+      openModal('Accrued Benefit Breakdown', '<div class="loading">Loading...</div>');
+      
+      try {
+        const ledger = await api.get(`/ledger/${UID}`);
+        const s = ledger.summary;
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-card primary">
+              <div class="summary-label">Accrued Benefit</div>
+              <div class="summary-value">${fmtCurrency(s.accrued_benefit)}</div>
+            </div>
+            
+            <div class="breakdown-table">
+              <div class="breakdown-row">
+                <div class="breakdown-label">Opening Balance (Previous Year)</div>
+                <div class="breakdown-value">GH₵0.00</div>
+              </div>
+              <div class="breakdown-row positive">
+                <div class="breakdown-label">+ Total Contributions (2026)</div>
+                <div class="breakdown-value">${fmtCurrency(s.monthly_contribution_total)}</div>
+              </div>
+              <div class="breakdown-row positive">
+                <div class="breakdown-label">+ Interest Allocated</div>
+                <div class="breakdown-value">${fmtCurrency(s.interest)}</div>
+              </div>
+              <div class="breakdown-row negative">
+                <div class="breakdown-label">− Benefits Withdrawn</div>
+                <div class="breakdown-value">${fmtCurrency(s.benefits_withdrawn)}</div>
+              </div>
+              <div class="breakdown-row total">
+                <div class="breakdown-label"><strong>Accrued Benefit</strong></div>
+                <div class="breakdown-value"><strong>${fmtCurrency(s.accrued_benefit)}</strong></div>
+              </div>
+              <div class="breakdown-row negative">
+                <div class="breakdown-label">− Outstanding Loan Balance</div>
+                <div class="breakdown-value">${fmtCurrency(s.loan_balance)}</div>
+              </div>
+              <div class="breakdown-row total primary">
+                <div class="breakdown-label"><strong>Revised Accrued Benefit</strong></div>
+                <div class="breakdown-value"><strong>${fmtCurrency(s.revised_accrued)}</strong></div>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load accrued benefit: ${e.message}</p>`;
+      }
+    }
+
+    // 6. Loan Received
+    async function loadLoanReceived() {
+      openModal('Loans Received', '<div class="loading">Loading...</div>');
+      
+      try {
+        const data = await api.get(`/loans/${UID}`);
+        
+        const totalDisbursed = data.loans.reduce((sum, l) => sum + parseFloat(l.amount_disbursed), 0);
+        const totalReceived = data.loans.reduce((sum, l) => sum + parseFloat(l.amount_received), 0);
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-grid">
+              <div class="summary-card">
+                <div class="summary-label">Total Disbursed</div>
+                <div class="summary-value">${fmtCurrency(totalDisbursed)}</div>
+              </div>
+              <div class="summary-card accent">
+                <div class="summary-label">Total Received (with interest)</div>
+                <div class="summary-value">${fmtCurrency(totalReceived)}</div>
+              </div>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Disbursed</th>
+                    <th>Interest Rate</th>
+                    <th>Amount Received</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+        `;
+        
+        if (data.loans.length === 0) {
+          html += '<tr><td colspan="6" class="no-data">No loans on record</td></tr>';
+        } else {
+          data.loans.forEach(l => {
+            html += `
+              <tr>
+                <td>${l.category_name}</td>
+                <td class="amount">${fmtCurrency(l.amount_disbursed)}</td>
+                <td>${l.interest_rate}%</td>
+                <td class="amount primary">${fmtCurrency(l.amount_received)}</td>
+                <td><span class="badge badge-${l.status}">${l.status}</span></td>
+                <td>${formatDate(l.disbursement_date)}</td>
+              </tr>
+            `;
+          });
+        }
+        
+        html += `
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load loans: ${e.message}</p>`;
+      }
+    }
+
+    // 7. Loan Balance
+    async function loadLoanBalance() {
+      openModal('Loan Balances', '<div class="loading">Loading...</div>');
+      
+      try {
+        const data = await api.get(`/loans/${UID}`);
+        const activeLoans = data.loans.filter(l => l.status === 'active');
+        
+        const totalBalance = activeLoans.reduce((sum, l) => sum + parseFloat(l.loan_balance), 0);
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-card warning">
+              <div class="summary-label">Total Outstanding Balance</div>
+              <div class="summary-value">${fmtCurrency(totalBalance)}</div>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Amount Received</th>
+                    <th>Recovered</th>
+                    <th>Balance</th>
+                    <th>Disbursement Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+        `;
+        
+        if (activeLoans.length === 0) {
+          html += '<tr><td colspan="5" class="no-data">No active loans</td></tr>';
+        } else {
+          activeLoans.forEach(l => {
+            html += `
+              <tr>
+                <td>${l.category_name}</td>
+                <td class="amount">${fmtCurrency(l.amount_received)}</td>
+                <td class="amount">${fmtCurrency(l.total_recovered)}</td>
+                <td class="amount warning">${fmtCurrency(l.loan_balance)}</td>
+                <td>${formatDate(l.disbursement_date)}</td>
+              </tr>
+            `;
+          });
+        }
+        
+        html += `
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load loan balances: ${e.message}</p>`;
+      }
+    }
+
+    // 8. Apply for Loan
+    async function loadApplyLoan() {
+      openModal('Apply for Loan', '<div class="loading">Loading categories...</div>');
+      
+      try {
+        const categories = await api.get('/loans/categories/all');
+        
+        let html = `
+          <div class="modal-section">
+            <form id="loan-application-form" onsubmit="submitLoanApplication(event)">
+              <div class="form-group">
+                <label for="loan-category">Loan Category *</label>
+                <select id="loan-category" class="form-control" required>
+                  <option value="">Select a category</option>
+        `;
+        
+        categories.forEach(cat => {
+          html += `<option value="${cat.id}">${cat.name}</option>`;
+        });
+        
+        html += `
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label for="loan-amount">Amount Requested *</label>
+                <input type="number" id="loan-amount" class="form-control" 
+                       min="1" step="0.01" required placeholder="0.00">
+              </div>
+              
+              <div class="form-group">
+                <label for="loan-interest">Interest Rate (%) *</label>
+                <input type="number" id="loan-interest" class="form-control" 
+                       value="10" readonly>
+                <small>Interest rate is set by the secretariat</small>
+              </div>
+              
+              <div class="form-group">
+                <label for="loan-term">Loan Term (months) *</label>
+                <input type="number" id="loan-term" class="form-control" 
+                       min="1" max="60" required value="12">
+              </div>
+              
+              <div class="form-group">
+                <label for="loan-notes">Purpose / Notes</label>
+                <textarea id="loan-notes" class="form-control" rows="3" 
+                          placeholder="Describe the purpose of this loan..."></textarea>
+              </div>
+              
+              <div class="info-box">
+                <strong>Note:</strong> Your application will be reviewed by the secretariat. 
+                You will be notified once a decision is made.
+              </div>
+              
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">
+                  <span id="submit-text">Submit Application</span>
+                  <span id="submit-loader" class="spinner" style="display:none;"></span>
+                </button>
+              </div>
+              
+              <div id="loan-error" class="error-message" style="display:none;"></div>
+              <div id="loan-success" class="success-message" style="display:none;"></div>
+            </form>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load loan application form: ${e.message}</p>`;
+      }
+    }
+
+    async function submitLoanApplication(e) {
+      e.preventDefault();
+      
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const submitText = document.getElementById('submit-text');
+      const submitLoader = document.getElementById('submit-loader');
+      const errorEl = document.getElementById('loan-error');
+      const successEl = document.getElementById('loan-success');
+      
+      // Disable submit button
+      submitBtn.disabled = true;
+      submitText.style.display = 'none';
+      submitLoader.style.display = 'inline-block';
+      errorEl.style.display = 'none';
+      successEl.style.display = 'none';
+      
+      try {
+        const data = {
+          user_id: UID,
+          category_id: parseInt(document.getElementById('loan-category').value),
+          amount_disbursed: parseFloat(document.getElementById('loan-amount').value),
+          interest_rate: parseFloat(document.getElementById('loan-interest').value),
+          loan_term_months: parseInt(document.getElementById('loan-term').value),
+          notes: document.getElementById('loan-notes').value
+        };
+        
+        await api.post('/loans', data);
+        
+        successEl.textContent = 'Loan application submitted successfully! The secretariat will review your request.';
+        successEl.style.display = 'block';
+        
+        // Reset form
+        e.target.reset();
+        
+        // Close modal after 3 seconds
+        setTimeout(() => {
+          closeModal();
+          loadDashboard(); // Refresh dashboard
+        }, 3000);
+        
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitText.style.display = 'inline';
+        submitLoader.style.display = 'none';
+      }
+    }
+
+    // 9. My Profile
+    async function loadProfile() {
+      openModal('My Profile', '<div class="loading">Loading profile...</div>');
+      
+      try {
+        const profile = await api.get(`/profile/${UID}`);
+        
+        let html = `
+          <div class="modal-section">
+            <form id="profile-form" onsubmit="submitProfile(event)">
+              <h3 class="subsection-title">Personal Information</h3>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="first-name">First Name *</label>
+                  <input type="text" id="first-name" class="form-control" 
+                         value="${profile.first_name || ''}" required>
+                </div>
+                
+                <div class="form-group">
+                  <label for="surname">Surname *</label>
+                  <input type="text" id="surname" class="form-control" 
+                         value="${profile.surname || ''}" required>
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label for="other-names">Other Names</label>
+                <input type="text" id="other-names" class="form-control" 
+                       value="${profile.other_names || ''}">
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="phone">Phone Number</label>
+                  <input type="tel" id="phone" class="form-control" 
+                         value="${profile.phone || ''}">
+                </div>
+                
+                <div class="form-group">
+                  <label for="account-number">Bank Account Number</label>
+                  <input type="text" id="account-number" class="form-control" 
+                         value="${profile.account_number || ''}">
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label for="next-of-kin">Next of Kin</label>
+                <input type="text" id="next-of-kin" class="form-control" 
+                       value="${profile.next_of_kin || ''}">
+              </div>
+              
+              <h3 class="subsection-title">Beneficiaries</h3>
+              <p class="description">Add up to 4 beneficiaries. Total shares must equal 100%.</p>
+              
+              <div id="beneficiaries-container">
+        `;
+        
+        // Add existing beneficiaries
+        const beneficiaries = profile.beneficiaries || [];
+        for (let i = 0; i < Math.max(beneficiaries.length, 1); i++) {
+          const ben = beneficiaries[i] || {};
+          html += `
+            <div class="beneficiary-item">
+              <div class="beneficiary-header">
+                <h4>Beneficiary ${i + 1}</h4>
+                ${i > 0 ? '<button type="button" class="btn-remove" onclick="removeBeneficiary(this)">Remove</button>' : ''}
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Full Name</label>
+                  <input type="text" class="form-control ben-name" value="${ben.full_name || ''}">
+                </div>
+                
+                <div class="form-group">
+                  <label>Relationship</label>
+                  <input type="text" class="form-control ben-relationship" value="${ben.relationship || ''}">
+                </div>
+              </div>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Phone Number</label>
+                  <input type="tel" class="form-control ben-phone" value="${ben.phone || ''}">
+                </div>
+                
+                <div class="form-group">
+                  <label>Share (%)</label>
+                  <input type="number" class="form-control ben-share" min="0" max="100" 
+                         value="${ben.share_percent || ''}" onchange="updateShareTotal()">
+                </div>
+              </div>
+            </div>
+          `;
+        }
+        
+        html += `
+              </div>
+              
+              <button type="button" class="btn btn-secondary" onclick="addBeneficiary()" 
+                      id="add-ben-btn" ${beneficiaries.length >= 4 ? 'disabled' : ''}>
+                + Add Beneficiary
+              </button>
+              
+              <div class="share-total" id="share-total">Total: 0%</div>
+              
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">
+                  <span id="profile-submit-text">Save Changes</span>
+                  <span id="profile-submit-loader" class="spinner" style="display:none;"></span>
+                </button>
+              </div>
+              
+              <div id="profile-error" class="error-message" style="display:none;"></div>
+              <div id="profile-success" class="success-message" style="display:none;"></div>
+            </form>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+        updateShareTotal();
+        
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load profile: ${e.message}</p>`;
+      }
+    }
+
+    function addBeneficiary() {
+      const container = document.getElementById('beneficiaries-container');
+      const count = container.querySelectorAll('.beneficiary-item').length;
+      
+      if (count >= 4) return;
+      
+      const html = `
+        <div class="beneficiary-item">
+          <div class="beneficiary-header">
+            <h4>Beneficiary ${count + 1}</h4>
+            <button type="button" class="btn-remove" onclick="removeBeneficiary(this)">Remove</button>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" class="form-control ben-name">
+            </div>
+            
+            <div class="form-group">
+              <label>Relationship</label>
+              <input type="text" class="form-control ben-relationship">
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input type="tel" class="form-control ben-phone">
+            </div>
+            
+            <div class="form-group">
+              <label>Share (%)</label>
+              <input type="number" class="form-control ben-share" min="0" max="100" onchange="updateShareTotal()">
+            </div>
+          </div>
+        </div>
+      `;
+      
+      container.insertAdjacentHTML('beforeend', html);
+      
+      if (count + 1 >= 4) {
+        document.getElementById('add-ben-btn').disabled = true;
+      }
+      
+      updateShareTotal();
+    }
+
+    function removeBeneficiary(btn) {
+      btn.closest('.beneficiary-item').remove();
+      
+      // Renumber beneficiaries
+      document.querySelectorAll('.beneficiary-item').forEach((item, idx) => {
+        item.querySelector('h4').textContent = `Beneficiary ${idx + 1}`;
+      });
+      
+      const count = document.querySelectorAll('.beneficiary-item').length;
+      if (count < 4) {
+        document.getElementById('add-ben-btn').disabled = false;
+      }
+      
+      updateShareTotal();
+    }
+
+    function updateShareTotal() {
+      const shares = Array.from(document.querySelectorAll('.ben-share'))
+        .map(el => parseFloat(el.value) || 0);
+      const total = shares.reduce((sum, val) => sum + val, 0);
+      
+      const totalEl = document.getElementById('share-total');
+      totalEl.textContent = `Total: ${total}%`;
+      totalEl.className = 'share-total';
+      
+      if (total === 100) {
+        totalEl.classList.add('valid');
+      } else if (total > 0) {
+        totalEl.classList.add('invalid');
+      }
+    }
+
+    async function submitProfile(e) {
+      e.preventDefault();
+      
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const submitText = document.getElementById('profile-submit-text');
+      const submitLoader = document.getElementById('profile-submit-loader');
+      const errorEl = document.getElementById('profile-error');
+      const successEl = document.getElementById('profile-success');
+      
+      // Collect beneficiaries
+      const beneficiaries = [];
+      document.querySelectorAll('.beneficiary-item').forEach(item => {
+        const name = item.querySelector('.ben-name').value.trim();
+        const share = parseFloat(item.querySelector('.ben-share').value) || 0;
+        
+        if (name && share > 0) {
+          beneficiaries.push({
+            full_name: name,
+            relationship: item.querySelector('.ben-relationship').value.trim(),
+            phone: item.querySelector('.ben-phone').value.trim(),
+            share_percent: share
+          });
+        }
+      });
+      
+      // Validate shares
+      const totalShares = beneficiaries.reduce((sum, b) => sum + b.share_percent, 0);
+      if (beneficiaries.length > 0 && totalShares !== 100) {
+        errorEl.textContent = 'Beneficiary shares must total exactly 100%';
+        errorEl.style.display = 'block';
+        return;
+      }
+      
+      if (beneficiaries.length > 4) {
+        errorEl.textContent = 'Maximum 4 beneficiaries allowed';
+        errorEl.style.display = 'block';
+        return;
+      }
+      
+      submitBtn.disabled = true;
+      submitText.style.display = 'none';
+      submitLoader.style.display = 'inline-block';
+      errorEl.style.display = 'none';
+      successEl.style.display = 'none';
+      
+      try {
+        const data = {
+          first_name: document.getElementById('first-name').value.trim(),
+          surname: document.getElementById('surname').value.trim(),
+          other_names: document.getElementById('other-names').value.trim(),
+          phone: document.getElementById('phone').value.trim(),
+          account_number: document.getElementById('account-number').value.trim(),
+          next_of_kin: document.getElementById('next-of-kin').value.trim(),
+          beneficiaries: beneficiaries
+        };
+        
+        await api.put(`/profile/${UID}`, data);
+        
+        successEl.textContent = 'Profile updated successfully!';
+        successEl.style.display = 'block';
+        
+        // Refresh dashboard after 2 seconds
+        setTimeout(() => {
+          closeModal();
+          loadDashboard();
+        }, 2000);
+        
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitText.style.display = 'inline';
+        submitLoader.style.display = 'none';
+      }
+    }
+
+    // 10. Change Password
+    async function loadChangePassword() {
+      openModal('Change Password', `
+        <div class="modal-section">
+          <form id="password-form" onsubmit="submitPasswordChange(event)">
+            <div class="form-group">
+              <label for="current-password">Current Password *</label>
+              <input type="password" id="current-password" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+              <label for="new-password">New Password *</label>
+              <input type="password" id="new-password" class="form-control" required 
+                     minlength="8">
+              <small>Minimum 8 characters</small>
+            </div>
+            
+            <div class="form-group">
+              <label for="confirm-password">Confirm New Password *</label>
+              <input type="password" id="confirm-password" class="form-control" required>
+            </div>
+            
+            <div class="info-box">
+              <strong>Password Requirements:</strong>
+              <ul>
+                <li>At least 8 characters long</li>
+                <li>Mix of uppercase and lowercase letters recommended</li>
+                <li>Include numbers and special characters for better security</li>
+              </ul>
+            </div>
+            
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+              <button type="submit" class="btn btn-primary">
+                <span id="password-submit-text">Change Password</span>
+                <span id="password-submit-loader" class="spinner" style="display:none;"></span>
+              </button>
+            </div>
+            
+            <div id="password-error" class="error-message" style="display:none;"></div>
+            <div id="password-success" class="success-message" style="display:none;"></div>
+          </form>
+        </div>
+      `);
+    }
+
+    async function submitPasswordChange(e) {
+      e.preventDefault();
+      
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const submitText = document.getElementById('password-submit-text');
+      const submitLoader = document.getElementById('password-submit-loader');
+      const errorEl = document.getElementById('password-error');
+      const successEl = document.getElementById('password-success');
+      
+      const currentPassword = document.getElementById('current-password').value;
+      const newPassword = document.getElementById('new-password').value;
+      const confirmPassword = document.getElementById('confirm-password').value;
+      
+      // Validate
+      if (newPassword !== confirmPassword) {
+        errorEl.textContent = 'New passwords do not match';
+        errorEl.style.display = 'block';
+        return;
+      }
+      
+      if (newPassword.length < 8) {
+        errorEl.textContent = 'New password must be at least 8 characters';
+        errorEl.style.display = 'block';
+        return;
+      }
+      
+      submitBtn.disabled = true;
+      submitText.style.display = 'none';
+      submitLoader.style.display = 'inline-block';
+      errorEl.style.display = 'none';
+      successEl.style.display = 'none';
+      
+      try {
+        await api.post('/auth/change-password', {
+          current_password: currentPassword,
+          new_password: newPassword
+        });
+        
+        successEl.textContent = 'Password changed successfully! You will be logged out.';
+        successEl.style.display = 'block';
+        
+        // Reset form
+        e.target.reset();
+        
+        // Logout after 2 seconds
+        setTimeout(() => {
+          logout();
+        }, 2000);
+        
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitText.style.display = 'inline';
+        submitLoader.style.display = 'none';
+      }
+    }
+
+    // Utility functions
+    function formatMonth(monthStr) {
+      if (!monthStr) return '—';
+      const [year, month] = monthStr.split('-');
+      const date = new Date(year, parseInt(month) - 1);
+      return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '—';
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
     }
 
     function logout() {
