@@ -267,7 +267,7 @@
 
         // Load profile
         const profile = await api.get(`/profile/${UID}`);
-        document.getElementById('user-name').textContent = profile.first_name || currentUser.name;
+        document.getElementById('user-name').textContent = profile.first_name || currentUser.email.split('@')[0];
         document.getElementById('staff-number').textContent = currentUser.staff_number;
         document.getElementById('account-number').textContent = profile.account_number || '—';
 
