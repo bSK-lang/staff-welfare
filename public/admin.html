@@ -120,6 +120,10 @@
                   <div style="font-size:12px;color:#c2410c;margin-bottom:8px;font-weight:600">NET PROFIT</div>
                   <div style="font-size:20px;font-weight:700;color:#7c2d12" id="gas-net-profit">—</div>
                 </div>
+                <div style="background:#e0f2fe;padding:16px;border-radius:8px;border:1px solid #7dd3fc">
+                  <div style="font-size:12px;color:#0284c7;margin-bottom:8px;font-weight:600">LOAN REFUND</div>
+                  <div style="font-size:20px;font-weight:700;color:#075985" id="gas-loan-refund">—</div>
+                </div>
                 <div style="background:#f3e8ff;padding:16px;border-radius:8px;border:1px solid #d8b4fe">
                   <div style="font-size:12px;color:#7e22ce;margin-bottom:8px;font-weight:600">CURRENT DIVIDEND PER SHARE</div>
                   <div style="font-size:20px;font-weight:700;color:#581c87" id="gas-dividend">—</div>
@@ -669,6 +673,7 @@ async function loadDashboard() {
     document.getElementById('gas-loans-received').textContent = fmtCurrency(data.loan_received);
     document.getElementById('gas-benefits-withdrawn').textContent = fmtCurrency(data.benefits_withdrawn);
     document.getElementById('gas-net-profit').textContent = fmtCurrency(data.profit);
+    document.getElementById('gas-loan-refund').textContent = fmtCurrency(data.loan_refunded || 0);
     
     // Calculate dividend: (Loan Received - Loan Disbursed) / (Contributions - Benefits Withdrawn)
     const loanProfit = (data.loan_received || 0) - (data.loan_disbursed || 0);
