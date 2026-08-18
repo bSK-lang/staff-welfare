@@ -37,9 +37,11 @@ router.get('/staff', async (req, res) => {
       WHERE u.role = 'staff'
       ORDER BY u.staff_number
     `).all();
-    res.json(staff);
+    
+    // Ensure we always return an array
+    res.json(Array.isArray(staff) ? staff : []);
   } catch (err) {
-    console.error(err);
+    console.error('Error fetching staff:', err);
     res.status(500).json({ error: 'Server error' });
   }
 });
