@@ -121,7 +121,7 @@
                   <div style="font-size:20px;font-weight:700;color:#7c2d12" id="gas-net-profit">—</div>
                 </div>
                 <div style="background:#f3e8ff;padding:16px;border-radius:8px;border:1px solid #d8b4fe">
-                  <div style="font-size:12px;color:#7e22ce;margin-bottom:8px;font-weight:600">DIVIDEND FOR THE MONTH</div>
+                  <div style="font-size:12px;color:#7e22ce;margin-bottom:8px;font-weight:600">CURRENT DIVIDEND PER SHARE</div>
                   <div style="font-size:20px;font-weight:700;color:#581c87" id="gas-dividend">—</div>
                   <div style="font-size:11px;color:#9333ea;margin-top:4px">(Loan Received Summary - Loan Disbursed Summary) / (Monthly Contribution Summary - Benefits Withdrawn Summary)</div>
                 </div>
@@ -674,7 +674,7 @@ async function loadDashboard() {
     const loanProfit = (data.loan_received || 0) - (data.loan_disbursed || 0);
     const netContributions = (data.total_contributions || 0) - (data.benefits_withdrawn || 0);
     const calculatedDividend = netContributions > 0 ? (loanProfit / netContributions) : 0;
-    document.getElementById('gas-dividend').textContent = fmt(calculatedDividend * 100, 4) + '%';
+    document.getElementById('gas-dividend').textContent = fmt(calculatedDividend, 6);
 
     const oh = data.overhead_summary;
     document.getElementById('dash-overheads').innerHTML = `
