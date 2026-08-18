@@ -604,28 +604,31 @@ function logout() {
   window.location.href = '/login';
 }
 
-// Toggle sidebar collapse (desktop) or open/close (mobile)
+// Toggle sidebar open/close
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
-  const isMobile = window.innerWidth <= 768;
-  
-  if (isMobile) {
-    sidebar.classList.toggle('open');
-  } else {
-    sidebar.classList.toggle('collapsed');
-    // Save preference
-    localStorage.setItem('sidebar-collapsed', sidebar.classList.contains('collapsed'));
-  }
+  sidebar.classList.toggle('open');
 }
 
-// Restore sidebar state on page load
+// Close sidebar when clicking overlay
 window.addEventListener('DOMContentLoaded', () => {
-  const isCollapsed = localStorage.getItem('sidebar-collapsed') === 'true';
-  const isMobile = window.innerWidth <= 768;
+  document.getElementById('sidebar').addEventListener('click', (e) => {
+    if (e.target.id === 'sidebar' || e.target.classList.contains('sidebar')) {
+      return; // Don't close when clicking the sidebar itself
+    }
+  });
   
-  if (isCollapsed && !isMobile) {
-    document.getElementById('sidebar').classList.add('collapsed');
-  }
+  // Close sidebar when clicking outside on the overlay
+  document.addEventListener('click', (e) => {
+    const sidebar = document.getElementById('sidebar');
+    const menuBtn = document.getElementById('menuBtn');
+    
+    if (sidebar.classList.contains('open') && 
+        !sidebar.contains(e.target) && 
+        !menuBtn.contains(e.target)) {
+      sidebar.classList.remove('open');
+    }
+  });
 });
 
 // Section navigation
