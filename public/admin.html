@@ -514,7 +514,11 @@
         </div>
         <div class="form-group" style="margin-top:14px">
           <label>Next of Kin</label>
-          <input type="text" class="form-control" id="cs-kin"/>
+          <input type="text" class="form-control" id="cs-kin" placeholder="Full name"/>
+        </div>
+        <div class="form-group" style="margin-top:14px">
+          <label>Next of Kin Contact</label>
+          <input type="tel" class="form-control" id="cs-kin-contact" placeholder="Phone number"/>
         </div>
       </form>
     </div>
@@ -743,6 +747,7 @@ async function createStaff() {
     phone:          document.getElementById('cs-phone').value.trim(),
     account_number: document.getElementById('cs-account').value.trim(),
     next_of_kin:    document.getElementById('cs-kin').value.trim(),
+    next_of_kin_contact: document.getElementById('cs-kin-contact').value.trim(),
   };
   if (!data.staff_number || !data.email || !data.first_name || !data.surname) {
     toast('Please fill required fields','warning'); return;

@@ -31,7 +31,7 @@ router.get('/staff', async (req, res) => {
   try {
     const staff = await db.prepare(`
       SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at,
-             p.first_name, p.surname, p.other_names, p.phone, p.account_number, p.next_of_kin
+             p.first_name, p.surname, p.other_names, p.phone, p.account_number, p.next_of_kin, p.next_of_kin_contact
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
       WHERE u.role = 'staff'
@@ -55,7 +55,7 @@ router.post('/staff', [
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const db = getDb();
-  const { staff_number, email, first_name, surname, other_names, phone, account_number, next_of_kin } = req.body;
+  const { staff_number, email, first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact } = req.body;
 
   try {
     // Check uniqueness
@@ -75,10 +75,10 @@ router.post('/staff', [
     const userId = userResult.lastInsertRowid;
 
     await db.run(`
-      INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, next_of_kin)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `, [userId, first_name, surname, other_names || null,
-       phone || null, account_number || null, next_of_kin || null]);
+       phone || null, account_number || null, next_of_kin || null, next_of_kin_contact || null]);
 
     res.status(201).json({ 
       id: userId, 

@@ -106,6 +106,7 @@ async function initializeDatabase() {
         phone VARCHAR(20),
         account_number VARCHAR(50),
         next_of_kin TEXT,
+        next_of_kin_contact VARCHAR(20),
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
       );

@@ -85,6 +85,7 @@ async function initializeDatabase() {
       phone         TEXT,
       account_number TEXT,
       next_of_kin   TEXT,
+      next_of_kin_contact TEXT,
       created_at    TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
     );

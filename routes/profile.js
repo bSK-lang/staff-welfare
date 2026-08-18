@@ -13,7 +13,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const profile = await db.prepare(`
       SELECT u.id, u.staff_number, u.email, u.role, u.is_active,
              p.first_name, p.surname, p.other_names, p.phone,
-             p.account_number, p.next_of_kin, p.created_at
+             p.account_number, p.next_of_kin, p.next_of_kin_contact, p.created_at
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
       WHERE u.id = ?
@@ -39,6 +39,7 @@ router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
   body('phone').optional().trim(),
   body('account_number').optional().trim(),
   body('next_of_kin').optional().trim(),
+  body('next_of_kin_contact').optional().trim(),
   body('beneficiaries').optional().isArray({ max: 4 })
     .withMessage('Maximum 4 beneficiaries allowed'),
 ], async (req, res) => {
@@ -47,7 +48,7 @@ router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
 
   const db = getDb();
   const userId = parseInt(req.params.userId);
-  const { first_name, surname, other_names, phone, account_number, next_of_kin, beneficiaries } = req.body;
+  const { first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact, beneficiaries } = req.body;
 
   // Validate beneficiary percentages sum to 100 if provided
   if (beneficiaries && beneficiaries.length > 0) {
@@ -64,17 +65,17 @@ router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
       await db.prepare(`
         UPDATE profiles SET
           first_name = ?, surname = ?, other_names = ?,
-          phone = ?, account_number = ?, next_of_kin = ?,
+          phone = ?, account_number = ?, next_of_kin = ?, next_of_kin_contact = ?,
           updated_at = datetime('now')
         WHERE user_id = ?
       `).run(first_name, surname, other_names || null, phone || null,
-             account_number || null, next_of_kin || null, userId);
+             account_number || null, next_of_kin || null, next_of_kin_contact || null, userId);
     } else {
       await db.prepare(`
-        INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, next_of_kin)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(userId, first_name, surname, other_names || null, phone || null,
-             account_number || null, next_of_kin || null);
+             account_number || null, next_of_kin || null, next_of_kin_contact || null);
     }
 
     // Update beneficiaries
