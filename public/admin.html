@@ -91,16 +91,6 @@
       <!-- ══ DASHBOARD OVERVIEW ══ -->
       <div class="section active" id="sec-dashboard">
         <h3 style="margin-bottom:20px;color:var(--primary)">System-Wide Financial Overview</h3>
-        <div class="stats-grid">
-          <div class="stat-card"><div class="stat-icon blue">👥</div><div><div class="stat-value" id="dash-staff">—</div><div class="stat-label">Active Staff</div></div></div>
-          <div class="stat-card"><div class="stat-icon green">💰</div><div><div class="stat-value" id="dash-mc">—</div><div class="stat-label">Total Contributions</div></div></div>
-          <div class="stat-card"><div class="stat-icon orange">📤</div><div><div class="stat-value" id="dash-ld">—</div><div class="stat-label">Loans Disbursed</div></div></div>
-          <div class="stat-card"><div class="stat-icon green">📥</div><div><div class="stat-value" id="dash-lr">—</div><div class="stat-label">Loan Disbursed and Interest</div></div></div>
-          <div class="stat-card"><div class="stat-icon blue">✅</div><div><div class="stat-value" id="dash-lrec">—</div><div class="stat-label">Loans Recovered</div></div></div>
-          <div class="stat-card"><div class="stat-icon red">🎁</div><div><div class="stat-value" id="dash-bw">—</div><div class="stat-label">Benefits Withdrawn</div></div></div>
-          <div class="stat-card"><div class="stat-icon purple2">📈</div><div><div class="stat-value" id="dash-profit">—</div><div class="stat-label">Net Profit</div></div></div>
-          <div class="stat-card"><div class="stat-icon purple2">💎</div><div><div class="stat-value" id="dash-div">—</div><div class="stat-label">Dividend Rate</div></div></div>
-        </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px">
           <div class="card">
@@ -662,14 +652,6 @@ async function loadLoanCategories() {
 async function loadDashboard() {
   try {
     const data = await api.get('/admin/ledger');
-    document.getElementById('dash-staff').textContent = data.staff_count;
-    document.getElementById('dash-mc').textContent    = fmtCurrency(data.total_contributions);
-    document.getElementById('dash-ld').textContent    = fmtCurrency(data.loan_disbursed);
-    document.getElementById('dash-lr').textContent    = fmtCurrency(data.loan_received);
-    document.getElementById('dash-lrec').textContent  = fmtCurrency(data.loan_recovered);
-    document.getElementById('dash-bw').textContent    = fmtCurrency(data.benefits_withdrawn);
-    document.getElementById('dash-profit').textContent = fmtCurrency(data.profit);
-    document.getElementById('dash-div').textContent    = fmt(data.dividend,6);
 
     // General Accounts Summary cards
     document.getElementById('gas-contributions').textContent = fmtCurrency(data.total_contributions);
