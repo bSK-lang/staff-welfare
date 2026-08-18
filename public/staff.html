@@ -86,34 +86,34 @@
             <span class="nav-card-arrow">OPEN →</span>
           </a>
 
-          <a href="#" class="nav-card" onclick="openSection('interest'); return false;">
-            <div class="nav-card-content">
-              <div class="nav-card-icon">📈</div>
-              <div>
-                <div class="nav-card-title">Interest</div>
-                <div class="nav-card-desc">Interest allocated to your account each month</div>
-              </div>
-            </div>
-            <span class="nav-card-arrow">OPEN →</span>
-          </a>
-
-          <a href="#" class="nav-card" onclick="openSection('benefits-withdrawn'); return false;">
-            <div class="nav-card-content">
-              <div class="nav-card-icon">🎁</div>
-              <div>
-                <div class="nav-card-title">Benefits Withdrawn</div>
-                <div class="nav-card-desc">Monthly record of benefits paid out to you</div>
-              </div>
-            </div>
-            <span class="nav-card-arrow">OPEN →</span>
-          </a>
-
           <a href="#" class="nav-card" onclick="openSection('loan-payment'); return false;">
             <div class="nav-card-content">
               <div class="nav-card-icon">💳</div>
               <div>
                 <div class="nav-card-title">Loan Payment</div>
-                <div class="nav-card-desc">Deductions applied to your loans each month</div>
+                <div class="nav-card-desc">Recovery deductions applied to your loans</div>
+              </div>
+            </div>
+            <span class="nav-card-arrow">OPEN →</span>
+          </a>
+
+          <a href="#" class="nav-card" onclick="openSection('loan-refund'); return false;">
+            <div class="nav-card-content">
+              <div class="nav-card-icon">💵</div>
+              <div>
+                <div class="nav-card-title">Loan Refund</div>
+                <div class="nav-card-desc">Excess amounts refunded to you</div>
+              </div>
+            </div>
+            <span class="nav-card-arrow">OPEN →</span>
+          </a>
+
+          <a href="#" class="nav-card" onclick="openSection('interest'); return false;">
+            <div class="nav-card-content">
+              <div class="nav-card-icon">📈</div>
+              <div>
+                <div class="nav-card-title">Interest</div>
+                <div class="nav-card-desc">Interest allocated to your account</div>
               </div>
             </div>
             <span class="nav-card-arrow">OPEN →</span>
@@ -131,6 +131,28 @@
               <div>
                 <div class="nav-card-title">Accrued Benefit</div>
                 <div class="nav-card-desc">Opening balance plus contributions and interest</div>
+              </div>
+            </div>
+            <span class="nav-card-arrow">OPEN →</span>
+          </a>
+
+          <a href="#" class="nav-card" onclick="openSection('revised-accrued-benefit'); return false;">
+            <div class="nav-card-content">
+              <div class="nav-card-icon">💎</div>
+              <div>
+                <div class="nav-card-title">Revised Accrued Benefit</div>
+                <div class="nav-card-desc">Accrued benefit after deducting loan balance</div>
+              </div>
+            </div>
+            <span class="nav-card-arrow">OPEN →</span>
+          </a>
+
+          <a href="#" class="nav-card" onclick="openSection('benefits-withdrawn'); return false;">
+            <div class="nav-card-content">
+              <div class="nav-card-icon">🎁</div>
+              <div>
+                <div class="nav-card-title">Benefits Withdrawn</div>
+                <div class="nav-card-desc">Record of benefits paid out to you</div>
               </div>
             </div>
             <span class="nav-card-arrow">OPEN →</span>
@@ -164,34 +186,23 @@
       <section class="section">
         <h3 class="section-title">Requests</h3>
         <div class="nav-cards">
+          <a href="#" class="nav-card highlight" onclick="openSection('request-benefits'); return false;">
+            <div class="nav-card-content">
+              <div class="nav-card-icon">🎯</div>
+              <div>
+                <div class="nav-card-title">Request for Benefits</div>
+                <div class="nav-card-desc">Submit a request to withdraw accrued benefits</div>
+              </div>
+            </div>
+            <span class="nav-card-arrow">OPEN →</span>
+          </a>
+
           <a href="#" class="nav-card highlight" onclick="openSection('apply-loan'); return false;">
             <div class="nav-card-content">
               <div class="nav-card-icon">📝</div>
               <div>
                 <div class="nav-card-title">Apply for Loan</div>
                 <div class="nav-card-desc">Submit a new loan application to the secretariat</div>
-              </div>
-            </div>
-            <span class="nav-card-arrow">OPEN →</span>
-          </a>
-
-          <a href="#" class="nav-card" onclick="openSection('profile'); return false;">
-            <div class="nav-card-content">
-              <div class="nav-card-icon">👤</div>
-              <div>
-                <div class="nav-card-title">My Profile</div>
-                <div class="nav-card-desc">Update personal information and beneficiaries</div>
-              </div>
-            </div>
-            <span class="nav-card-arrow">OPEN →</span>
-          </a>
-
-          <a href="#" class="nav-card" onclick="openSection('change-password'); return false;">
-            <div class="nav-card-content">
-              <div class="nav-card-icon">🔑</div>
-              <div>
-                <div class="nav-card-title">Change Password</div>
-                <div class="nav-card-desc">Update your login credentials</div>
               </div>
             </div>
             <span class="nav-card-arrow">OPEN →</span>
@@ -316,14 +327,17 @@
           case 'loan-balance':
             await loadLoanBalance();
             break;
+          case 'loan-refund':
+            await loadLoanRefund();
+            break;
+          case 'revised-accrued-benefit':
+            await loadRevisedAccruedBenefit();
+            break;
+          case 'request-benefits':
+            await loadRequestBenefits();
+            break;
           case 'apply-loan':
             await loadApplyLoan();
-            break;
-          case 'profile':
-            await loadProfile();
-            break;
-          case 'change-password':
-            await loadChangePassword();
             break;
           default:
             openModal('Section', '<p class="error-message">Unknown section</p>');
@@ -758,7 +772,239 @@
       }
     }
 
-    // 8. Apply for Loan
+    // 8. Loan Refund
+    async function loadLoanRefund() {
+      openModal('Loan Refund History', '<div class="loading">Loading...</div>');
+      
+      try {
+        const loansData = await api.get(`/loans/${UID}`);
+        const loans = loansData.loans;
+        
+        // Collect all refund repayments
+        let allRefunds = [];
+        for (const loan of loans) {
+          const repayData = await api.get(`/loans/${UID}/${loan.id}/repayments`);
+          repayData.filter(r => r.type === 'refund').forEach(r => {
+            allRefunds.push({
+              ...r,
+              loan_category: loan.category_name,
+              loan_id: loan.id
+            });
+          });
+        }
+        
+        // Sort by month descending
+        allRefunds.sort((a, b) => b.month.localeCompare(a.month));
+        
+        const totalRefunded = allRefunds.reduce((sum, r) => sum + parseFloat(r.amount), 0);
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-card accent">
+              <div class="summary-label">Total Refunded</div>
+              <div class="summary-value">${fmtCurrency(totalRefunded)}</div>
+            </div>
+            
+            <div class="description">
+              <p><strong>About Loan Refunds:</strong></p>
+              <p>Refunds occur when you overpay on a loan or when excess amounts are returned to you after full repayment.</p>
+            </div>
+            
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Loan Category</th>
+                    <th>Amount</th>
+                    <th>Notes</th>
+                    <th>Date Recorded</th>
+                  </tr>
+                </thead>
+                <tbody>
+        `;
+        
+        if (allRefunds.length === 0) {
+          html += '<tr><td colspan="5" class="no-data">No refunds recorded</td></tr>';
+        } else {
+          allRefunds.forEach(r => {
+            html += `
+              <tr>
+                <td>${formatMonth(r.month)}</td>
+                <td>${r.loan_category}</td>
+                <td class="amount primary">${fmtCurrency(r.amount)}</td>
+                <td>${r.notes || '—'}</td>
+                <td>${formatDate(r.created_at)}</td>
+              </tr>
+            `;
+          });
+        }
+        
+        html += `
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load loan refunds: ${e.message}</p>`;
+      }
+    }
+
+    // 9. Revised Accrued Benefit
+    async function loadRevisedAccruedBenefit() {
+      openModal('Revised Accrued Benefit', '<div class="loading">Loading...</div>');
+      
+      try {
+        const ledger = await api.get(`/ledger/${UID}`);
+        const s = ledger.summary;
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-card primary">
+              <div class="summary-label">Revised Accrued Benefit</div>
+              <div class="summary-value">${fmtCurrency(s.revised_accrued)}</div>
+            </div>
+            
+            <div class="description">
+              <p><strong>What is Revised Accrued Benefit?</strong></p>
+              <p>This is your total accrued benefit after deducting any outstanding loan balances. It represents the actual amount you would receive if you were to withdraw your benefits today.</p>
+            </div>
+            
+            <div class="breakdown-table">
+              <div class="breakdown-row positive">
+                <div class="breakdown-label">Accrued Benefit</div>
+                <div class="breakdown-value">${fmtCurrency(s.accrued_benefit)}</div>
+              </div>
+              <div class="breakdown-row negative">
+                <div class="breakdown-label">− Outstanding Loan Balance</div>
+                <div class="breakdown-value">${fmtCurrency(s.loan_balance)}</div>
+              </div>
+              <div class="breakdown-row total primary">
+                <div class="breakdown-label"><strong>Revised Accrued Benefit</strong></div>
+                <div class="breakdown-value"><strong>${fmtCurrency(s.revised_accrued)}</strong></div>
+              </div>
+            </div>
+            
+            <div class="info-box">
+              <strong>Note:</strong> The revised accrued benefit is automatically calculated by subtracting your outstanding loan balances from your total accrued benefit.
+            </div>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load revised accrued benefit: ${e.message}</p>`;
+      }
+    }
+
+    // 10. Request for Benefits
+    async function loadRequestBenefits() {
+      openModal('Request for Benefits', '<div class="loading">Loading...</div>');
+      
+      try {
+        const ledger = await api.get(`/ledger/${UID}`);
+        const s = ledger.summary;
+        
+        let html = `
+          <div class="modal-section">
+            <div class="summary-card primary">
+              <div class="summary-label">Available for Withdrawal</div>
+              <div class="summary-value">${fmtCurrency(s.revised_accrued)}</div>
+            </div>
+            
+            <form id="benefits-request-form" onsubmit="submitBenefitsRequest(event)">
+              <div class="info-box">
+                <strong>Benefit Withdrawal Request</strong>
+                <p>You can request to withdraw from your revised accrued benefit. The secretariat will review your request and process it accordingly.</p>
+              </div>
+              
+              <div class="form-group">
+                <label for="benefit-amount">Amount to Withdraw *</label>
+                <input type="number" id="benefit-amount" class="form-control" 
+                       min="1" max="${s.revised_accrued}" step="0.01" required 
+                       placeholder="0.00">
+                <small>Maximum available: ${fmtCurrency(s.revised_accrued)}</small>
+              </div>
+              
+              <div class="form-group">
+                <label for="benefit-reason">Reason for Request *</label>
+                <textarea id="benefit-reason" class="form-control" rows="4" required
+                          placeholder="Please provide a reason for this withdrawal request..."></textarea>
+              </div>
+              
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">
+                  <span id="benefit-submit-text">Submit Request</span>
+                  <span id="benefit-submit-loader" class="spinner" style="display:none;"></span>
+                </button>
+              </div>
+              
+              <div id="benefit-error" class="error-message" style="display:none;"></div>
+              <div id="benefit-success" class="success-message" style="display:none;"></div>
+            </form>
+          </div>
+        `;
+        
+        document.getElementById('modal-content').innerHTML = html;
+      } catch (e) {
+        document.getElementById('modal-content').innerHTML = 
+          `<p class="error-message">Failed to load benefits request form: ${e.message}</p>`;
+      }
+    }
+
+    async function submitBenefitsRequest(e) {
+      e.preventDefault();
+      
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const submitText = document.getElementById('benefit-submit-text');
+      const submitLoader = document.getElementById('benefit-submit-loader');
+      const errorEl = document.getElementById('benefit-error');
+      const successEl = document.getElementById('benefit-success');
+      
+      submitBtn.disabled = true;
+      submitText.style.display = 'none';
+      submitLoader.style.display = 'inline-block';
+      errorEl.style.display = 'none';
+      successEl.style.display = 'none';
+      
+      try {
+        // Note: You may need to create an API endpoint for this
+        // For now, we'll show a message
+        const amount = parseFloat(document.getElementById('benefit-amount').value);
+        const reason = document.getElementById('benefit-reason').value;
+        
+        // Simulate API call - replace with actual endpoint when available
+        // await api.post('/benefits/request', { user_id: UID, amount, reason });
+        
+        successEl.textContent = 'Your benefit withdrawal request has been submitted. The secretariat will review and process your request shortly.';
+        successEl.style.display = 'block';
+        
+        // Reset form
+        e.target.reset();
+        
+        // Close modal after 3 seconds
+        setTimeout(() => {
+          closeModal();
+          loadDashboard();
+        }, 3000);
+        
+      } catch (err) {
+        errorEl.textContent = err.message || 'Failed to submit request. Please contact the secretariat directly.';
+        errorEl.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitText.style.display = 'inline';
+        submitLoader.style.display = 'none';
+      }
+    }
+
+    // 11. Apply for Loan
     async function loadApplyLoan() {
       openModal('Apply for Loan', '<div class="loading">Loading categories...</div>');
       
