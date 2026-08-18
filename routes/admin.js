@@ -31,7 +31,7 @@ router.get('/staff', async (req, res) => {
   try {
     const staff = await db.prepare(`
       SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at,
-             p.first_name, p.surname, p.other_names, p.phone, p.account_number, p.next_of_kin, p.next_of_kin_contact
+             p.first_name, p.surname, p.other_names, p.phone, p.account_number, p.next_of_kin
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
       WHERE u.role = 'staff'
@@ -221,7 +221,9 @@ router.get('/ledger', async (req, res) => {
     `).all();
 
     const overheadSummary = { individual: {}, group: {} };
-    overheads.forEach(o => { overheadSummary[o.scope][o.type] = o.total; });
+    if (overheads && Array.isArray(overheads)) {
+      overheads.forEach(o => { overheadSummary[o.scope][o.type] = o.total; });
+    }
 
     const pendingLoans = await db.prepare(`
       SELECT l.id, l.amount_disbursed, l.interest_rate, l.loan_term_months, l.created_at,
