@@ -362,11 +362,20 @@ router.put('/staff/:id/reset-password', [
 
   const db = getDb();
   try {
-    const hash = bcrypt.hashSync(req.body.new_password, 12);
+    const { new_password } = req.body;
+    const userId = req.params.id;
     
-    // Use adaptQuery for cross-database compatibility
-    const query = adaptQuery('UPDATE users SET password = ?, updated_at = datetime(\'now\') WHERE id = ?', [hash, req.params.id]);
-    await db.run(query.sql, query.params);
+    // Hash the password
+    const hash = bcrypt.hashSync(new_password, 12);
+    
+    // Simple direct query
+    if (process.env.DATABASE_URL) {
+      // PostgreSQL
+      await db.run('UPDATE users SET password = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [hash, userId]);
+    } else {
+      // SQLite
+      await db.run("UPDATE users SET password = ?, updated_at = datetime('now') WHERE id = ?", [hash, userId]);
+    }
 
     res.json({ message: 'Password reset successfully' });
   } catch (err) {
