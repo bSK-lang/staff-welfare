@@ -241,6 +241,63 @@ router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
   }
 });
 
+// POST /api/admin/staff/:id/test-password - Test if a password matches for a user
+router.post('/staff/:id/test-password', [
+  body('password').notEmpty()
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const db = getDb();
+  const { password } = req.body;
+
+  try {
+    const user = await db.get('SELECT id, email, password FROM users WHERE id = ?', [req.params.id]);
+    
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const passwordMatch = bcrypt.compareSync(password, user.password);
+    
+    res.json({
+      email: user.email,
+      password_matches: passwordMatch,
+      test_password_length: password.length,
+      hash_length: user.password.length
+    });
+  } catch (err) {
+    console.error('Test password error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// GET /api/admin/staff/:id/verify - Debug endpoint to verify staff credentials
+router.get('/staff/:id/verify', async (req, res) => {
+  const db = getDb();
+  try {
+    const user = await db.get('SELECT id, email, staff_number, password, is_active, must_change_password FROM users WHERE id = ?', [req.params.id]);
+    
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    
+    // Return user info without the actual password hash
+    res.json({
+      id: user.id,
+      email: user.email,
+      staff_number: user.staff_number,
+      is_active: user.is_active,
+      must_change_password: user.must_change_password,
+      password_hash_length: user.password ? user.password.length : 0,
+      password_starts_with: user.password ? user.password.substring(0, 7) : 'none'
+    });
+  } catch (err) {
+    console.error('Verify user error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // PUT /api/admin/staff/:id  – update staff
 router.put('/staff/:id', [
   body('first_name').optional().notEmpty().trim(),
