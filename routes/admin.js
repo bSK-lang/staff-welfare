@@ -75,9 +75,6 @@ router.get('/staff', async (req, res) => {
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
-    res.status(500).json({ error: 'Server error' });
-  }
-});
 
 // POST /api/admin/staff  – create staff account
 router.post('/staff', [
