@@ -198,18 +198,18 @@ router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
         const hash = bcrypt.hashSync(temporary_password, 12);
 
         // Create user
-        const userResult = await db.run(`
+        const userResult = await db.prepare(`
           INSERT INTO users (staff_number, email, password, role, must_change_password) 
-          VALUES (?, ?, ?, 'staff', 1)
-        `, [staff_number, email, hash]);
+          VALUES (?, ?, ?, ?, ?)
+        `).run(staff_number, email, hash, 'staff', 1);
 
         const userId = userResult.lastInsertRowid;
 
         // Create profile
-        await db.run(`
+        await db.prepare(`
           INSERT INTO profiles (user_id, first_name, surname, other_names, phone, staff_school_id, next_of_kin, next_of_kin_contact)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `, [
+        `).run(
           userId, 
           first_name, 
           surname, 
@@ -218,7 +218,7 @@ router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
           staff_school_id || null, 
           next_of_kin || null, 
           next_of_kin_contact || null
-        ]);
+        );
 
         results.successful++;
       } catch (err) {
