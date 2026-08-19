@@ -897,18 +897,34 @@ async function handleBulkUpload(event) {
   try {
     toast('Processing file...', 'info');
     
+    const token = localStorage.getItem('wf_token');
+    if (!token) {
+      toast('Session expired. Please log in again.', 'error');
+      window.location.href = '/login';
+      return;
+    }
+    
     const formData = new FormData();
     formData.append('file', file);
 
     const response = await fetch('/api/admin/staff/bulk-upload', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token')}`
+        'Authorization': `Bearer ${token}`
       },
       body: formData
     });
 
-    const result = await response.json();
+    // Handle authentication errors
+    if (response.status === 401) {
+      localStorage.removeItem('wf_token');
+      localStorage.removeItem('wf_user');
+      toast('Session expired. Please log in again.', 'error');
+      window.location.href = '/login';
+      return;
+    }
+
+    const result = await response.json().catch(() => ({ error: 'Invalid response from server' }));
 
     if (!response.ok) {
       throw new Error(result.error || 'Upload failed');
