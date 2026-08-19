@@ -179,11 +179,12 @@
             <table>
               <thead>
                 <tr>
-                  <th>Welfare ID</th><th>Name</th><th>Email</th><th>Phone</th>
-                  <th>Account No</th><th>Status</th><th>Actions</th>
+                  <th>Welfare ID</th><th>Staff ID</th><th>First Name</th><th>Surname</th>
+                  <th>Other Names</th><th>Phone Number</th><th>Next of Kin</th>
+                  <th>Next of Kin Contact</th><th>Status</th><th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="staff-table"><tr><td colspan="7" class="table-empty">Loading…</td></tr></tbody>
+              <tbody id="staff-table"><tr><td colspan="10" class="table-empty">Loading…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -798,16 +799,19 @@ async function loadStaffList() {
   await loadStaffOptions(); // ensure list loaded
   const tbody = document.getElementById('staff-table');
   if (!Array.isArray(allStaff)) {
-    tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Error loading staff list</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Error loading staff list</td></tr>';
     return;
   }
   tbody.innerHTML = allStaff.length
     ? allStaff.map(s => `<tr>
         <td>${s.staff_number}</td>
-        <td>${s.first_name} ${s.surname}</td>
-        <td>${s.email}</td>
+        <td>${s.staff_school_id||'—'}</td>
+        <td>${s.first_name||'—'}</td>
+        <td>${s.surname||'—'}</td>
+        <td>${s.other_names||'—'}</td>
         <td>${s.phone||'—'}</td>
-        <td>${s.account_number||'—'}</td>
+        <td>${s.next_of_kin||'—'}</td>
+        <td>${s.next_of_kin_contact||'—'}</td>
         <td>${s.is_active ? '<span class="badge badge-green">Active</span>' : '<span class="badge badge-grey">Inactive</span>'}</td>
         <td>
           <button class="btn btn-ghost btn-sm" onclick="toggleStaff(${s.id},${s.is_active})">${s.is_active?'🔒 Deactivate':'✅ Activate'}</button>
@@ -815,7 +819,7 @@ async function loadStaffList() {
           <button class="btn btn-danger btn-sm" onclick="deleteStaff(${s.id},'${s.first_name} ${s.surname}')">🗑️</button>
         </td>
       </tr>`).join('')
-    : '<tr><td colspan="7" class="table-empty">No staff accounts</td></tr>';
+    : '<tr><td colspan="10" class="table-empty">No staff accounts</td></tr>';
 }
 
 async function createStaff() {
