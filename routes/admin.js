@@ -56,13 +56,25 @@ router.get('/staff', async (req, res) => {
       ORDER BY u.staff_number
     `, []);
     
-    // Add empty staff_school_id for compatibility
-    const enrichedStaff = staff.map(s => ({ ...s, staff_school_id: s.staff_school_id || null }));
+    // Add empty staff_school_id for compatibility and ensure all values are safe
+    const enrichedStaff = (staff || []).map(s => ({ 
+      ...s, 
+      staff_school_id: null,
+      first_name: s.first_name || '',
+      surname: s.surname || '',
+      other_names: s.other_names || '',
+      phone: s.phone || '',
+      next_of_kin: s.next_of_kin || '',
+      next_of_kin_contact: s.next_of_kin_contact || ''
+    }));
     
     // Ensure we always return an array
-    res.json(Array.isArray(enrichedStaff) ? enrichedStaff : []);
+    res.json(enrichedStaff);
   } catch (err) {
     console.error('Error fetching staff:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
     res.status(500).json({ error: 'Server error' });
   }
 });
