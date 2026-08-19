@@ -57,7 +57,7 @@ router.post('/staff', [
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const db = getDb();
-  const { staff_number, email, first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact } = req.body;
+  const { staff_number, staff_school_id, email, first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact } = req.body;
 
   try {
     // Check uniqueness
@@ -77,10 +77,10 @@ router.post('/staff', [
     const userId = userResult.lastInsertRowid;
 
     await db.run(`
-      INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, staff_school_id, next_of_kin, next_of_kin_contact)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [userId, first_name, surname, other_names || null,
-       phone || null, account_number || null, next_of_kin || null, next_of_kin_contact || null]);
+       phone || null, account_number || null, staff_school_id || null, next_of_kin || null, next_of_kin_contact || null]);
 
     res.status(201).json({ 
       id: userId, 

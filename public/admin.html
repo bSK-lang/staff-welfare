@@ -509,6 +509,10 @@
             <input type="text" class="form-control" id="cs-staffno" required/>
           </div>
           <div class="form-group">
+            <label>Staff School ID</label>
+            <input type="text" class="form-control" id="cs-school-id" placeholder="School identification number"/>
+          </div>
+          <div class="form-group">
             <label>Email *</label>
             <input type="email" class="form-control" id="cs-email" required/>
           </div>
@@ -811,6 +815,7 @@ async function loadStaffList() {
 async function createStaff() {
   const data = {
     staff_number:   document.getElementById('cs-staffno').value.trim(),
+    staff_school_id: document.getElementById('cs-school-id').value.trim(),
     email:          document.getElementById('cs-email').value.trim(),
     first_name:     document.getElementById('cs-fname').value.trim(),
     surname:        document.getElementById('cs-sname').value.trim(),

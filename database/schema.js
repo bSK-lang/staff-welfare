@@ -84,6 +84,7 @@ async function initializeDatabase() {
       other_names   TEXT,
       phone         TEXT,
       account_number TEXT,
+      staff_school_id TEXT,
       next_of_kin   TEXT,
       next_of_kin_contact TEXT,
       created_at    TEXT NOT NULL DEFAULT (datetime('now')),
