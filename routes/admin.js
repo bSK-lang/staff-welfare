@@ -3,8 +3,24 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const multer = require('multer');
+const xlsx = require('xlsx');
 const { getDb } = require('../database/db-adapter');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
+
+// Configure multer for file uploads
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+    if (allowedTypes.includes(file.mimetype) || file.originalname.match(/\.(xlsx|xls)$/)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only Excel files are allowed'));
+    }
+  }
+});
 
 // Generate secure random password
 function generatePassword(length = 12) {
@@ -88,6 +104,138 @@ router.post('/staff', [
     });
   } catch (err) {
     console.error('Staff creation error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// POST /api/admin/staff/bulk-upload  – bulk create staff from Excel
+router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'No file uploaded' });
+  }
+
+  const db = getDb();
+  const results = {
+    total: 0,
+    successful: 0,
+    failed: 0,
+    errors: []
+  };
+
+  try {
+    // Parse Excel file
+    const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+    const sheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    const data = xlsx.utils.sheet_to_json(sheet);
+
+    if (!data || data.length === 0) {
+      return res.status(400).json({ error: 'Excel file is empty or invalid' });
+    }
+
+    results.total = data.length;
+
+    // Process each row
+    for (let i = 0; i < data.length; i++) {
+      const row = data[i];
+      const rowNumber = i + 2; // Excel row (accounting for header)
+
+      try {
+        // Extract and validate required fields
+        const staff_number = String(row['Welfare ID'] || row['welfare_id'] || '').trim();
+        const staff_school_id = String(row['Staff ID'] || row['staff_id'] || '').trim();
+        const email = String(row['Email'] || row['email'] || '').trim().toLowerCase();
+        const first_name = String(row['First Name'] || row['first_name'] || '').trim();
+        const surname = String(row['Surname'] || row['surname'] || '').trim();
+        const other_names = String(row['Other Names'] || row['other_names'] || '').trim();
+        const phone = String(row['Phone'] || row['phone'] || '').trim();
+        const next_of_kin = String(row['Next of Kin'] || row['next_of_kin'] || '').trim();
+        const next_of_kin_contact = String(row['Next of Kin Contact'] || row['next_of_kin_contact'] || '').trim();
+        const temporary_password = String(row['Temporary Password'] || row['temporary_password'] || '').trim();
+
+        // Validate required fields
+        if (!staff_number || !email || !first_name || !surname || !temporary_password) {
+          results.failed++;
+          results.errors.push({
+            row: rowNumber,
+            error: 'Missing required fields (Welfare ID, Email, First Name, Surname, Temporary Password)'
+          });
+          continue;
+        }
+
+        // Validate email format
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          results.failed++;
+          results.errors.push({
+            row: rowNumber,
+            error: 'Invalid email format'
+          });
+          continue;
+        }
+
+        // Validate password length
+        if (temporary_password.length < 6) {
+          results.failed++;
+          results.errors.push({
+            row: rowNumber,
+            error: 'Password must be at least 6 characters'
+          });
+          continue;
+        }
+
+        // Check if user already exists
+        const exists = await db.get('SELECT id FROM users WHERE staff_number = ? OR email = ?', [staff_number, email]);
+        if (exists) {
+          results.failed++;
+          results.errors.push({
+            row: rowNumber,
+            error: 'Staff number or email already exists'
+          });
+          continue;
+        }
+
+        // Hash password
+        const hash = bcrypt.hashSync(temporary_password, 12);
+
+        // Create user
+        const userResult = await db.run(`
+          INSERT INTO users (staff_number, email, password, role, must_change_password) 
+          VALUES (?, ?, ?, 'staff', 1)
+        `, [staff_number, email, hash]);
+
+        const userId = userResult.lastInsertRowid;
+
+        // Create profile
+        await db.run(`
+          INSERT INTO profiles (user_id, first_name, surname, other_names, phone, staff_school_id, next_of_kin, next_of_kin_contact)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `, [
+          userId, 
+          first_name, 
+          surname, 
+          other_names || null,
+          phone || null, 
+          staff_school_id || null, 
+          next_of_kin || null, 
+          next_of_kin_contact || null
+        ]);
+
+        results.successful++;
+      } catch (err) {
+        results.failed++;
+        results.errors.push({
+          row: rowNumber,
+          error: err.message
+        });
+      }
+    }
+
+    res.json({
+      message: `Bulk upload completed: ${results.successful} successful, ${results.failed} failed`,
+      results
+    });
+  } catch (err) {
+    console.error('Bulk upload error:', err);
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });

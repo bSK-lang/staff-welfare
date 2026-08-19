@@ -168,7 +168,12 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">👥 Staff Accounts</span>
-            <button class="btn btn-admin btn-sm" onclick="openModal('createStaffModal')">+ Create Staff</button>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">📥 Download Template</button>
+              <button class="btn btn-admin btn-sm" onclick="document.getElementById('bulk-upload-input').click()">📤 Bulk Upload</button>
+              <button class="btn btn-admin btn-sm" onclick="openModal('createStaffModal')">+ Create Staff</button>
+              <input type="file" id="bulk-upload-input" accept=".xlsx,.xls" style="display:none" onchange="handleBulkUpload(event)"/>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -841,6 +846,103 @@ async function createStaff() {
     loadStaffList();
     loadStaffOptions();
   } catch(e) { toast(e.message,'error'); }
+}
+
+// Download Excel template for bulk upload
+function downloadTemplate() {
+  const template = [
+    ['Welfare ID', 'Staff ID', 'Email', 'First Name', 'Surname', 'Other Names', 'Phone', 'Next of Kin', 'Next of Kin Contact', 'Temporary Password'],
+    ['W001', 'S12345', 'john.doe@example.com', 'John', 'Doe', 'Michael', '0123456789', 'Jane Doe', '0987654321', 'TempPass123'],
+    ['W002', 'S12346', 'mary.smith@example.com', 'Mary', 'Smith', '', '0123456780', 'John Smith', '0987654320', 'SecurePass456']
+  ];
+  
+  const csvContent = template.map(row => row.join(',')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'staff_bulk_upload_template.csv';
+  a.click();
+  window.URL.revokeObjectURL(url);
+  toast('Template downloaded successfully');
+}
+
+// Handle bulk upload of staff from Excel file
+async function handleBulkUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  // Validate file type
+  const validTypes = ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+  const isValidExtension = file.name.match(/\.(xlsx|xls)$/i);
+  
+  if (!validTypes.includes(file.type) && !isValidExtension) {
+    toast('Please upload a valid Excel file (.xlsx or .xls)', 'error');
+    event.target.value = '';
+    return;
+  }
+
+  // Check file size (5MB limit)
+  if (file.size > 5 * 1024 * 1024) {
+    toast('File size must be less than 5MB', 'error');
+    event.target.value = '';
+    return;
+  }
+
+  if (!confirmAction(`Upload "${file.name}" and register all staff members in it?`)) {
+    event.target.value = '';
+    return;
+  }
+
+  try {
+    toast('Processing file...', 'info');
+    
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch('/api/admin/staff/bulk-upload', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      },
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Upload failed');
+    }
+
+    // Show detailed results
+    let message = `✅ Upload Complete!\n\n`;
+    message += `Total: ${result.results.total}\n`;
+    message += `Successful: ${result.results.successful}\n`;
+    message += `Failed: ${result.results.failed}\n`;
+
+    if (result.results.errors.length > 0) {
+      message += `\nErrors:\n`;
+      result.results.errors.slice(0, 5).forEach(err => {
+        message += `Row ${err.row}: ${err.error}\n`;
+      });
+      if (result.results.errors.length > 5) {
+        message += `... and ${result.results.errors.length - 5} more errors`;
+      }
+    }
+
+    alert(message);
+    
+    if (result.results.successful > 0) {
+      toast(`${result.results.successful} staff members registered successfully`);
+      allStaff = [];
+      loadStaffList();
+      loadStaffOptions();
+    }
+  } catch (e) {
+    toast(e.message, 'error');
+  } finally {
+    event.target.value = ''; // Reset file input
+  }
 }
 
 async function toggleStaff(id, currentActive) {
