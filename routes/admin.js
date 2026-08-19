@@ -69,21 +69,20 @@ router.post('/staff', [
   body('email').isEmail().normalizeEmail(),
   body('first_name').notEmpty().trim(),
   body('surname').notEmpty().trim(),
-  body('temporary_password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const db = getDb();
-  const { staff_number, staff_school_id, email, first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact, temporary_password } = req.body;
+  const { staff_number, staff_school_id, email, first_name, surname, other_names, phone, next_of_kin, next_of_kin_contact } = req.body;
 
   try {
     // Check uniqueness
     const exists = await db.get('SELECT id FROM users WHERE staff_number = ? OR email = ?', [staff_number, email]);
     if (exists) return res.status(409).json({ error: 'Staff number or email already exists' });
 
-    // Hash the provided temporary password
-    const hash = bcrypt.hashSync(temporary_password, 12);
+    // Use default password "password123" for all new staff
+    const hash = bcrypt.hashSync('password123', 12);
 
     // Create user with must_change_password flag
     const userResult = await db.run(`
@@ -94,14 +93,14 @@ router.post('/staff', [
     const userId = userResult.lastInsertRowid;
 
     await db.run(`
-      INSERT INTO profiles (user_id, first_name, surname, other_names, phone, account_number, staff_school_id, next_of_kin, next_of_kin_contact)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO profiles (user_id, first_name, surname, other_names, phone, staff_school_id, next_of_kin, next_of_kin_contact)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `, [userId, first_name, surname, other_names || null,
-       phone || null, account_number || null, staff_school_id || null, next_of_kin || null, next_of_kin_contact || null]);
+       phone || null, staff_school_id || null, next_of_kin || null, next_of_kin_contact || null]);
 
     res.status(201).json({ 
       id: userId, 
-      message: 'Staff account created successfully'
+      message: 'Staff account created successfully with default password: password123'
     });
   } catch (err) {
     console.error('Staff creation error:', err);
@@ -152,14 +151,13 @@ router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
         const phone = String(row['Phone'] || row['phone'] || '').trim();
         const next_of_kin = String(row['Next of Kin'] || row['next_of_kin'] || '').trim();
         const next_of_kin_contact = String(row['Next of Kin Contact'] || row['next_of_kin_contact'] || '').trim();
-        const temporary_password = String(row['Temporary Password'] || row['temporary_password'] || '').trim();
 
         // Validate required fields
-        if (!staff_number || !email || !first_name || !surname || !temporary_password) {
+        if (!staff_number || !email || !first_name || !surname) {
           results.failed++;
           results.errors.push({
             row: rowNumber,
-            error: 'Missing required fields (Welfare ID, Email, First Name, Surname, Temporary Password)'
+            error: 'Missing required fields (Welfare ID, Email, First Name, Surname)'
           });
           continue;
         }
@@ -170,16 +168,6 @@ router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
           results.errors.push({
             row: rowNumber,
             error: 'Invalid email format'
-          });
-          continue;
-        }
-
-        // Validate password length
-        if (temporary_password.length < 6) {
-          results.failed++;
-          results.errors.push({
-            row: rowNumber,
-            error: 'Password must be at least 6 characters'
           });
           continue;
         }
@@ -195,8 +183,8 @@ router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
           continue;
         }
 
-        // Hash password
-        const hash = bcrypt.hashSync(temporary_password, 12);
+        // Use default password "password123" for all new staff
+        const hash = bcrypt.hashSync('password123', 12);
 
         // Create user
         const userResult = await db.prepare(`

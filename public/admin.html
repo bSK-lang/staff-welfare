@@ -547,10 +547,8 @@
           <label>Next of Kin Contact</label>
           <input type="tel" class="form-control" id="cs-kin-contact" placeholder="Phone number" autocomplete="off"/>
         </div>
-        <div class="form-group" style="margin-top:14px">
-          <label>Temporary Password *</label>
-          <input type="password" class="form-control" id="cs-temp-password" minlength="6" required placeholder="Minimum 6 characters" autocomplete="new-password"/>
-          <small style="color:var(--text-muted);font-size:11px">Staff member will be required to change this on first login</small>
+        <div style="margin-top:14px;padding:10px;background:#e8f5e9;border-radius:8px;font-size:13px;color:#2e7d32;">
+          <strong>ℹ️ Default Password:</strong> All new staff will use <strong>password123</strong> and must change it on first login.
         </div>
       </form>
     </div>
@@ -833,13 +831,9 @@ async function createStaff() {
     phone:          document.getElementById('cs-phone').value.trim(),
     next_of_kin:    document.getElementById('cs-kin').value.trim(),
     next_of_kin_contact: document.getElementById('cs-kin-contact').value.trim(),
-    temporary_password: document.getElementById('cs-temp-password').value,
   };
-  if (!data.staff_number || !data.email || !data.first_name || !data.surname || !data.temporary_password) {
+  if (!data.staff_number || !data.email || !data.first_name || !data.surname) {
     toast('Please fill all required fields','warning'); return;
-  }
-  if (data.temporary_password.length < 6) {
-    toast('Password must be at least 6 characters','warning'); return;
   }
   try {
     const result = await api.post('/admin/staff', data);
@@ -855,9 +849,9 @@ async function createStaff() {
 // Download Excel template for bulk upload
 function downloadTemplate() {
   const template = [
-    ['Welfare ID', 'Staff ID', 'Email', 'First Name', 'Surname', 'Other Names', 'Phone', 'Next of Kin', 'Next of Kin Contact', 'Temporary Password'],
-    ['W001', 'S12345', 'john.doe@example.com', 'John', 'Doe', 'Michael', '0123456789', 'Jane Doe', '0987654321', 'TempPass123'],
-    ['W002', 'S12346', 'mary.smith@example.com', 'Mary', 'Smith', '', '0123456780', 'John Smith', '0987654320', 'SecurePass456']
+    ['Welfare ID', 'Staff ID', 'Email', 'First Name', 'Surname', 'Other Names', 'Phone', 'Next of Kin', 'Next of Kin Contact'],
+    ['W001', 'S12345', 'john.doe@example.com', 'John', 'Doe', 'Michael', '0123456789', 'Jane Doe', '0987654321'],
+    ['W002', 'S12346', 'mary.smith@example.com', 'Mary', 'Smith', '', '0123456780', 'John Smith', '0987654320']
   ];
   
   const csvContent = template.map(row => row.join(',')).join('\n');
@@ -868,6 +862,8 @@ function downloadTemplate() {
   a.download = 'staff_bulk_upload_template.csv';
   a.click();
   window.URL.revokeObjectURL(url);
+  toast('Template downloaded - All staff will use default password: password123');
+}
   toast('Template downloaded successfully');
 }
 
