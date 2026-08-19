@@ -83,15 +83,17 @@
         console.log('Login API response:', data);
         
         if (!data || !data.token || !data.user) {
+          console.error('Invalid response structure:', data);
           throw new Error('Invalid response from server');
         }
         
+        console.log('Setting session with user:', data.user);
         setSession(data);
-        console.log('Session saved');
+        console.log('Session saved, user role:', data.user.role);
         
         // Check if password change is required
         if (data.must_change_password) {
-          console.log('Password change required, redirecting...');
+          console.log('Password change required, redirecting to /change-password');
           window.location.replace('/change-password');
           return;
         }
@@ -99,8 +101,10 @@
         // Redirect based on role
         console.log('Redirecting based on role:', data.user.role);
         if (data.user.role === 'admin') {
+          console.log('Redirecting to /admin');
           window.location.replace('/admin');
         } else {
+          console.log('Redirecting to /staff');
           window.location.replace('/staff');
         }
       } catch (err) {
