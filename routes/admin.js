@@ -650,7 +650,7 @@ router.post('/fix-null-passwords', async (req, res) => {
 
 // POST /api/admin/check-user-password - Check if a user's password is set correctly
 router.post('/check-user-password', [
-  body('email').isEmail().normalizeEmail()
+  body('email').isEmail()
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
@@ -659,7 +659,9 @@ router.post('/check-user-password', [
   const { email } = req.body;
   
   try {
-    const user = await db.get('SELECT id, email, staff_number, password, role, is_active, must_change_password FROM users WHERE email = ?', [email]);
+    // Don't normalize email - use as provided
+    const query = adaptQuery('SELECT id, email, staff_number, password, role, is_active, must_change_password FROM users WHERE LOWER(email) = LOWER(?)', [email]);
+    const user = await db.get(query.sql, query.params);
     
     if (!user) {
       return res.json({ found: false, message: 'User not found' });

@@ -7,7 +7,7 @@ const { getDb, adaptQuery } = require('../database/db-adapter');
 
 // POST /api/auth/login
 router.post('/login', [
-  body('email').isEmail().normalizeEmail(),
+  body('email').isEmail(),
   body('password').notEmpty()
 ], async (req, res) => {
   const errors = validationResult(req);
@@ -19,8 +19,8 @@ router.post('/login', [
   const db = getDb();
 
   try {
-    // Find user by email only (role-agnostic)
-    const query = adaptQuery('SELECT * FROM users WHERE email = ?', [email]);
+    // Find user by email (case-insensitive)
+    const query = adaptQuery('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [email]);
     const user = await db.get(query.sql, query.params);
 
     if (!user) {
