@@ -5,7 +5,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const multer = require('multer');
 const xlsx = require('xlsx');
-const { getDb } = require('../database/db-adapter');
+const { getDb, adaptQuery } = require('../database/db-adapter');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
 
 // Configure multer for file uploads
@@ -363,7 +363,10 @@ router.put('/staff/:id/reset-password', [
   const db = getDb();
   try {
     const hash = bcrypt.hashSync(req.body.new_password, 12);
-    await db.run("UPDATE users SET password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", [hash, req.params.id]);
+    
+    // Use adaptQuery for cross-database compatibility
+    const query = adaptQuery('UPDATE users SET password = ?, updated_at = datetime(\'now\') WHERE id = ?', [hash, req.params.id]);
+    await db.run(query.sql, query.params);
 
     res.json({ message: 'Password reset successfully' });
   } catch (err) {
