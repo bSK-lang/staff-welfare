@@ -179,7 +179,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>Welfare ID</th><th>Staff ID</th><th>First Name</th><th>Surname</th>
+                  <th>Welfare ID</th><th>Staff ID</th><th>Email</th><th></th>First Name</th><th>Surname</th>
                   <th>Other Names</th><th>Phone Number</th><th>Next of Kin</th>
                   <th>Next of Kin Contact</th><th>Status</th><th>Actions</th>
                 </tr>
@@ -797,13 +797,14 @@ async function loadStaffList() {
   await loadStaffOptions(); // ensure list loaded
   const tbody = document.getElementById('staff-table');
   if (!Array.isArray(allStaff)) {
-    tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Error loading staff list</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" class="table-empty">Error loading staff list</td></tr>';
     return;
   }
   tbody.innerHTML = allStaff.length
     ? allStaff.map(s => `<tr>
         <td>${s.staff_number}</td>
         <td>${s.staff_school_id||'—'}</td>
+        <td>${s.email||'—'}</td>
         <td>${s.first_name||'—'}</td>
         <td>${s.surname||'—'}</td>
         <td>${s.other_names||'—'}</td>
@@ -817,7 +818,7 @@ async function loadStaffList() {
           <button class="btn btn-danger btn-sm" onclick="deleteStaff(${s.id},'${s.first_name} ${s.surname}')">🗑️</button>
         </td>
       </tr>`).join('')
-    : '<tr><td colspan="10" class="table-empty">No staff accounts</td></tr>';
+    : '<tr><td colspan="11" class="table-empty">No staff accounts</td></tr>';
 }
 
 async function createStaff() {
