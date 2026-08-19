@@ -105,12 +105,23 @@ async function initializeDatabase() {
         other_names VARCHAR(100),
         phone VARCHAR(20),
         account_number VARCHAR(50),
+        staff_school_id VARCHAR(50),
         next_of_kin TEXT,
         next_of_kin_contact VARCHAR(20),
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
     `);
+
+    // Add staff_school_id column if it doesn't exist (migration)
+    try {
+      await query(`
+        ALTER TABLE profiles ADD COLUMN IF NOT EXISTS staff_school_id VARCHAR(50);
+      `);
+    } catch (e) {
+      // Column might already exist, ignore error
+      console.log('staff_school_id column migration:', e.message);
+    }
 
     await query(`
       CREATE TABLE IF NOT EXISTS beneficiaries (
