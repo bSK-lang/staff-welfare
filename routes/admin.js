@@ -45,7 +45,7 @@ router.use(authenticateToken, requireAdmin);
 router.get('/staff', async (req, res) => {
   const db = getDb();
   try {
-    const staff = await db.prepare(`
+    const staff = await db.all(`
       SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at,
              p.first_name, p.surname, p.other_names, p.phone, p.staff_school_id, 
              p.next_of_kin, p.next_of_kin_contact
@@ -53,7 +53,7 @@ router.get('/staff', async (req, res) => {
       LEFT JOIN profiles p ON p.user_id = u.id
       WHERE u.role = 'staff'
       ORDER BY u.staff_number
-    `).all();
+    `, []);
     
     // Ensure we always return an array
     res.json(Array.isArray(staff) ? staff : []);
