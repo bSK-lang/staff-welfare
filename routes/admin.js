@@ -45,27 +45,27 @@ router.use(authenticateToken, requireAdmin);
 router.get('/staff', async (req, res) => {
   const db = getDb();
   try {
-    // Query without staff_school_id for now (column may not exist in production DB)
+    // Query without staff_school_id and next_of_kin_contact for now (columns may not exist in production DB)
     const staff = await db.all(`
       SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at,
              p.first_name, p.surname, p.other_names, p.phone, 
-             p.next_of_kin, p.next_of_kin_contact
+             p.next_of_kin
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
       WHERE u.role = 'staff'
       ORDER BY u.staff_number
     `, []);
     
-    // Add empty staff_school_id for compatibility and ensure all values are safe
+    // Add empty staff_school_id and next_of_kin_contact for compatibility
     const enrichedStaff = (staff || []).map(s => ({ 
       ...s, 
       staff_school_id: null,
+      next_of_kin_contact: null,
       first_name: s.first_name || '',
       surname: s.surname || '',
       other_names: s.other_names || '',
       phone: s.phone || '',
-      next_of_kin: s.next_of_kin || '',
-      next_of_kin_contact: s.next_of_kin_contact || ''
+      next_of_kin: s.next_of_kin || ''
     }));
     
     // Ensure we always return an array

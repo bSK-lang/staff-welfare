@@ -124,11 +124,18 @@ async function initializeDatabase() {
           ) THEN
             ALTER TABLE profiles ADD COLUMN staff_school_id VARCHAR(50);
           END IF;
+          
+          IF NOT EXISTS (
+            SELECT 1 FROM information_schema.columns 
+            WHERE table_name='profiles' AND column_name='next_of_kin_contact'
+          ) THEN
+            ALTER TABLE profiles ADD COLUMN next_of_kin_contact VARCHAR(20);
+          END IF;
         END $$;
       `);
-      console.log('✅ staff_school_id column check/migration completed');
+      console.log('✅ Column migrations completed (staff_school_id, next_of_kin_contact)');
     } catch (e) {
-      console.log('⚠️  staff_school_id column migration warning:', e.message);
+      console.log('⚠️  Column migration warning:', e.message);
     }
 
     await query(`
