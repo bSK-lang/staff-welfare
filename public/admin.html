@@ -532,10 +532,6 @@
             <label>Phone</label>
             <input type="tel" class="form-control" id="cs-phone"/>
           </div>
-          <div class="form-group">
-            <label>Account Number</label>
-            <input type="text" class="form-control" id="cs-account"/>
-          </div>
         </div>
         <div class="form-group" style="margin-top:14px">
           <label>Next of Kin</label>
@@ -826,7 +822,6 @@ async function createStaff() {
     surname:        document.getElementById('cs-sname').value.trim(),
     other_names:    document.getElementById('cs-oname').value.trim(),
     phone:          document.getElementById('cs-phone').value.trim(),
-    account_number: document.getElementById('cs-account').value.trim(),
     next_of_kin:    document.getElementById('cs-kin').value.trim(),
     next_of_kin_contact: document.getElementById('cs-kin-contact').value.trim(),
     temporary_password: document.getElementById('cs-temp-password').value,
