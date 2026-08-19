@@ -52,21 +52,21 @@ router.post('/staff', [
   body('email').isEmail().normalizeEmail(),
   body('first_name').notEmpty().trim(),
   body('surname').notEmpty().trim(),
+  body('temporary_password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const db = getDb();
-  const { staff_number, staff_school_id, email, first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact } = req.body;
+  const { staff_number, staff_school_id, email, first_name, surname, other_names, phone, account_number, next_of_kin, next_of_kin_contact, temporary_password } = req.body;
 
   try {
     // Check uniqueness
     const exists = await db.get('SELECT id FROM users WHERE staff_number = ? OR email = ?', [staff_number, email]);
     if (exists) return res.status(409).json({ error: 'Staff number or email already exists' });
 
-    // Generate secure temporary password
-    const tempPassword = generatePassword(12);
-    const hash = bcrypt.hashSync(tempPassword, 12);
+    // Hash the provided temporary password
+    const hash = bcrypt.hashSync(temporary_password, 12);
 
     // Create user with must_change_password flag
     const userResult = await db.run(`
@@ -84,9 +84,7 @@ router.post('/staff', [
 
     res.status(201).json({ 
       id: userId, 
-      message: 'Staff account created',
-      temporary_password: tempPassword,
-      note: 'Share this password securely with the staff member. They will be required to change it on first login.'
+      message: 'Staff account created successfully'
     });
   } catch (err) {
     console.error('Staff creation error:', err);

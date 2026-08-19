@@ -545,6 +545,11 @@
           <label>Next of Kin Contact</label>
           <input type="tel" class="form-control" id="cs-kin-contact" placeholder="Phone number"/>
         </div>
+        <div class="form-group" style="margin-top:14px">
+          <label>Temporary Password *</label>
+          <input type="password" class="form-control" id="cs-temp-password" minlength="6" required placeholder="Minimum 6 characters"/>
+          <small style="color:var(--text-muted);font-size:11px">Staff member will be required to change this on first login</small>
+        </div>
       </form>
     </div>
     <div class="modal-footer">
@@ -824,30 +829,17 @@ async function createStaff() {
     account_number: document.getElementById('cs-account').value.trim(),
     next_of_kin:    document.getElementById('cs-kin').value.trim(),
     next_of_kin_contact: document.getElementById('cs-kin-contact').value.trim(),
+    temporary_password: document.getElementById('cs-temp-password').value,
   };
-  if (!data.staff_number || !data.email || !data.first_name || !data.surname) {
-    toast('Please fill required fields','warning'); return;
+  if (!data.staff_number || !data.email || !data.first_name || !data.surname || !data.temporary_password) {
+    toast('Please fill all required fields','warning'); return;
+  }
+  if (data.temporary_password.length < 6) {
+    toast('Password must be at least 6 characters','warning'); return;
   }
   try {
     const result = await api.post('/admin/staff', data);
-    
-    // Show generated password in a modal/alert
-    const password = result.temporary_password;
-    const message = `Staff account created successfully!\n\n` +
-                    `Temporary Password: ${password}\n\n` +
-                    `IMPORTANT:\n` +
-                    `1. Share this password securely with the staff member\n` +
-                    `2. They MUST change it on first login\n` +
-                    `3. This password will NOT be shown again\n\n` +
-                    `Copy this password now!`;
-    
-    if (confirm(message + '\n\nClick OK to copy password to clipboard')) {
-      navigator.clipboard.writeText(password).then(() => {
-        toast('Password copied to clipboard!');
-      }).catch(() => {
-        toast('Please copy password manually: ' + password, 'warning');
-      });
-    }
+    toast('Staff account created successfully!');
     
     closeModal('createStaffModal');
     allStaff = []; // reset cache
