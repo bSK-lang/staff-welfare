@@ -31,6 +31,12 @@ router.post('/login', [
       return res.status(403).json({ error: 'Account is deactivated. Contact admin.' });
     }
 
+    // Check if password is NULL or undefined
+    if (!user.password) {
+      console.error('User has NULL password:', user.email);
+      return res.status(500).json({ error: 'Account setup incomplete. Please contact admin.' });
+    }
+
     const passwordMatch = bcrypt.compareSync(password, user.password);
     if (!passwordMatch) {
       return res.status(401).json({ error: 'Invalid email or password' });

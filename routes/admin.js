@@ -246,6 +246,15 @@ router.post('/staff/:id/test-password', [
       return res.status(404).json({ error: 'User not found' });
     }
 
+    // Check if password is NULL
+    if (!user.password) {
+      return res.json({ 
+        match: false, 
+        error: 'User has NULL password - needs to be reset',
+        hasPassword: false
+      });
+    }
+
     const passwordMatch = bcrypt.compareSync(password, user.password);
     
     res.json({
@@ -602,6 +611,39 @@ router.put('/profile/:id', [
     res.json({ message: 'Admin profile updated successfully' });
   } catch (err) {
     console.error('Admin profile update error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// POST /api/admin/fix-null-passwords - Fix any NULL passwords in database
+router.post('/fix-null-passwords', async (req, res) => {
+  const db = getDb();
+  
+  try {
+    // Find users with NULL passwords
+    const usersWithNullPw = await db.all('SELECT id, email, staff_number FROM users WHERE password IS NULL');
+    
+    if (usersWithNullPw.length === 0) {
+      return res.json({ message: 'No users with NULL passwords found', fixed: 0 });
+    }
+
+    const hash = bcrypt.hashSync('password123', 12);
+    
+    // Update all NULL passwords to default "password123"
+    for (const user of usersWithNullPw) {
+      await db.run(
+        'UPDATE users SET password = ?, must_change_password = 1 WHERE id = ?',
+        [hash, user.id]
+      );
+    }
+
+    res.json({ 
+      message: `Fixed ${usersWithNullPw.length} users with NULL passwords`,
+      fixed: usersWithNullPw.length,
+      users: usersWithNullPw.map(u => ({ id: u.id, email: u.email, staff_number: u.staff_number }))
+    });
+  } catch (err) {
+    console.error('Fix NULL passwords error:', err);
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });

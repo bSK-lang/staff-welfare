@@ -169,6 +169,7 @@
           <div class="card-header">
             <span class="card-title">👥 Staff Accounts</span>
             <div style="display:flex;gap:8px;">
+              <button class="btn btn-danger btn-sm" onclick="fixNullPasswords()" title="Fix accounts with missing passwords">🔧 Fix NULL Passwords</button>
               <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">📥 Download Template</button>
               <button class="btn btn-admin btn-sm" onclick="document.getElementById('bulk-upload-input').click()">📤 Excel File Upload</button>
               <button class="btn btn-admin btn-sm" onclick="openModal('createStaffModal')">+ Create Staff</button>
@@ -845,6 +846,31 @@ async function createStaff() {
     loadStaffList();
     loadStaffOptions();
   } catch(e) { toast(e.message,'error'); }
+}
+
+// Fix NULL passwords
+async function fixNullPasswords() {
+  if (!confirm('This will set all accounts with NULL passwords to the default password "password123". Continue?')) {
+    return;
+  }
+  
+  try {
+    const result = await api.post('/admin/fix-null-passwords');
+    
+    if (result.fixed === 0) {
+      toast('No accounts with NULL passwords found', 'info');
+    } else {
+      let message = `Fixed ${result.fixed} account(s) with NULL passwords:\n\n`;
+      result.users.forEach(u => {
+        message += `- ${u.email} (${u.staff_number})\n`;
+      });
+      message += '\nAll affected users can now login with password: password123';
+      alert(message);
+      toast(`Fixed ${result.fixed} account(s) successfully`, 'success');
+    }
+  } catch(e) { 
+    toast(e.message,'error'); 
+  }
 }
 
 // Download Excel template for bulk upload
