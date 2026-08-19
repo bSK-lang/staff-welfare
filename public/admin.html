@@ -170,6 +170,7 @@
             <span class="card-title">👥 Staff Accounts</span>
             <div style="display:flex;gap:8px;">
               <button class="btn btn-danger btn-sm" onclick="fixNullPasswords()" title="Fix accounts with missing passwords">🔧 Fix NULL Passwords</button>
+              <button class="btn btn-ghost btn-sm" onclick="checkUserPassword()" title="Check if user password is set correctly">🔍 Check Password</button>
               <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">📥 Download Template</button>
               <button class="btn btn-admin btn-sm" onclick="document.getElementById('bulk-upload-input').click()">📤 Excel File Upload</button>
               <button class="btn btn-admin btn-sm" onclick="openModal('createStaffModal')">+ Create Staff</button>
@@ -868,6 +869,37 @@ async function fixNullPasswords() {
       alert(message);
       toast(`Fixed ${result.fixed} account(s) successfully`, 'success');
     }
+  } catch(e) { 
+    toast(e.message,'error'); 
+  }
+}
+
+// Check user password status (for debugging)
+async function checkUserPassword() {
+  const email = prompt('Enter user email to check:');
+  if (!email) return;
+  
+  try {
+    const result = await api.post('/admin/check-user-password', { email });
+    
+    if (!result.found) {
+      alert('User not found');
+      return;
+    }
+
+    let message = `User: ${result.user.email}\n`;
+    message += `Staff Number: ${result.user.staff_number}\n`;
+    message += `Role: ${result.user.role}\n`;
+    message += `Active: ${result.user.is_active ? 'Yes' : 'No'}\n`;
+    message += `Must Change Password: ${result.user.must_change_password ? 'Yes' : 'No'}\n`;
+    message += `\n--- Password Status ---\n`;
+    message += `Password is NULL: ${result.passwordIsNull ? 'YES ❌' : 'No ✓'}\n`;
+    message += `Matches "password123": ${result.passwordMatchesDefault ? 'YES ✓' : 'NO ❌'}\n`;
+    if (result.passwordHashPrefix) {
+      message += `Hash prefix: ${result.passwordHashPrefix}...\n`;
+    }
+    
+    alert(message);
   } catch(e) { 
     toast(e.message,'error'); 
   }

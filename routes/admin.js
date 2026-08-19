@@ -648,4 +648,48 @@ router.post('/fix-null-passwords', async (req, res) => {
   }
 });
 
+// POST /api/admin/check-user-password - Check if a user's password is set correctly
+router.post('/check-user-password', [
+  body('email').isEmail().normalizeEmail()
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const db = getDb();
+  const { email } = req.body;
+  
+  try {
+    const user = await db.get('SELECT id, email, staff_number, password, role, is_active, must_change_password FROM users WHERE email = ?', [email]);
+    
+    if (!user) {
+      return res.json({ found: false, message: 'User not found' });
+    }
+
+    const passwordIsNull = !user.password;
+    let passwordMatchesDefault = false;
+    
+    if (!passwordIsNull) {
+      passwordMatchesDefault = bcrypt.compareSync('password123', user.password);
+    }
+
+    res.json({ 
+      found: true,
+      user: {
+        id: user.id,
+        email: user.email,
+        staff_number: user.staff_number,
+        role: user.role,
+        is_active: user.is_active,
+        must_change_password: user.must_change_password
+      },
+      passwordIsNull,
+      passwordMatchesDefault,
+      passwordHashPrefix: user.password ? user.password.substring(0, 10) : null
+    });
+  } catch (err) {
+    console.error('Check user password error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 module.exports = router;
