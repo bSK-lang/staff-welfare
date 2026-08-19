@@ -113,14 +113,22 @@ async function initializeDatabase() {
       );
     `);
 
-    // Add staff_school_id column if it doesn't exist (migration)
+    // Add staff_school_id column if it doesn't exist (migration for existing databases)
     try {
       await query(`
-        ALTER TABLE profiles ADD COLUMN IF NOT EXISTS staff_school_id VARCHAR(50);
+        DO $$ 
+        BEGIN 
+          IF NOT EXISTS (
+            SELECT 1 FROM information_schema.columns 
+            WHERE table_name='profiles' AND column_name='staff_school_id'
+          ) THEN
+            ALTER TABLE profiles ADD COLUMN staff_school_id VARCHAR(50);
+          END IF;
+        END $$;
       `);
+      console.log('✅ staff_school_id column check/migration completed');
     } catch (e) {
-      // Column might already exist, ignore error
-      console.log('staff_school_id column migration:', e.message);
+      console.log('⚠️  staff_school_id column migration warning:', e.message);
     }
 
     await query(`
