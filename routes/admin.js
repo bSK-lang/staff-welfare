@@ -45,9 +45,10 @@ router.use(authenticateToken, requireAdmin);
 router.get('/staff', async (req, res) => {
   const db = getDb();
   try {
+    // Query without staff_school_id for now (column may not exist in production DB)
     const staff = await db.all(`
       SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at,
-             p.first_name, p.surname, p.other_names, p.phone, p.staff_school_id, 
+             p.first_name, p.surname, p.other_names, p.phone, 
              p.next_of_kin, p.next_of_kin_contact
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
@@ -55,8 +56,11 @@ router.get('/staff', async (req, res) => {
       ORDER BY u.staff_number
     `, []);
     
+    // Add empty staff_school_id for compatibility
+    const enrichedStaff = staff.map(s => ({ ...s, staff_school_id: s.staff_school_id || null }));
+    
     // Ensure we always return an array
-    res.json(Array.isArray(staff) ? staff : []);
+    res.json(Array.isArray(enrichedStaff) ? enrichedStaff : []);
   } catch (err) {
     console.error('Error fetching staff:', err);
     res.status(500).json({ error: 'Server error' });
