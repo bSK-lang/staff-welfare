@@ -64,6 +64,13 @@
       <button class="nav-item" data-section="sec-settings" onclick="showSection('sec-settings')">
         <span class="nav-icon">⚙️</span> Settings
       </button>
+      <div class="nav-section">Utilities</div>
+      <button class="nav-item" onclick="fixNullPasswords()">
+        <span class="nav-icon">🔧</span> Fix NULL Passwords
+      </button>
+      <button class="nav-item" onclick="checkUserPassword()">
+        <span class="nav-icon">🔍</span> Check Password
+      </button>
     </nav>
     <div class="sidebar-footer">
       <button class="btn btn-ghost" style="width:100%;justify-content:center" onclick="logout()">
@@ -169,8 +176,6 @@
           <div class="card-header">
             <span class="card-title">👥 Staff Accounts</span>
             <div style="display:flex;gap:8px;">
-              <button class="btn btn-danger btn-sm" onclick="fixNullPasswords()" title="Fix accounts with missing passwords">🔧 Fix NULL Passwords</button>
-              <button class="btn btn-ghost btn-sm" onclick="checkUserPassword()" title="Check if user password is set correctly">🔍 Check Password</button>
               <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">📥 Download Template</button>
               <button class="btn btn-admin btn-sm" onclick="document.getElementById('bulk-upload-input').click()">📤 Excel File Upload</button>
               <button class="btn btn-admin btn-sm" onclick="openModal('createStaffModal')">+ Create Staff</button>
