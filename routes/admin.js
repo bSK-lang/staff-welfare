@@ -363,13 +363,12 @@ router.put('/staff/:id/reset-password', [
   const db = getDb();
   try {
     const hash = bcrypt.hashSync(req.body.new_password, 12);
-    await db.prepare("UPDATE users SET password = ?, updated_at = datetime('now') WHERE id = ?")
-      .run(hash, req.params.id);
+    await db.run("UPDATE users SET password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", [hash, req.params.id]);
 
     res.json({ message: 'Password reset successfully' });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    console.error('Reset password error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 
