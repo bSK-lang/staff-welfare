@@ -743,11 +743,24 @@ tbody tr:last-child td { border-bottom: none; }
     justify-content: center;
   }
   
-  /* Button groups should wrap on mobile */
+  /* Button groups should stack vertically on mobile */
   .card-header > div {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  
+  .card-header .btn { 
+    font-size: 13px; 
+    padding: 10px 12px;
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .card-header .btn-sm {
+    font-size: 13px;
+    padding: 10px 12px;
   }
 }
 
