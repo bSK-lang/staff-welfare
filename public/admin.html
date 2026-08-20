@@ -61,6 +61,10 @@
       <button class="nav-item" data-section="sec-staff-ledger" onclick="showSection('sec-staff-ledger')">
         <span class="nav-icon">📒</span> Staff Ledger
       </button>
+      <div class="nav-section">Data Import</div>
+      <button class="nav-item" data-section="sec-historical-import" onclick="showSection('sec-historical-import')">
+        <span class="nav-icon">📥</span> Historical Data
+      </button>
       <button class="nav-item" data-section="sec-settings" onclick="showSection('sec-settings')">
         <span class="nav-icon">⚙️</span> Settings
       </button>
@@ -440,6 +444,74 @@
         </div>
       </div>
 
+      <!-- ══ HISTORICAL DATA IMPORT ══ -->
+      <div class="section" id="sec-historical-import">
+        <div style="margin-bottom:24px;padding:16px;background:#fff4e6;border-left:4px solid #ff9800;border-radius:8px">
+          <h4 style="margin:0 0 8px 0;color:#e65100">📥 Import Historical Records</h4>
+          <p style="margin:0;font-size:14px;color:#666">Upload past records (before system implementation) so staff can see their complete transaction history. Each import type has its own template with required columns.</p>
+        </div>
+
+        <!-- Contributions Import -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💰 Import Historical Contributions</span>
+            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalContributionsTemplate()">📥 Download Template</button>
+          </div>
+          <div class="card-body">
+            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
+              Upload monthly contributions made before the system was implemented. The template includes: Staff ID, Month (YYYY-MM), Amount, Notes (optional), Date Recorded (optional).
+            </p>
+            <input type="file" id="hist-contrib-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalContributionsUpload(event)"/>
+            <button class="btn btn-admin" onclick="document.getElementById('hist-contrib-input').click()">📤 Upload Excel/CSV File</button>
+          </div>
+        </div>
+
+        <!-- Loans Import -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🏦 Import Historical Loans</span>
+            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalLoansTemplate()">📥 Download Template</button>
+          </div>
+          <div class="card-body">
+            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
+              Upload loans disbursed before the system. Template includes: Staff ID, Category, Amount Disbursed, Interest Rate, Term (Months), Status (pending/active/closed/rejected), Notes (optional), Date (optional).
+            </p>
+            <input type="file" id="hist-loans-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalLoansUpload(event)"/>
+            <button class="btn btn-admin" onclick="document.getElementById('hist-loans-input').click()">📤 Upload Excel/CSV File</button>
+          </div>
+        </div>
+
+        <!-- Benefits Import -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🎁 Import Historical Benefits</span>
+            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalBenefitsTemplate()">📥 Download Template</button>
+          </div>
+          <div class="card-body">
+            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
+              Upload benefit withdrawals made before the system. Template includes: Staff ID, Month (YYYY-MM), Amount, Notes (optional), Date (optional).
+            </p>
+            <input type="file" id="hist-benefits-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalBenefitsUpload(event)"/>
+            <button class="btn btn-admin" onclick="document.getElementById('hist-benefits-input').click()">📤 Upload Excel/CSV File</button>
+          </div>
+        </div>
+
+        <!-- Repayments Import -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💳 Import Historical Loan Repayments</span>
+            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalRepaymentsTemplate()">📥 Download Template</button>
+          </div>
+          <div class="card-body">
+            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
+              Upload loan repayments made before the system. Template includes: Staff ID, Loan Category, Month (YYYY-MM), Amount, Type (recovery/refund), Notes (optional), Date (optional).
+            </p>
+            <input type="file" id="hist-repayments-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalRepaymentsUpload(event)"/>
+            <button class="btn btn-admin" onclick="document.getElementById('hist-repayments-input').click()">📤 Upload Excel/CSV File</button>
+          </div>
+        </div>
+      </div>
+
       <!-- ══ SYSTEM SETTINGS ══ -->
       <div class="section" id="sec-settings">
         
@@ -662,6 +734,7 @@ const sectionTitles = {
   'sec-benefits-mgmt':'Benefits Management',
   'sec-overheads-mgmt':'Overheads Management',
   'sec-staff-ledger':'Staff Financial Ledger',
+  'sec-historical-import':'Historical Data Import',
   'sec-settings':'System Settings'
 };
 
@@ -678,6 +751,7 @@ window.showSection = function(id) {
   if (id === 'sec-benefits-mgmt')      loadBenefitsMgmt();
   if (id === 'sec-overheads-mgmt')     loadOverheadsMgmt();
   if (id === 'sec-staff-ledger')       loadStaffLedger();
+  if (id === 'sec-historical-import')  loadHistoricalImport();
   if (id === 'sec-settings')           loadSettings();
 };
 
@@ -1121,7 +1195,7 @@ async function loadContributionsMgmt() {
     tbody.innerHTML = data.contributions.length
       ? data.contributions.map(c => `<tr>
           <td>${fmtDate(c.created_at)}</td>
-          <td>${c.recorded_by_staff||'Admin'}</td>
+          <td>${c.staff_school_id||'—'}</td>
           <td>${fmtMonth(c.month)}</td>
           <td class="text-right fw-bold">${fmtCurrency(c.amount)}</td>
           <td><button class="btn btn-danger btn-sm" onclick="deleteContribution(${c.id})">🗑️</button></td>
@@ -1488,6 +1562,151 @@ async function updateAdminProfile(e) {
     
   } catch(e) { 
     toast(e.message,'error'); 
+  }
+}
+
+// ── Historical Data Import ─────────────────────────────────────────────────────
+function loadHistoricalImport() {
+  // No additional loading needed - section is static
+}
+
+// Download templates
+function downloadHistoricalContributionsTemplate() {
+  const template = [
+    ['Staff ID', 'Month (YYYY-MM)', 'Amount', 'Notes', 'Date Recorded'],
+    ['RMUSWF198', '2023-01', '100.00', 'January contribution', '2023-01-15'],
+    ['RMUSWF199', '2023-01', '100.00', '', '2023-01-15']
+  ];
+  downloadCSV(template, 'historical_contributions_template.csv');
+}
+
+function downloadHistoricalLoansTemplate() {
+  const template = [
+    ['Staff ID', 'Category', 'Amount Disbursed', 'Interest Rate', 'Term (Months)', 'Status', 'Notes', 'Date'],
+    ['RMUSWF198', 'Emergency', '1000.00', '10', '12', 'active', 'Emergency loan', '2023-02-01'],
+    ['RMUSWF199', 'Personal', '500.00', '10', '6', 'closed', '', '2023-03-01']
+  ];
+  downloadCSV(template, 'historical_loans_template.csv');
+}
+
+function downloadHistoricalBenefitsTemplate() {
+  const template = [
+    ['Staff ID', 'Month (YYYY-MM)', 'Amount', 'Notes', 'Date'],
+    ['RMUSWF198', '2023-06', '200.00', 'Mid-year benefit', '2023-06-30'],
+    ['RMUSWF199', '2023-06', '200.00', '', '2023-06-30']
+  ];
+  downloadCSV(template, 'historical_benefits_template.csv');
+}
+
+function downloadHistoricalRepaymentsTemplate() {
+  const template = [
+    ['Staff ID', 'Loan Category', 'Month (YYYY-MM)', 'Amount', 'Type', 'Notes', 'Date'],
+    ['RMUSWF198', 'Emergency', '2023-03', '100.00', 'recovery', 'March payment', '2023-03-31'],
+    ['RMUSWF199', 'Personal', '2023-04', '100.00', 'recovery', '', '2023-04-30']
+  ];
+  downloadCSV(template, 'historical_repayments_template.csv');
+}
+
+function downloadCSV(data, filename) {
+  const csvContent = data.map(row => row.join(',')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  window.URL.revokeObjectURL(url);
+  toast(`Template downloaded: ${filename}`);
+}
+
+// Upload handlers
+async function handleHistoricalContributionsUpload(event) {
+  await handleHistoricalUpload(event, '/api/historical/contributions', 'Contributions');
+}
+
+async function handleHistoricalLoansUpload(event) {
+  await handleHistoricalUpload(event, '/api/historical/loans', 'Loans');
+}
+
+async function handleHistoricalBenefitsUpload(event) {
+  await handleHistoricalUpload(event, '/api/historical/benefits', 'Benefits');
+}
+
+async function handleHistoricalRepaymentsUpload(event) {
+  await handleHistoricalUpload(event, '/api/historical/repayments', 'Repayments');
+}
+
+async function handleHistoricalUpload(event, endpoint, dataType) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (!confirmAction(`Upload historical ${dataType.toLowerCase()} from "${file.name}"? This will add past records to the system.`)) {
+    event.target.value = '';
+    return;
+  }
+
+  try {
+    toast(`Processing ${dataType.toLowerCase()}...`, 'info');
+    
+    const token = localStorage.getItem('wf_token');
+    if (!token) {
+      toast('Session expired. Please log in again.', 'error');
+      window.location.href = '/login';
+      return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      },
+      body: formData
+    });
+
+    if (response.status === 401) {
+      localStorage.removeItem('wf_token');
+      localStorage.removeItem('wf_user');
+      toast('Session expired. Please log in again.', 'error');
+      window.location.href = '/login';
+      return;
+    }
+
+    const result = await response.json().catch(() => ({ error: 'Invalid response from server' }));
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Upload failed');
+    }
+
+    // Show detailed results
+    let message = `✅ ${dataType} Import Complete!\n\n`;
+    message += `Total: ${result.results.total}\n`;
+    message += `Successful: ${result.results.successful}\n`;
+    message += `Failed: ${result.results.failed}\n`;
+
+    if (result.results.errors.length > 0) {
+      message += `\nErrors:\n`;
+      result.results.errors.slice(0, 10).forEach(err => {
+        message += `Row ${err.row}: ${err.error}\n`;
+      });
+      if (result.results.errors.length > 10) {
+        message += `... and ${result.results.errors.length - 10} more errors`;
+      }
+    }
+
+    alert(message);
+    
+    if (result.results.successful > 0) {
+      toast(`Imported ${result.results.successful} historical ${dataType.toLowerCase()} successfully`, 'success');
+      loadDashboard(); // Refresh dashboard
+    }
+  } catch (err) {
+    console.error('Historical upload error:', err);
+    toast(err.message || 'Upload failed', 'error');
+  } finally {
+    event.target.value = ''; // Reset file input
   }
 }
 

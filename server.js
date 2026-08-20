@@ -36,6 +36,7 @@ app.use('/api/benefits',      require('./routes/benefits'));
 app.use('/api/overheads',     require('./routes/overheads'));
 app.use('/api/ledger',        require('./routes/ledger'));
 app.use('/api/admin',         require('./routes/admin'));
+app.use('/api/historical',    require('./routes/historical-import'));
 
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));

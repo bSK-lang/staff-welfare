@@ -73,9 +73,11 @@ router.get('/:userId/:loanId/repayments', authenticateToken, requireOwnerOrAdmin
   const db = getDb();
   try {
     const repayments = await db.prepare(`
-      SELECT lr.*, u.staff_number as recorded_by_staff
+      SELECT lr.*, u.staff_school_id,
+             recorder.staff_number as recorded_by_staff
       FROM loan_repayments lr
-      LEFT JOIN users u ON u.id = lr.recorded_by
+      LEFT JOIN profiles u ON u.user_id = lr.user_id
+      LEFT JOIN users recorder ON recorder.id = lr.recorded_by
       WHERE lr.loan_id = ? AND lr.user_id = ?
       ORDER BY lr.created_at DESC
     `).all(req.params.loanId, req.params.userId);

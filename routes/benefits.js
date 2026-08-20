@@ -11,9 +11,11 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
   try {
     const withdrawals = await db.prepare(`
-      SELECT bw.*, u.staff_number as recorded_by_staff
+      SELECT bw.*, u.staff_school_id,
+             recorder.staff_number as recorded_by_staff
       FROM benefits_withdrawn bw
-      LEFT JOIN users u ON u.id = bw.recorded_by
+      LEFT JOIN profiles u ON u.user_id = bw.user_id
+      LEFT JOIN users recorder ON recorder.id = bw.recorded_by
       WHERE bw.user_id = ?
       ORDER BY bw.month DESC
     `).all(userId);
