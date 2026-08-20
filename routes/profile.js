@@ -2,36 +2,18 @@ const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const { getDb } = require('../database/db-adapter');
 const { authenticateToken, requireOwnerOrAdmin } = require('../middleware/auth');
 
-// Configure multer for profile picture uploads
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const uploadDir = path.join(__dirname, '..', 'public', 'uploads', 'profiles');
-    // Create directory if it doesn't exist
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, 'profile-' + req.params.userId + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
-});
-
+// Configure multer for in-memory storage (base64)
 const upload = multer({
-  storage: storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024 }, // 2MB limit
   fileFilter: (req, file, cb) => {
     const allowedTypes = /jpeg|jpg|png|gif|webp/;
-    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
     const mimetype = allowedTypes.test(file.mimetype);
     
-    if (mimetype && extname) {
+    if (mimetype) {
       return cb(null, true);
     } else {
       cb(new Error('Only image files (JPEG, PNG, GIF, WebP) are allowed'));
@@ -140,40 +122,25 @@ router.post('/:userId/picture', authenticateToken, requireOwnerOrAdmin, upload.s
   const userId = parseInt(req.params.userId);
 
   try {
-    // Get old profile picture path to delete it
-    const profile = await db.prepare('SELECT profile_picture FROM profiles WHERE user_id = ?').get(userId);
-    
-    // Delete old profile picture if exists
-    if (profile && profile.profile_picture) {
-      const oldPath = path.join(__dirname, '..', 'public', profile.profile_picture.replace('/uploads/', 'uploads/'));
-      if (fs.existsSync(oldPath)) {
-        fs.unlinkSync(oldPath);
-      }
-    }
-
-    // Save new picture path (relative URL)
-    const picturePath = `/uploads/profiles/${req.file.filename}`;
+    // Convert image to base64 data URL
+    const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
     
     // Update or insert profile with picture
     const existing = await db.prepare('SELECT id FROM profiles WHERE user_id = ?').get(userId);
     if (existing) {
       await db.prepare('UPDATE profiles SET profile_picture = ?, updated_at = datetime(\'now\') WHERE user_id = ?')
-        .run(picturePath, userId);
+        .run(base64Image, userId);
     } else {
       await db.prepare('INSERT INTO profiles (user_id, profile_picture) VALUES (?, ?)')
-        .run(userId, picturePath);
+        .run(userId, base64Image);
     }
 
     res.json({ 
       message: 'Profile picture uploaded successfully',
-      picture_url: picturePath
+      picture_url: base64Image
     });
   } catch (err) {
     console.error('Profile picture upload error:', err);
-    // Delete uploaded file on error
-    if (req.file) {
-      fs.unlinkSync(req.file.path);
-    }
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
