@@ -203,9 +203,9 @@
           <div class="card-header">
             <span class="card-title">💰 Record Monthly Contribution</span>
             <div style="display:flex;gap:8px;">
-              <button class="btn btn-ghost btn-sm" onclick="downloadContributionsTemplate()">📥 Download Template</button>
-              <button class="btn btn-admin btn-sm" onclick="document.getElementById('contributions-upload-input').click()">📤 Upload Spreadsheet</button>
-              <input type="file" id="contributions-upload-input" accept=".xlsx,.xls" style="display:none" onchange="handleContributionsBulkUpload(event)"/>
+              <button class="btn btn-ghost btn-sm" onclick="downloadContributionsTemplate()">📥 Download Template (CSV)</button>
+              <button class="btn btn-admin btn-sm" onclick="document.getElementById('contributions-upload-input').click()">📤 Upload Excel/CSV</button>
+              <input type="file" id="contributions-upload-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleContributionsBulkUpload(event)"/>
             </div>
           </div>
           <form id="mcForm" onsubmit="addContribution(event)">
@@ -1168,10 +1168,14 @@ function downloadContributionsTemplate() {
     ['RMU112', '2024-01', '500', 'January contribution']
   ];
   
-  const ws = XLSX.utils.aoa_to_sheet(template);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Contributions');
-  XLSX.writeFile(wb, 'contributions_template.xlsx');
+  const csvContent = template.map(row => row.join(',')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'contributions_template.csv';
+  a.click();
+  window.URL.revokeObjectURL(url);
   toast('Template downloaded successfully');
 }
 
