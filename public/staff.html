@@ -390,6 +390,14 @@
         document.getElementById('user-full-name').textContent = fullName || currentUser.email.split('@')[0];
         document.getElementById('staff-number').textContent = currentUser.staff_number;
         
+        // Set profile picture
+        const profilePicEl = document.getElementById('profile-pic');
+        if (profile.profile_picture) {
+          profilePicEl.innerHTML = `<img src="${profile.profile_picture}" style="width:100%;height:100%;object-fit:cover;">`;
+        } else {
+          profilePicEl.innerHTML = '👤';
+        }
+        
         // Set last login (current date/time for now)
         const now = new Date();
         const formatted = now.toLocaleString('en-GB', { 
@@ -1276,6 +1284,21 @@
         let html = `
           <div class="modal-section">
             <form id="profile-form" onsubmit="submitProfile(event)">
+              <h3 class="subsection-title">Profile Picture</h3>
+              
+              <div style="text-align:center;margin-bottom:24px;">
+                <div style="display:inline-block;position:relative;">
+                  <div id="profile-preview" style="width:120px;height:120px;border-radius:50%;border:3px solid #0077be;background:rgba(0,119,190,0.1);display:flex;align-items:center;justify-content:center;font-size:48px;overflow:hidden;margin:0 auto 12px;">
+                    ${profile.profile_picture ? `<img src="${profile.profile_picture}" style="width:100%;height:100%;object-fit:cover;">` : '👤'}
+                  </div>
+                  <label for="profile-picture-input" style="display:inline-block;padding:8px 16px;background:#00a8e8;color:white;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;">
+                    Change Picture
+                  </label>
+                  <input type="file" id="profile-picture-input" accept="image/*" style="display:none;" onchange="handleProfilePictureChange(event)">
+                </div>
+                <div id="picture-error" style="color:#ff6b6b;font-size:12px;margin-top:8px;display:none;"></div>
+              </div>
+              
               <h3 class="subsection-title">Personal Information</h3>
               
               <div class="form-row">
@@ -1477,6 +1500,46 @@
         totalEl.classList.add('invalid');
       }
     }
+    
+    // Global variable to store selected profile picture
+    let selectedProfilePicture = null;
+    
+    // Handle profile picture selection and preview
+    function handleProfilePictureChange(event) {
+      const file = event.target.files[0];
+      const errorEl = document.getElementById('picture-error');
+      const previewEl = document.getElementById('profile-preview');
+      
+      errorEl.style.display = 'none';
+      
+      if (!file) return;
+      
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        errorEl.textContent = 'Please select an image file';
+        errorEl.style.display = 'block';
+        event.target.value = '';
+        return;
+      }
+      
+      // Validate file size (max 2MB)
+      if (file.size > 2 * 1024 * 1024) {
+        errorEl.textContent = 'Image must be less than 2MB';
+        errorEl.style.display = 'block';
+        event.target.value = '';
+        return;
+      }
+      
+      // Store file for upload
+      selectedProfilePicture = file;
+      
+      // Show preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewEl.innerHTML = `<img src="${e.target.result}" style="width:100%;height:100%;object-fit:cover;">`;
+      };
+      reader.readAsDataURL(file);
+    }
 
     async function submitProfile(e) {
       e.preventDefault();
@@ -1524,6 +1587,29 @@
       successEl.style.display = 'none';
       
       try {
+        // First, upload profile picture if selected
+        if (selectedProfilePicture) {
+          const formData = new FormData();
+          formData.append('profile_picture', selectedProfilePicture);
+          
+          const token = localStorage.getItem('wf_token');
+          const uploadResponse = await fetch(`/api/profile/${UID}/picture`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`
+            },
+            body: formData
+          });
+          
+          if (!uploadResponse.ok) {
+            const error = await uploadResponse.json();
+            throw new Error(error.error || 'Failed to upload profile picture');
+          }
+          
+          selectedProfilePicture = null; // Clear after upload
+        }
+        
+        // Then update profile data
         const data = {
           first_name: document.getElementById('first-name').value.trim(),
           surname: document.getElementById('surname').value.trim(),
