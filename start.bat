@@ -1,6 +1,6 @@
 @echo off
 echo ========================================
-echo Starting Staff Welfare Scheme Server
+echo Starting RMU Staff Welfare Fund Server
 echo ========================================
 echo.
 echo Server will start at: http://localhost:3000

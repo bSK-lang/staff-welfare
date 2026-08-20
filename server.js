@@ -86,6 +86,6 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`\n🚀 Staff Welfare Scheme running at http://localhost:${PORT}`);
+  console.log(`\n🚀 RMU Staff Welfare Fund running at http://localhost:${PORT}`);
   console.log(`   Login Portal → http://localhost:${PORT}/login\n`);
 });

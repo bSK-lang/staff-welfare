@@ -1,6 +1,6 @@
 @echo off
 echo ========================================
-echo Staff Welfare Scheme - Setup Script
+echo RMU Staff Welfare Fund - Setup Script
 echo ========================================
 echo.
 
