@@ -1161,22 +1161,44 @@ async function deleteContribution(id) {
 }
 
 // Download contributions template
-function downloadContributionsTemplate() {
-  const template = [
-    ['Staff ID', 'Month (YYYY-MM)', 'Amount', 'Notes'],
-    ['RMU111', '2024-01', '500', 'January contribution'],
-    ['RMU112', '2024-01', '500', 'January contribution']
-  ];
-  
-  const csvContent = template.map(row => row.join(',')).join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv' });
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'contributions_template.csv';
-  a.click();
-  window.URL.revokeObjectURL(url);
-  toast('Template downloaded successfully');
+async function downloadContributionsTemplate() {
+  try {
+    // Load staff list if not already loaded
+    await loadStaffOptions();
+    
+    if (!allStaff || allStaff.length === 0) {
+      toast('No staff members found', 'warning');
+      return;
+    }
+    
+    // Create template with header row
+    const template = [
+      ['Staff ID', 'Month (YYYY-MM)', 'Amount', 'Notes']
+    ];
+    
+    // Add a row for each staff member with their Staff ID pre-filled
+    allStaff.forEach(staff => {
+      template.push([
+        staff.staff_school_id || '',  // Staff ID column pre-filled
+        '',                             // Month - to be filled by admin
+        '',                             // Amount - to be filled by admin
+        ''                              // Notes - optional
+      ]);
+    });
+    
+    const csvContent = template.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'contributions_template.csv';
+    a.click();
+    window.URL.revokeObjectURL(url);
+    toast(`Template downloaded with ${allStaff.length} staff members`);
+  } catch (e) {
+    console.error('Template download error:', e);
+    toast('Failed to download template', 'error');
+  }
 }
 
 // Handle bulk contributions upload
