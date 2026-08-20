@@ -115,6 +115,21 @@ router.get('/audit-log', async (req, res) => {
   }
 });
 
+// DELETE /api/admin/audit-log - Clear all audit log entries
+router.delete('/audit-log', async (req, res) => {
+  const db = getDb();
+  try {
+    const result = await db.run('DELETE FROM admin_audit_log', []);
+    res.json({ 
+      message: 'Audit log cleared successfully', 
+      deleted: result.changes || 0 
+    });
+  } catch (err) {
+    console.error('Error clearing audit log:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // ── User Management ──────────────────────────────────────────────────────────
 
 // GET /api/admin/staff  – list all staff

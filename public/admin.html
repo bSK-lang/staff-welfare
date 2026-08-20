@@ -461,7 +461,10 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">🕒 Admin Login/Logout Timestamp</span>
-            <button class="btn btn-ghost btn-sm" onclick="loadAuditLog()">🔄 Refresh</button>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="loadAuditLog()">🔄 Refresh</button>
+              <button class="btn btn-danger btn-sm" onclick="clearAuditLog()">🗑️ Clear All</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -1679,6 +1682,20 @@ function formatDuration(minutes) {
   const days = Math.floor(hours / 24);
   const remainingHours = hours % 24;
   return remainingHours > 0 ? `${days}d ${remainingHours}h` : `${days}d`;
+}
+
+async function clearAuditLog() {
+  if (!confirmAction('⚠️ Clear ALL audit log entries?\n\nThis will permanently delete all login/logout records.\n\nThis action CANNOT be undone!')) {
+    return;
+  }
+  
+  try {
+    const result = await api.delete('/admin/audit-log');
+    toast(`Cleared ${result.deleted} audit log entries`);
+    loadAuditLog(); // Reload the empty table
+  } catch(e) {
+    toast(e.message, 'error');
+  }
 }
 
 // ── Settings ────────────────────────────────────────────────────────────────
