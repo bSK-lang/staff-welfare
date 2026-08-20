@@ -3,19 +3,19 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  --primary: #0f766e;
-  --primary-light: #14b8a6;
-  --accent: #06b6d4;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --bg: #f8fafc;
+  --primary: #0077be;
+  --primary-light: #00a8e8;
+  --accent: #00c9a7;
+  --success: #00c9a7;
+  --warning: #ffa500;
+  --danger: #ff6b6b;
+  --bg: #f0f8ff;
   --card: #ffffff;
-  --border: #e2e8f0;
-  --text: #1e293b;
-  --text-muted: #64748b;
-  --shadow: 0 1px 3px rgba(0,0,0,0.1);
-  --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+  --border: #d4e9f7;
+  --text: #1a5276;
+  --text-muted: #6b8fa3;
+  --shadow: 0 1px 3px rgba(0,119,190,0.1);
+  --shadow-lg: 0 10px 25px rgba(0,119,190,0.1);
 }
 
 /* ─── Reset & Base ──────────────────────────────────────────────────────── */

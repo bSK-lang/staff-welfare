@@ -2,22 +2,22 @@
    Staff Welfare Scheme  –  Global Styles
 ───────────────────────────────────────────────────────────────────────────── */
 :root {
-  --primary:      #1a5276;
-  --primary-light:#2e86c1;
-  --accent:       #27ae60;
-  --accent-dark:  #1e8449;
-  --danger:       #c0392b;
-  --warning:      #d68910;
-  --info:         #2980b9;
-  --bg:           #f0f4f8;
+  --primary:      #0077be;
+  --primary-light:#00a8e8;
+  --accent:       #00c9a7;
+  --accent-dark:  #00a88e;
+  --danger:       #ff6b6b;
+  --warning:      #ffa500;
+  --info:         #4fc3f7;
+  --bg:           #f0f8ff;
   --card:         #ffffff;
-  --border:       #dce3ea;
-  --text:         #2c3e50;
-  --text-muted:   #7f8c8d;
+  --border:       #d4e9f7;
+  --text:         #1a5276;
+  --text-muted:   #6b8fa3;
   --sidebar-w:    260px;
   --header-h:     64px;
   --radius:       10px;
-  --shadow:       0 2px 12px rgba(0,0,0,.08);
+  --shadow:       0 2px 12px rgba(0,119,190,.08);
   --transition:   .2s ease;
 }
 
@@ -40,7 +40,7 @@ a:hover { text-decoration: underline; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+  background: linear-gradient(135deg, #006ba6 0%, #00a8e8 100%);
 }
 
 .login-card {
@@ -78,7 +78,7 @@ a:hover { text-decoration: underline; }
 /* Sidebar */
 .sidebar {
   width: var(--sidebar-w);
-  background: var(--primary);
+  background: linear-gradient(180deg, #006ba6 0%, #005a8a 100%);
   color: #fff;
   display: flex;
   flex-direction: column;
