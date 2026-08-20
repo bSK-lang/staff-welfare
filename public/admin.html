@@ -143,7 +143,7 @@
           </div>
           <div class="card">
             <div class="card-header"><span class="card-title">📋 Overhead Summary</span></div>
-            <div id="dash-overheads" style="font-size:13px">Loading…</div>
+            <div id="dash-overheads" style="font-size:13px;padding:0">Loading…</div>
           </div>
         </div>
       </div>
@@ -739,15 +739,50 @@ async function loadDashboard() {
 
     const oh = data.overhead_summary || { individual: {}, group: {} };
     document.getElementById('dash-overheads').innerHTML = `
-      <div style="margin-bottom:10px"><strong>Individual:</strong>
-        Purchases: ${fmtCurrency(oh.individual.purchases||0)}, 
-        Donations: ${fmtCurrency(oh.individual.donations||0)}, 
-        Loss: ${fmtCurrency(oh.individual.loss||0)}
-      </div>
-      <div><strong>Group:</strong>
-        Purchases: ${fmtCurrency(oh.group.purchases||0)}, 
-        Donations: ${fmtCurrency(oh.group.donations||0)}, 
-        Loss: ${fmtCurrency(oh.group.loss||0)}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:16px">
+        <!-- Individual Overheads -->
+        <div style="background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);padding:20px;border-radius:12px;color:white;box-shadow:0 4px 12px rgba(102,126,234,0.3)">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+            <span style="font-size:28px">👤</span>
+            <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Individual</div>
+          </div>
+          <div style="display:grid;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
+              <span style="font-size:12px;opacity:0.9">Purchases</span>
+              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.individual.purchases||0)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
+              <span style="font-size:12px;opacity:0.9">Donations</span>
+              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.individual.donations||0)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
+              <span style="font-size:12px;opacity:0.9">Loss</span>
+              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.individual.loss||0)}</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Group Overheads -->
+        <div style="background:linear-gradient(135deg,#f093fb 0%,#f5576c 100%);padding:20px;border-radius:12px;color:white;box-shadow:0 4px 12px rgba(240,147,251,0.3)">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+            <span style="font-size:28px">👥</span>
+            <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Group</div>
+          </div>
+          <div style="display:grid;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
+              <span style="font-size:12px;opacity:0.9">Purchases</span>
+              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.group.purchases||0)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
+              <span style="font-size:12px;opacity:0.9">Donations</span>
+              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.group.donations||0)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
+              <span style="font-size:12px;opacity:0.9">Loss</span>
+              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.group.loss||0)}</span>
+            </div>
+          </div>
+        </div>
       </div>`;
   } catch(e) { 
     console.error('Dashboard load error:', e);
