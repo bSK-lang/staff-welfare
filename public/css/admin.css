@@ -385,7 +385,7 @@ table {
 
 thead th {
   background: #f4f7fb;
-  padding: 10px 14px;
+  padding: 12px 20px;
   text-align: left;
   font-size: 11px;
   text-transform: uppercase;
@@ -397,7 +397,7 @@ thead th {
 }
 
 tbody td {
-  padding: 11px 14px;
+  padding: 14px 20px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
