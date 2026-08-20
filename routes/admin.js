@@ -45,32 +45,68 @@ router.use(authenticateToken, requireAdmin);
 router.get('/audit-log', async (req, res) => {
   const db = getDb();
   try {
-    const logs = await db.all(`
-      SELECT 
-        a.id,
-        a.user_id,
-        a.action,
-        a.login_time,
-        a.logout_time,
-        a.ip_address,
-        a.user_agent,
-        u.email,
-        u.staff_number,
-        p.first_name,
-        p.surname,
-        CASE 
-          WHEN a.logout_time IS NULL THEN 
-            CAST((julianday('now') - julianday(a.login_time)) * 24 * 60 AS INTEGER)
-          ELSE 
-            CAST((julianday(a.logout_time) - julianday(a.login_time)) * 24 * 60 AS INTEGER)
-        END as session_duration_minutes
-      FROM admin_audit_log a
-      JOIN users u ON u.id = a.user_id
-      LEFT JOIN profiles p ON p.user_id = a.user_id
-      WHERE u.role = 'admin'
-      ORDER BY a.login_time DESC
-      LIMIT 500
-    `, []);
+    const { usePostgres } = require('../database/db-adapter');
+    
+    let query;
+    if (usePostgres) {
+      // PostgreSQL version
+      query = `
+        SELECT 
+          a.id,
+          a.user_id,
+          a.action,
+          a.login_time,
+          a.logout_time,
+          a.ip_address,
+          a.user_agent,
+          u.email,
+          u.staff_number,
+          p.first_name,
+          p.surname,
+          CASE 
+            WHEN a.logout_time IS NULL THEN 
+              EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - a.login_time))/60
+            ELSE 
+              EXTRACT(EPOCH FROM (a.logout_time - a.login_time))/60
+          END as session_duration_minutes
+        FROM admin_audit_log a
+        JOIN users u ON u.id = a.user_id
+        LEFT JOIN profiles p ON p.user_id = a.user_id
+        WHERE u.role = 'admin'
+        ORDER BY a.login_time DESC
+        LIMIT 500
+      `;
+    } else {
+      // SQLite version
+      query = `
+        SELECT 
+          a.id,
+          a.user_id,
+          a.action,
+          a.login_time,
+          a.logout_time,
+          a.ip_address,
+          a.user_agent,
+          u.email,
+          u.staff_number,
+          p.first_name,
+          p.surname,
+          CASE 
+            WHEN a.logout_time IS NULL THEN 
+              CAST((julianday('now') - julianday(a.login_time)) * 24 * 60 AS INTEGER)
+            ELSE 
+              CAST((julianday(a.logout_time) - julianday(a.login_time)) * 24 * 60 AS INTEGER)
+          END as session_duration_minutes
+        FROM admin_audit_log a
+        JOIN users u ON u.id = a.user_id
+        LEFT JOIN profiles p ON p.user_id = a.user_id
+        WHERE u.role = 'admin'
+        ORDER BY a.login_time DESC
+        LIMIT 500
+      `;
+    }
+    
+    const logs = await db.all(query, []);
     
     res.json(logs || []);
   } catch (err) {

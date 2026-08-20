@@ -280,12 +280,27 @@ async function initializeDatabase() {
       );
     `);
 
+    await query(`
+      CREATE TABLE IF NOT EXISTS admin_audit_log (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        action VARCHAR(20) NOT NULL,
+        login_time TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        logout_time TIMESTAMP,
+        ip_address VARCHAR(50),
+        user_agent TEXT,
+        session_token VARCHAR(50)
+      );
+    `);
+
     // Create indexes for better performance
     await query('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
     await query('CREATE INDEX IF NOT EXISTS idx_users_staff_number ON users(staff_number)');
     await query('CREATE INDEX IF NOT EXISTS idx_loans_user_id ON loans(user_id)');
     await query('CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status)');
     await query('CREATE INDEX IF NOT EXISTS idx_monthly_contributions_user_id ON monthly_contributions(user_id)');
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_audit_log_user_id ON admin_audit_log(user_id)');
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_audit_log_login_time ON admin_audit_log(login_time DESC)');
 
     // Seed default admin
     const adminExists = await getQuery("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
