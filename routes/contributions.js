@@ -152,8 +152,13 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, upload.single('file
           continue;
         }
 
-        // Find user by staff_school_id (Staff ID)
-        const user = await db.prepare('SELECT id FROM users WHERE staff_school_id = ? AND role = ?').get(staff_id, 'staff');
+        // Find user by staff_school_id (Staff ID) - join with profiles table
+        const user = await db.prepare(`
+          SELECT u.id 
+          FROM users u 
+          JOIN profiles p ON p.user_id = u.id 
+          WHERE p.staff_school_id = ? AND u.role = ?
+        `).get(staff_id, 'staff');
         
         if (!user) {
           results.failed++;
