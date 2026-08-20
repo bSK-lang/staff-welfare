@@ -9,21 +9,145 @@
     /* Hide content until authenticated */
     body { opacity: 0; }
     body.authenticated { opacity: 1; transition: opacity 0.2s ease; }
+    
+    /* Profile Header Styles */
+    .profile-header {
+      background: linear-gradient(135deg, #006ba6 0%, #005a8a 100%);
+      padding: 40px 20px;
+      color: white;
+    }
+    
+    .profile-header-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    
+    .profile-left {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex: 1;
+    }
+    
+    .profile-picture-wrapper {
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    
+    .profile-picture-wrapper:hover {
+      transform: scale(1.05);
+    }
+    
+    .profile-picture {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 4px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      overflow: hidden;
+    }
+    
+    .profile-picture img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    .profile-info h1 {
+      font-size: 32px;
+      margin: 0 0 8px 0;
+      font-weight: 700;
+    }
+    
+    .profile-info .last-login {
+      font-size: 14px;
+      opacity: 0.8;
+      margin: 0;
+    }
+    
+    .profile-right {
+      display: flex;
+      gap: 12px;
+    }
+    
+    .btn-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.1);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .btn-icon:hover {
+      background: rgba(255,255,255,0.2);
+      border-color: rgba(255,255,255,0.5);
+    }
+    
+    @media (max-width: 768px) {
+      .profile-header {
+        padding: 24px 16px;
+      }
+      
+      .profile-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      
+      .profile-picture {
+        width: 80px;
+        height: 80px;
+        font-size: 32px;
+      }
+      
+      .profile-info h1 {
+        font-size: 24px;
+      }
+      
+      .profile-right {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
   </style>
 </head>
 <body>
   
-  <!-- Header -->
-  <header class="header">
-    <div class="container">
-      <div class="header-content">
-        <div>
-          <h1 class="org-name">RMU Staff Welfare Fund</h1>
-          <div class="subtitle">MEMBER PORTAL</div>
-          <div class="year-badge">2026 SCHEME YEAR</div>
+  <!-- Profile Header -->
+  <header class="profile-header">
+    <div class="profile-header-content">
+      <div class="profile-left">
+        <div class="profile-picture-wrapper" onclick="goToSettings()" title="Click to edit profile">
+          <div class="profile-picture" id="profile-pic">
+            👤
+          </div>
         </div>
-        <button class="btn-logout" onclick="logout()">
-          <span>🚪</span> Sign Out
+        <div class="profile-info">
+          <h1>Welcome, <span id="user-full-name">Staff Member</span></h1>
+          <p class="last-login">Last login date <span id="last-login">—</span></p>
+        </div>
+      </div>
+      <div class="profile-right">
+        <button class="btn-icon" onclick="goToSettings()" title="Settings">
+          ⚙️
+        </button>
+        <button class="btn-icon" onclick="logout()" title="Sign Out">
+          🚪
         </button>
       </div>
     </div>
@@ -33,11 +157,11 @@
   <main class="main-content">
     <div class="container">
       
-      <!-- Welcome Section -->
-      <section class="welcome-section">
-        <h2 class="welcome-title">Welcome <span id="user-name">Staff Member</span></h2>
-        <div class="user-info">
-          <span>Welfare ID <strong id="staff-number">—</strong></span>
+      <!-- User Info Badge -->
+      <section style="margin: 24px 0;">
+        <div style="display:inline-flex;align-items:center;gap:12px;background:white;padding:12px 20px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+          <span style="color:#6b8fa3;font-size:14px;">Welfare ID</span>
+          <strong id="staff-number" style="color:#1a5276;font-size:16px;">—</strong>
         </div>
       </section>
 
@@ -265,12 +389,30 @@
 
         // Load profile
         const profile = await api.get(`/profile/${UID}`);
-        document.getElementById('user-name').textContent = profile.first_name || currentUser.email.split('@')[0];
+        const fullName = [profile.first_name, profile.other_names, profile.surname].filter(Boolean).join(' ');
+        document.getElementById('user-full-name').textContent = fullName || currentUser.email.split('@')[0];
         document.getElementById('staff-number').textContent = currentUser.staff_number;
+        
+        // Set last login (current date/time for now)
+        const now = new Date();
+        const formatted = now.toLocaleString('en-GB', { 
+          day: '2-digit', 
+          month: '2-digit', 
+          year: 'numeric', 
+          hour: '2-digit', 
+          minute: '2-digit',
+          hour12: true 
+        });
+        document.getElementById('last-login').textContent = formatted;
 
       } catch (e) {
         console.error('Dashboard load error:', e);
       }
+    }
+    
+    // Navigate to settings page
+    function goToSettings() {
+      openSection('profile-settings');
     }
 
     // Modal functions
@@ -301,6 +443,9 @@
       
       try {
         switch(section) {
+          case 'profile-settings':
+            await loadProfileSettings();
+            break;
           case 'mc':
             await loadMonthlyContributions();
             break;
@@ -1124,9 +1269,9 @@
       }
     }
 
-    // 9. My Profile
-    async function loadProfile() {
-      openModal('My Profile', '<div class="loading">Loading profile...</div>');
+    // 9. Profile Settings
+    async function loadProfileSettings() {
+      openModal('Profile Settings', '<div class="loading">Loading profile...</div>');
       
       try {
         const profile = await api.get(`/profile/${UID}`);
