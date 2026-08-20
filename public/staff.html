@@ -386,8 +386,18 @@
 
         // Load profile
         const profile = await api.get(`/profile/${UID}`);
-        const fullName = [profile.first_name, profile.other_names, profile.surname].filter(Boolean).join(' ');
-        document.getElementById('user-full-name').textContent = fullName || currentUser.email.split('@')[0];
+        // Format name as "Surname, Firstname Othernames"
+        let fullName = '';
+        if (profile.surname) {
+          fullName = profile.surname;
+          const otherParts = [profile.first_name, profile.other_names].filter(Boolean).join(' ');
+          if (otherParts) {
+            fullName += ', ' + otherParts;
+          }
+        } else {
+          fullName = [profile.first_name, profile.other_names].filter(Boolean).join(' ') || currentUser.email.split('@')[0];
+        }
+        document.getElementById('user-full-name').textContent = fullName;
         document.getElementById('staff-number').textContent = currentUser.staff_number;
         
         // Set profile picture
