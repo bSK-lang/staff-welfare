@@ -1162,12 +1162,6 @@
                   <input type="tel" id="phone" class="form-control" 
                          value="${profile.phone || ''}">
                 </div>
-                
-                <div class="form-group">
-                  <label for="account-number">Bank Account Number</label>
-                  <input type="text" id="account-number" class="form-control" 
-                         value="${profile.account_number || ''}">
-                </div>
               </div>
               
               <div class="form-row">
@@ -1393,7 +1387,6 @@
           surname: document.getElementById('surname').value.trim(),
           other_names: document.getElementById('other-names').value.trim(),
           phone: document.getElementById('phone').value.trim(),
-          account_number: document.getElementById('account-number').value.trim(),
           next_of_kin: document.getElementById('next-of-kin').value.trim(),
           next_of_kin_contact: document.getElementById('next-of-kin-contact').value.trim(),
           beneficiaries: beneficiaries
