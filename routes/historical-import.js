@@ -529,4 +529,221 @@ router.post('/repayments', authenticateToken, requireAdmin, upload.single('file'
   }
 });
 
+// POST /api/historical/interest - Upload historical interest/profit allocations
+router.post('/interest', authenticateToken, requireAdmin, upload.single('file'), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'No file uploaded' });
+  }
+
+  const db = getDb();
+  const results = {
+    total: 0,
+    successful: 0,
+    failed: 0,
+    errors: []
+  };
+
+  try {
+    const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+    const sheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    const data = xlsx.utils.sheet_to_json(sheet);
+
+    if (!data || data.length === 0) {
+      return res.status(400).json({ error: 'File is empty or invalid' });
+    }
+
+    results.total = data.length;
+
+    for (let i = 0; i < data.length; i++) {
+      const row = data[i];
+      const rowNumber = i + 2;
+
+      try {
+        const staff_id = String(row['Staff ID'] || row['staff_id'] || '').trim();
+        const period = String(row['Period'] || row['period'] || row['Month'] || '').trim();
+        const interest_earned = parseFloat(row['Interest Earned'] || row['interest_earned'] || row['Interest'] || row['Amount'] || 0);
+        const profit_share = parseFloat(row['Profit Share'] || row['profit_share'] || row['Profit'] || 0);
+
+        if (!staff_id) {
+          results.failed++;
+          results.errors.push({ row: rowNumber, error: 'Staff ID is required' });
+          continue;
+        }
+
+        if (!period || !/^\d{4}-\d{2}$/.test(period)) {
+          results.failed++;
+          results.errors.push({ row: rowNumber, error: 'Invalid period format (must be YYYY-MM)' });
+          continue;
+        }
+
+        if (!interest_earned || interest_earned <= 0) {
+          results.failed++;
+          results.errors.push({ row: rowNumber, error: 'Invalid interest amount' });
+          continue;
+        }
+
+        const user = await db.prepare(`
+          SELECT u.id 
+          FROM users u 
+          LEFT JOIN profiles p ON p.user_id = u.id 
+          WHERE (p.staff_school_id = ? OR u.staff_number = ?) AND u.role = ?
+        `).get(staff_id, staff_id, 'staff');
+        
+        if (!user) {
+          results.failed++;
+          results.errors.push({ row: rowNumber, error: `Staff ID "${staff_id}" not found` });
+          continue;
+        }
+
+        // Check if record already exists
+        const existing = await db.prepare(
+          'SELECT id FROM accrued_benefits WHERE user_id = ? AND period = ?'
+        ).get(user.id, period);
+        
+        if (existing) {
+          // Update existing record
+          await db.prepare(`
+            UPDATE accrued_benefits 
+            SET interest_earned = ?, profit_share = ? 
+            WHERE user_id = ? AND period = ?
+          `).run(interest_earned, profit_share || 0, user.id, period);
+        } else {
+          // Insert new record
+          await db.prepare(`
+            INSERT INTO accrued_benefits (user_id, period, interest_earned, profit_share, accrued_benefit)
+            VALUES (?, ?, ?, ?, ?)
+          `).run(user.id, period, interest_earned, profit_share || 0, 0);
+        }
+
+        results.successful++;
+      } catch (err) {
+        results.failed++;
+        results.errors.push({ row: rowNumber, error: err.message });
+      }
+    }
+
+    res.json({
+      message: `Import completed: ${results.successful} successful, ${results.failed} failed`,
+      results
+    });
+  } catch (err) {
+    console.error('Historical interest import error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// POST /api/historical/opening-balance - Upload opening balances/carry over from previous year
+router.post('/opening-balance', authenticateToken, requireAdmin, upload.single('file'), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'No file uploaded' });
+  }
+
+  const db = getDb();
+  const results = {
+    total: 0,
+    successful: 0,
+    failed: 0,
+    errors: []
+  };
+
+  try {
+    const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+    const sheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    const data = xlsx.utils.sheet_to_json(sheet);
+
+    if (!data || data.length === 0) {
+      return res.status(400).json({ error: 'File is empty or invalid' });
+    }
+
+    results.total = data.length;
+
+    for (let i = 0; i < data.length; i++) {
+      const row = data[i];
+      const rowNumber = i + 2;
+
+      try {
+        const staff_id = String(row['Staff ID'] || row['staff_id'] || '').trim();
+        const period = String(row['Period'] || row['period'] || row['Year'] || '').trim();
+        const opening_balance = parseFloat(row['Opening Balance'] || row['opening_balance'] || row['Carry Over'] || row['Amount'] || 0);
+
+        if (!staff_id) {
+          results.failed++;
+          results.errors.push({ row: rowNumber, error: 'Staff ID is required' });
+          continue;
+        }
+
+        if (!period) {
+          results.failed++;
+          results.errors.push({ row: rowNumber, error: 'Period is required (YYYY-MM format)' });
+          continue;
+        }
+
+        // Allow YYYY or YYYY-MM format
+        if (!/^\d{4}(-\d{2})?$/.test(period)) {
+          results.failed++;
+          results.errors.push({ row: rowNumber, error: 'Invalid period format (must be YYYY or YYYY-MM)' });
+          continue;
+        }
+
+        if (opening_balance < 0) {
+          results.failed++;
+          results.errors.push({ row: rowNumber, error: 'Opening balance cannot be negative' });
+          continue;
+        }
+
+        const user = await db.prepare(`
+          SELECT u.id 
+          FROM users u 
+          LEFT JOIN profiles p ON p.user_id = u.id 
+          WHERE (p.staff_school_id = ? OR u.staff_number = ?) AND u.role = ?
+        `).get(staff_id, staff_id, 'staff');
+        
+        if (!user) {
+          results.failed++;
+          results.errors.push({ row: rowNumber, error: `Staff ID "${staff_id}" not found` });
+          continue;
+        }
+
+        // Normalize period to YYYY-MM format (use January if only year is provided)
+        const normalizedPeriod = period.length === 4 ? `${period}-01` : period;
+
+        // Check if record already exists
+        const existing = await db.prepare(
+          'SELECT id FROM accrued_benefits WHERE user_id = ? AND period = ?'
+        ).get(user.id, normalizedPeriod);
+        
+        if (existing) {
+          // Update existing record
+          await db.prepare(`
+            UPDATE accrued_benefits 
+            SET accrued_benefit = ? 
+            WHERE user_id = ? AND period = ?
+          `).run(opening_balance, user.id, normalizedPeriod);
+        } else {
+          // Insert new record
+          await db.prepare(`
+            INSERT INTO accrued_benefits (user_id, period, accrued_benefit, interest_earned, profit_share)
+            VALUES (?, ?, ?, ?, ?)
+          `).run(user.id, normalizedPeriod, opening_balance, 0, 0);
+        }
+
+        results.successful++;
+      } catch (err) {
+        results.failed++;
+        results.errors.push({ row: rowNumber, error: err.message });
+      }
+    }
+
+    res.json({
+      message: `Import completed: ${results.successful} successful, ${results.failed} failed`,
+      results
+    });
+  } catch (err) {
+    console.error('Historical opening balance import error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 module.exports = router;

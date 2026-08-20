@@ -519,6 +519,36 @@
             <button class="btn btn-admin" onclick="document.getElementById('hist-repayments-input').click()">📤 Upload Excel/CSV File</button>
           </div>
         </div>
+
+        <!-- Interest Import -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📈 Import Historical Interest/Profit</span>
+            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalInterestTemplate()">📥 Download Template</button>
+          </div>
+          <div class="card-body">
+            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
+              Upload historical interest earned and profit share allocations. Template includes: Staff ID, Period (YYYY-MM), Interest Earned, Profit Share (optional).
+            </p>
+            <input type="file" id="hist-interest-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalInterestUpload(event)"/>
+            <button class="btn btn-admin" onclick="document.getElementById('hist-interest-input').click()">📤 Upload Excel/CSV File</button>
+          </div>
+        </div>
+
+        <!-- Opening Balance Import -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💼 Import Opening Balances/Carry Over</span>
+            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalOpeningBalanceTemplate()">📥 Download Template</button>
+          </div>
+          <div class="card-body">
+            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
+              Upload opening balances from previous year (carry-over amounts). Template includes: Staff ID, Period (YYYY or YYYY-MM), Opening Balance.
+            </p>
+            <input type="file" id="hist-opening-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalOpeningBalanceUpload(event)"/>
+            <button class="btn btn-admin" onclick="document.getElementById('hist-opening-input').click()">📤 Upload Excel/CSV File</button>
+          </div>
+        </div>
       </div>
 
       <!-- ══ SYSTEM SETTINGS ══ -->
@@ -1616,6 +1646,24 @@ function downloadHistoricalRepaymentsTemplate() {
   downloadCSV(template, 'historical_repayments_template.csv');
 }
 
+function downloadHistoricalInterestTemplate() {
+  const template = [
+    ['Staff ID', 'Period (YYYY-MM)', 'Interest Earned', 'Profit Share'],
+    ['RMUSWF198', '2023-12', '50.00', '25.00'],
+    ['RMUSWF199', '2023-12', '45.00', '22.50']
+  ];
+  downloadCSV(template, 'historical_interest_template.csv');
+}
+
+function downloadHistoricalOpeningBalanceTemplate() {
+  const template = [
+    ['Staff ID', 'Period (YYYY or YYYY-MM)', 'Opening Balance'],
+    ['RMUSWF198', '2023', '1500.00'],
+    ['RMUSWF199', '2023-01', '1200.00']
+  ];
+  downloadCSV(template, 'historical_opening_balance_template.csv');
+}
+
 function downloadCSV(data, filename) {
   const csvContent = data.map(row => row.join(',')).join('\n');
   const blob = new Blob([csvContent], { type: 'text/csv' });
@@ -1643,6 +1691,14 @@ async function handleHistoricalBenefitsUpload(event) {
 
 async function handleHistoricalRepaymentsUpload(event) {
   await handleHistoricalUpload(event, '/api/historical/repayments', 'Repayments');
+}
+
+async function handleHistoricalInterestUpload(event) {
+  await handleHistoricalUpload(event, '/api/historical/interest', 'Interest');
+}
+
+async function handleHistoricalOpeningBalanceUpload(event) {
+  await handleHistoricalUpload(event, '/api/historical/opening-balance', 'Opening Balances');
 }
 
 async function handleHistoricalUpload(event, endpoint, dataType) {

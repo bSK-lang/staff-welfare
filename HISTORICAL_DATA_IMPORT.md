@@ -78,12 +78,43 @@ RMUSWF198,Emergency,2023-03,100.00,recovery,March payment,2023-03-31
 RMUSWF199,Personal,2023-04,100.00,recovery,,2023-04-30
 ```
 
+### 5. **Historical Interest/Profit Import**
+Upload historical interest earned and profit share allocations.
+
+**Template Columns:**
+- `Staff ID` - The staff member's school ID
+- `Period (YYYY-MM)` - The period for which interest was calculated
+- `Interest Earned` - Amount of interest earned
+- `Profit Share` (optional) - Profit share amount allocated
+
+**Example:**
+```csv
+Staff ID,Period (YYYY-MM),Interest Earned,Profit Share
+RMUSWF198,2023-12,50.00,25.00
+RMUSWF199,2023-12,45.00,22.50
+```
+
+### 6. **Opening Balance/Carry Over Import**
+Upload opening balances from previous year.
+
+**Template Columns:**
+- `Staff ID` - The staff member's school ID
+- `Period (YYYY or YYYY-MM)` - The period (year or specific month)
+- `Opening Balance` - The carry-over amount from previous year
+
+**Example:**
+```csv
+Staff ID,Period (YYYY or YYYY-MM),Opening Balance
+RMUSWF198,2023,1500.00
+RMUSWF199,2023-01,1200.00
+```
+
 ## How to Use
 
 ### Step 1: Access Historical Data Import
 1. Log in to the admin portal
 2. Navigate to **Data Import → Historical Data** in the sidebar
-3. You'll see four import sections for different data types
+3. You'll see six import sections for different data types
 
 ### Step 2: Download Template
 1. Click the "📥 Download Template" button for the data type you want to import
@@ -180,11 +211,13 @@ The system validates:
 ### Importing Complete Historical Data for 2023-2024
 
 1. **First:** Import staff members (if not already in system)
-2. **Second:** Import historical contributions (2023-01 to 2024-12)
-3. **Third:** Import historical loans
-4. **Fourth:** Import historical loan repayments
-5. **Fifth:** Import historical benefits
-6. **Last:** Verify data by checking staff ledgers and individual staff records
+2. **Second:** Import opening balances/carry over (from 2022 or earlier)
+3. **Third:** Import historical contributions (2023-01 to 2024-12)
+4. **Fourth:** Import historical loans
+5. **Fifth:** Import historical loan repayments
+6. **Sixth:** Import historical benefits
+7. **Seventh:** Import historical interest/profit allocations
+8. **Last:** Verify data by checking staff ledgers and individual staff records
 
 ## File Format Support
 
