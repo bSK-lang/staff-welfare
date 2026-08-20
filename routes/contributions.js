@@ -1,8 +1,24 @@
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
+const multer = require('multer');
+const xlsx = require('xlsx');
 const { getDb } = require('../database/db-adapter');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth');
+
+// Configure multer for file uploads
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+    if (allowedTypes.includes(file.mimetype) || file.originalname.match(/\.(xlsx|xls)$/)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only Excel files are allowed'));
+    }
+  }
+});
 
 // GET /api/contributions/:userId  - get all contributions for a user
 router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
@@ -66,6 +82,123 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// POST /api/contributions/bulk-upload - admin uploads contributions via Excel
+router.post('/bulk-upload', authenticateToken, requireAdmin, upload.single('file'), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'No file uploaded' });
+  }
+
+  const db = getDb();
+  const results = {
+    total: 0,
+    successful: 0,
+    failed: 0,
+    errors: []
+  };
+
+  try {
+    // Parse Excel file
+    const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+    const sheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    const data = xlsx.utils.sheet_to_json(sheet);
+
+    if (!data || data.length === 0) {
+      return res.status(400).json({ error: 'Excel file is empty or invalid' });
+    }
+
+    results.total = data.length;
+
+    // Process each row
+    for (let i = 0; i < data.length; i++) {
+      const row = data[i];
+      const rowNumber = i + 2; // Excel row (accounting for header)
+
+      try {
+        // Extract and validate fields
+        const staff_id = String(row['Staff ID'] || row['staff_id'] || '').trim();
+        const month = String(row['Month (YYYY-MM)'] || row['Month'] || row['month'] || '').trim();
+        const amount = parseFloat(row['Amount'] || row['amount'] || 0);
+        const notes = String(row['Notes'] || row['notes'] || '').trim();
+
+        // Validate required fields
+        if (!staff_id) {
+          results.failed++;
+          results.errors.push({
+            row: rowNumber,
+            error: 'Staff ID is required'
+          });
+          continue;
+        }
+
+        if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+          results.failed++;
+          results.errors.push({
+            row: rowNumber,
+            error: 'Invalid month format (must be YYYY-MM)'
+          });
+          continue;
+        }
+
+        if (!amount || amount <= 0) {
+          results.failed++;
+          results.errors.push({
+            row: rowNumber,
+            error: 'Invalid amount (must be greater than 0)'
+          });
+          continue;
+        }
+
+        // Find user by staff_school_id (Staff ID)
+        const user = await db.prepare('SELECT id FROM users WHERE staff_school_id = ? AND role = ?').get(staff_id, 'staff');
+        
+        if (!user) {
+          results.failed++;
+          results.errors.push({
+            row: rowNumber,
+            error: `Staff ID "${staff_id}" not found`
+          });
+          continue;
+        }
+
+        // Check if contribution already exists for this user and month
+        const existing = await db.prepare('SELECT id FROM monthly_contributions WHERE user_id = ? AND month = ?').get(user.id, month);
+        
+        if (existing) {
+          results.failed++;
+          results.errors.push({
+            row: rowNumber,
+            error: `Contribution already exists for ${month}`
+          });
+          continue;
+        }
+
+        // Insert contribution
+        await db.prepare(`
+          INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(user.id, amount, month, notes || null, req.user.id);
+
+        results.successful++;
+      } catch (err) {
+        results.failed++;
+        results.errors.push({
+          row: rowNumber,
+          error: err.message
+        });
+      }
+    }
+
+    res.json({
+      message: `Bulk upload completed: ${results.successful} successful, ${results.failed} failed`,
+      results
+    });
+  } catch (err) {
+    console.error('Bulk upload error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 

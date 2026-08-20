@@ -202,6 +202,11 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">💰 Record Monthly Contribution</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="downloadContributionsTemplate()">📥 Download Template</button>
+              <button class="btn btn-admin btn-sm" onclick="document.getElementById('contributions-upload-input').click()">📤 Upload Spreadsheet</button>
+              <input type="file" id="contributions-upload-input" accept=".xlsx,.xls" style="display:none" onchange="handleContributionsBulkUpload(event)"/>
+            </div>
           </div>
           <form id="mcForm" onsubmit="addContribution(event)">
             <div class="form-grid">
@@ -1153,6 +1158,93 @@ async function deleteContribution(id) {
     loadContributionsMgmt();
     loadDashboard();
   } catch(e) { toast(e.message,'error'); }
+}
+
+// Download contributions template
+function downloadContributionsTemplate() {
+  const template = [
+    ['Staff ID', 'Month (YYYY-MM)', 'Amount', 'Notes'],
+    ['RMU111', '2024-01', '500', 'January contribution'],
+    ['RMU112', '2024-01', '500', 'January contribution']
+  ];
+  
+  const ws = XLSX.utils.aoa_to_sheet(template);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Contributions');
+  XLSX.writeFile(wb, 'contributions_template.xlsx');
+  toast('Template downloaded successfully');
+}
+
+// Handle bulk contributions upload
+async function handleContributionsBulkUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  try {
+    toast('Processing file...', 'info');
+    
+    const token = localStorage.getItem('wf_token');
+    if (!token) {
+      toast('Session expired. Please log in again.', 'error');
+      window.location.href = '/login';
+      return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch('/api/contributions/bulk-upload', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`
+      },
+      body: formData
+    });
+
+    if (response.status === 401) {
+      localStorage.removeItem('wf_token');
+      localStorage.removeItem('wf_user');
+      toast('Session expired. Please log in again.', 'error');
+      window.location.href = '/login';
+      return;
+    }
+
+    const result = await response.json().catch(() => ({ error: 'Invalid response from server' }));
+
+    if (!response.ok) {
+      throw new Error(result.error || 'Upload failed');
+    }
+
+    // Show detailed results
+    let message = `✅ Upload Complete!\n\n`;
+    message += `Total: ${result.results.total}\n`;
+    message += `Successful: ${result.results.successful}\n`;
+    message += `Failed: ${result.results.failed}\n`;
+
+    if (result.results.errors.length > 0) {
+      message += `\nErrors:\n`;
+      result.results.errors.slice(0, 5).forEach(err => {
+        message += `Row ${err.row}: ${err.error}\n`;
+      });
+      if (result.results.errors.length > 5) {
+        message += `... and ${result.results.errors.length - 5} more errors`;
+      }
+    }
+
+    alert(message);
+    
+    // Clear file input
+    event.target.value = '';
+    
+    // Reload data
+    loadContributionsMgmt();
+    loadDashboard();
+    toast(`Uploaded ${result.results.successful} contributions successfully`, 'success');
+  } catch (err) {
+    console.error('Bulk upload error:', err);
+    toast(err.message || 'Upload failed', 'error');
+    event.target.value = '';
+  }
 }
 
 // ── Loans Management ────────────────────────────────────────────────────────
