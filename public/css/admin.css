@@ -416,11 +416,13 @@ tbody tr:last-child td { border-bottom: none; }
   font-weight: 600;
   white-space: nowrap;
 }
-.badge-green  { background: #d5f5e3; color: #1e8449; }
-.badge-blue   { background: #d6eaf8; color: #1a5276; }
-.badge-orange { background: #fdebd0; color: #935116; }
-.badge-red    { background: #fadbd8; color: #922b21; }
-.badge-grey   { background: #f2f3f4; color: #7f8c8d; }
+.badge-green   { background: #d5f5e3; color: #1e8449; }
+.badge-success { background: #d5f5e3; color: #1e8449; }
+.badge-blue    { background: #d6eaf8; color: #1a5276; }
+.badge-orange  { background: #fdebd0; color: #935116; }
+.badge-red     { background: #fadbd8; color: #922b21; }
+.badge-grey    { background: #f2f3f4; color: #7f8c8d; }
+.badge-gray    { background: #f2f3f4; color: #7f8c8d; }
 
 /* ── Modals ──────────────────────────────────────────────────────────────── */
 .modal-overlay {

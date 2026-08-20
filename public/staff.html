@@ -1792,6 +1792,8 @@
     }
 
     function logout() {
+      // Call logout API to record logout time (for admins accessing staff portal)
+      api.post('/auth/logout').catch(err => console.error('Logout tracking error:', err));
       clearSession();
       window.location.href = '/login';
     }

@@ -51,6 +51,17 @@ router.post('/login', [
       { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
     );
 
+    // Log admin login to audit log
+    if (user.role === 'admin') {
+      const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress || req.ip;
+      const userAgent = req.headers['user-agent'] || 'Unknown';
+      
+      await db.run(`
+        INSERT INTO admin_audit_log (user_id, action, login_time, ip_address, user_agent, session_token)
+        VALUES (?, ?, datetime('now'), ?, ?, ?)
+      `, [user.id, 'login', ipAddress, userAgent, token.substring(0, 20)]);
+    }
+
     res.json({
       token,
       must_change_password: Boolean(user.must_change_password),
@@ -98,6 +109,35 @@ router.post('/change-password', authenticateToken, [
     res.json({ message: 'Password changed successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// POST /api/auth/logout - Log admin logout
+router.post('/logout', authenticateToken, async (req, res) => {
+  const db = getDb();
+  
+  try {
+    // Only log logout for admins
+    if (req.user.role === 'admin') {
+      const token = req.headers.authorization?.split(' ')[1];
+      const sessionToken = token ? token.substring(0, 20) : '';
+      
+      // Find the most recent login entry for this user and update logout time
+      await db.run(`
+        UPDATE admin_audit_log 
+        SET logout_time = datetime('now'), action = 'logout'
+        WHERE user_id = ? 
+          AND logout_time IS NULL 
+          AND session_token = ?
+        ORDER BY login_time DESC 
+        LIMIT 1
+      `, [req.user.id, sessionToken]);
+    }
+    
+    res.json({ message: 'Logged out successfully' });
+  } catch (err) {
+    console.error('Logout error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 

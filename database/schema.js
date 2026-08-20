@@ -187,6 +187,17 @@ async function initializeDatabase() {
       created_at      TEXT NOT NULL DEFAULT (datetime('now')),
       UNIQUE(user_id, period)
     );
+
+    CREATE TABLE IF NOT EXISTS admin_audit_log (
+      id              INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id         INTEGER NOT NULL,
+      action          TEXT NOT NULL,
+      login_time      TEXT NOT NULL DEFAULT (datetime('now')),
+      logout_time     TEXT,
+      ip_address      TEXT,
+      user_agent      TEXT,
+      session_token   TEXT
+    );
   `);
 
   // Seed loan categories

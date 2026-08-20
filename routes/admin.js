@@ -39,6 +39,46 @@ function generatePassword(length = 12) {
 // All routes require admin
 router.use(authenticateToken, requireAdmin);
 
+// ── Admin Audit Log ──────────────────────────────────────────────────────────
+
+// GET /api/admin/audit-log - Get admin login/logout history
+router.get('/audit-log', async (req, res) => {
+  const db = getDb();
+  try {
+    const logs = await db.all(`
+      SELECT 
+        a.id,
+        a.user_id,
+        a.action,
+        a.login_time,
+        a.logout_time,
+        a.ip_address,
+        a.user_agent,
+        u.email,
+        u.staff_number,
+        p.first_name,
+        p.surname,
+        CASE 
+          WHEN a.logout_time IS NULL THEN 
+            CAST((julianday('now') - julianday(a.login_time)) * 24 * 60 AS INTEGER)
+          ELSE 
+            CAST((julianday(a.logout_time) - julianday(a.login_time)) * 24 * 60 AS INTEGER)
+        END as session_duration_minutes
+      FROM admin_audit_log a
+      JOIN users u ON u.id = a.user_id
+      LEFT JOIN profiles p ON p.user_id = a.user_id
+      WHERE u.role = 'admin'
+      ORDER BY a.login_time DESC
+      LIMIT 500
+    `, []);
+    
+    res.json(logs || []);
+  } catch (err) {
+    console.error('Error fetching audit log:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // ── User Management ──────────────────────────────────────────────────────────
 
 // GET /api/admin/staff  – list all staff
