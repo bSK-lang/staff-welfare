@@ -794,6 +794,16 @@ body, html {
   max-width: 100vw;
 }
 
+/* Hide scrollbar but keep functionality */
+* {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+*::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
 .app-shell {
   overflow-x: hidden;
   width: 100%;
