@@ -46,12 +46,11 @@ router.get('/staff', async (req, res) => {
   const db = getDb();
   try {
     const staff = await db.all(`
-      SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at,
+      SELECT u.id, u.staff_number, u.email, u.role, u.is_active, u.created_at,
              p.first_name, p.surname, p.other_names, p.phone, 
              p.staff_school_id, p.next_of_kin, p.next_of_kin_contact
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
-      WHERE u.role = 'staff'
       ORDER BY u.staff_number
     `, []);
     
@@ -377,6 +376,40 @@ router.put('/staff/:id/reset-password', [
     res.json({ message: 'Password reset successfully' });
   } catch (err) {
     console.error('Reset password error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// PUT /api/admin/staff/:id/change-role - change user role between admin and staff
+router.put('/staff/:id/change-role', [
+  body('new_role').isIn(['admin', 'staff'])
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const db = getDb();
+  const { new_role } = req.body;
+  const userId = parseInt(req.params.id);
+
+  try {
+    // Get current user info
+    const user = await db.get('SELECT id, role FROM users WHERE id = ?', [userId]);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    // If demoting from admin to staff, check if they are the last admin
+    if (user.role === 'admin' && new_role === 'staff') {
+      const adminCount = await db.get('SELECT COUNT(*) as count FROM users WHERE role = ?', ['admin']);
+      if (adminCount.count <= 1) {
+        return res.status(400).json({ error: 'Cannot demote the last administrator. There must be at least one admin.' });
+      }
+    }
+
+    // Update the role
+    await db.run("UPDATE users SET role = ?, updated_at = datetime('now') WHERE id = ?", [new_role, userId]);
+
+    res.json({ message: `User role changed to ${new_role} successfully`, new_role });
+  } catch (err) {
+    console.error('Change role error:', err);
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
