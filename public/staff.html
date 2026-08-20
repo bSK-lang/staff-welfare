@@ -38,8 +38,6 @@
         <h2 class="welcome-title">Welcome <span id="user-name">Staff Member</span></h2>
         <div class="user-info">
           <span>Welfare ID <strong id="staff-number">—</strong></span>
-          <span class="separator">·</span>
-          <span>Account <strong id="account-number">—</strong></span>
         </div>
       </section>
 
@@ -269,7 +267,6 @@
         const profile = await api.get(`/profile/${UID}`);
         document.getElementById('user-name').textContent = profile.first_name || currentUser.email.split('@')[0];
         document.getElementById('staff-number').textContent = currentUser.staff_number;
-        document.getElementById('account-number').textContent = profile.account_number || '—';
 
       } catch (e) {
         console.error('Dashboard load error:', e);
