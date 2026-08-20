@@ -119,19 +119,48 @@ router.post('/logout', authenticateToken, async (req, res) => {
   try {
     // Only log logout for admins
     if (req.user.role === 'admin') {
+      // Try to find by session token first
       const token = req.headers.authorization?.split(' ')[1];
       const sessionToken = token ? token.substring(0, 20) : '';
       
-      // Find the most recent login entry for this user and update logout time
-      await db.run(`
-        UPDATE admin_audit_log 
-        SET logout_time = datetime('now'), action = 'logout'
-        WHERE user_id = ? 
-          AND logout_time IS NULL 
-          AND session_token = ?
-        ORDER BY login_time DESC 
-        LIMIT 1
-      `, [req.user.id, sessionToken]);
+      let recentLogin = null;
+      
+      // First try: match by session token
+      if (sessionToken) {
+        recentLogin = await db.get(`
+          SELECT id FROM admin_audit_log 
+          WHERE user_id = ? 
+            AND logout_time IS NULL 
+            AND session_token = ?
+          ORDER BY login_time DESC 
+          LIMIT 1
+        `, [req.user.id, sessionToken]);
+      }
+      
+      // Fallback: if no match, get the most recent active session for this user
+      if (!recentLogin) {
+        recentLogin = await db.get(`
+          SELECT id FROM admin_audit_log 
+          WHERE user_id = ? 
+            AND logout_time IS NULL
+          ORDER BY login_time DESC 
+          LIMIT 1
+        `, [req.user.id]);
+      }
+      
+      if (recentLogin) {
+        // Update that specific entry with logout time
+        const updateQuery = adaptQuery(
+          `UPDATE admin_audit_log 
+           SET logout_time = datetime('now'), action = 'logout'
+           WHERE id = ?`,
+          [recentLogin.id]
+        );
+        await db.run(updateQuery.sql, updateQuery.params);
+        console.log(`✅ Admin logout recorded for user ${req.user.id}, session ${recentLogin.id}`);
+      } else {
+        console.log(`⚠️  No active login session found for user ${req.user.id}`);
+      }
     }
     
     res.json({ message: 'Logged out successfully' });
