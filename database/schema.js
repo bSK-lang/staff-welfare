@@ -225,6 +225,19 @@ async function initializeDatabase() {
 
     console.log('✅ Default admin created: admin@welfare.org / Admin@1234');
   }
+  
+  // Migration: Add profile_picture column to profiles table
+  try {
+    const tableInfo = await allAsync("PRAGMA table_info(profiles)");
+    const hasProfilePicture = tableInfo.some(col => col.name === 'profile_picture');
+    
+    if (!hasProfilePicture) {
+      await runAsync('ALTER TABLE profiles ADD COLUMN profile_picture TEXT');
+      console.log('✅ Added profile_picture column to profiles table');
+    }
+  } catch (err) {
+    console.error('Migration error:', err);
+  }
 
   console.log('✅ Database initialized successfully');
   return getDb();
