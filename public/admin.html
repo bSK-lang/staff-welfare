@@ -1599,12 +1599,16 @@ async function loadStaffLedger() {
 
 // ── Audit Log / Timestamp ────────────────────────────────────────────────────
 async function loadAuditLog() {
+  const tbody = document.getElementById('audit-log-table');
+  tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Loading...</td></tr>';
+  
   try {
+    console.log('Fetching audit log...');
     const logs = await api.get('/admin/audit-log');
-    const tbody = document.getElementById('audit-log-table');
+    console.log('Audit log response:', logs);
     
     if (!logs || logs.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="table-empty">No login records found</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="table-empty">No login records found. Login records will appear here after you log out and log back in.</td></tr>';
       return;
     }
     
@@ -1654,9 +1658,10 @@ async function loadAuditLog() {
       </tr>`;
     }).join('');
   } catch(e) { 
+    console.error('Audit log error:', e);
     toast(e.message,'error'); 
-    document.getElementById('audit-log-table').innerHTML = 
-      '<tr><td colspan="7" class="table-empty text-danger">Error loading audit log</td></tr>';
+    tbody.innerHTML = 
+      '<tr><td colspan="7" class="table-empty text-danger">Error loading audit log: ' + e.message + '</td></tr>';
   }
 }
 
