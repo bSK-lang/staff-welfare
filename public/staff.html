@@ -377,7 +377,8 @@
     if (!currentUser || currentUser.role !== 'staff') {
       // Only save redirect if not from browser back/forward navigation
       if (performance.navigation.type !== 2) {
-        sessionStorage.setItem('redirect_after_login', window.location.pathname);
+        // Removed: No longer saving redirect URL - always go to dashboard after login
+        // sessionStorage.setItem('redirect_after_login', window.location.pathname);
       }
       window.location.replace('/login'); // Use replace to avoid back button issues
     } else {

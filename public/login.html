@@ -91,6 +91,9 @@
         setSession(data);
         console.log('Session saved, user role:', data.user.role);
         
+        // Clear any saved redirect URL - always go to dashboard
+        sessionStorage.removeItem('redirect_after_login');
+        
         // Check if password change is required
         if (data.must_change_password) {
           console.log('Password change required, redirecting to /change-password');
@@ -98,7 +101,7 @@
           return;
         }
 
-        // Redirect based on role
+        // Redirect based on role - always to dashboard
         console.log('Redirecting based on role:', data.user.role);
         if (data.user.role === 'admin') {
           console.log('Redirecting to /admin');
