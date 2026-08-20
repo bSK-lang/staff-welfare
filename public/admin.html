@@ -1193,11 +1193,24 @@ async function changeRole(id, currentRole, name) {
   const newRole = currentRole === 'admin' ? 'staff' : 'admin';
   const action = newRole === 'admin' ? 'promote to Administrator' : 'change to Staff';
   
-  if (!confirmAction(`Change "${name}" role from ${currentRole.toUpperCase()} to ${newRole.toUpperCase()}?\n\nThis will ${action}.`)) return;
+  let confirmMessage = `Change "${name}" role from ${currentRole.toUpperCase()} to ${newRole.toUpperCase()}?\n\nThis will ${action}.`;
+  
+  if (newRole === 'admin') {
+    confirmMessage += '\n\n⚠️ NEW ADMIN CREDENTIALS WILL BE GENERATED:\n• Email format: firstname.surname@welfare.org\n• Default password: password123\n• Must change password on first login';
+  }
+  
+  if (!confirmAction(confirmMessage)) return;
   
   try {
-    await api.put(`/admin/staff/${id}/change-role`, { new_role: newRole });
-    toast(`Role changed to ${newRole} successfully`);
+    const response = await api.put(`/admin/staff/${id}/change-role`, { new_role: newRole });
+    
+    // If promoted to admin, show the new credentials
+    if (response.admin_email) {
+      alert(`✅ User promoted to Admin successfully!\n\n📧 Admin Email: ${response.admin_email}\n🔑 Default Password: ${response.default_password}\n\n⚠️ IMPORTANT: The user must change this password on first login.\n\nPlease inform the new admin of these credentials.`);
+    } else {
+      toast(`Role changed to ${newRole} successfully`);
+    }
+    
     allStaff = [];
     loadStaffList();
     loadStaffOptions();

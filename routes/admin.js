@@ -392,8 +392,15 @@ router.put('/staff/:id/change-role', [
   const userId = parseInt(req.params.id);
 
   try {
-    // Get current user info
-    const user = await db.get('SELECT id, role FROM users WHERE id = ?', [userId]);
+    // Get current user info with profile
+    const user = await db.get(`
+      SELECT u.id, u.role, u.email, u.staff_number,
+             p.first_name, p.surname
+      FROM users u
+      LEFT JOIN profiles p ON p.user_id = u.id
+      WHERE u.id = ?
+    `, [userId]);
+    
     if (!user) return res.status(404).json({ error: 'User not found' });
 
     // If demoting from admin to staff, check if they are the last admin
@@ -404,10 +411,53 @@ router.put('/staff/:id/change-role', [
       }
     }
 
-    // Update the role
-    await db.run("UPDATE users SET role = ?, updated_at = datetime('now') WHERE id = ?", [new_role, userId]);
+    // If promoting to admin, generate new admin credentials
+    if (user.role === 'staff' && new_role === 'admin') {
+      if (!user.first_name || !user.surname) {
+        return res.status(400).json({ error: 'Cannot promote to admin: User profile incomplete (first name and surname required)' });
+      }
 
-    res.json({ message: `User role changed to ${new_role} successfully`, new_role });
+      // Generate admin email: firstname.surname@welfare.org
+      const adminEmail = `${user.first_name.toLowerCase()}.${user.surname.toLowerCase()}@welfare.org`;
+
+      // Check if admin email already exists
+      const emailExists = await db.get('SELECT id FROM users WHERE email = ? AND id != ?', [adminEmail, userId]);
+      if (emailExists) {
+        return res.status(400).json({ error: `Admin email ${adminEmail} already exists. Cannot generate duplicate admin credentials.` });
+      }
+
+      // Hash default password "password123"
+      const hash = bcrypt.hashSync('password123', 12);
+
+      // Update user with new admin credentials and set must_change_password
+      await db.run(`
+        UPDATE users 
+        SET role = ?, 
+            email = ?, 
+            password = ?, 
+            must_change_password = 1,
+            updated_at = datetime('now') 
+        WHERE id = ?
+      `, [new_role, adminEmail, hash, userId]);
+
+      res.json({ 
+        message: `User promoted to admin successfully`,
+        new_role,
+        admin_email: adminEmail,
+        default_password: 'password123',
+        must_change_password: true,
+        info: 'New admin login credentials have been generated. User must change password on first login.'
+      });
+    } 
+    // If demoting from admin to staff, keep existing credentials
+    else {
+      await db.run("UPDATE users SET role = ?, updated_at = datetime('now') WHERE id = ?", [new_role, userId]);
+
+      res.json({ 
+        message: `User role changed to ${new_role} successfully`, 
+        new_role 
+      });
+    }
   } catch (err) {
     console.error('Change role error:', err);
     res.status(500).json({ error: 'Server error: ' + err.message });
