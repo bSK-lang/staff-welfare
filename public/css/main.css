@@ -118,7 +118,7 @@ body {
   border-radius: 8px;
   font-size: 14px;
   color: var(--text);
-  background: #fff;
+  background: var(--card);
   transition: border var(--transition), box-shadow var(--transition);
   width: 100%;
 }
@@ -922,7 +922,8 @@ body {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #e2e8f0;
+  background: var(--bg);
+  border-color: var(--primary);
 }
 
 /* ─── Beneficiaries ─────────────────────────────────────────────────────── */

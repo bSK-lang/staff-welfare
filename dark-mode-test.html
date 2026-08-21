@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Dark Mode Test</title>
+  <link rel="stylesheet" href="/css/admin.css"/>
+  <style>
+    body {
+      padding: 40px;
+      min-height: 100vh;
+    }
+    .test-section {
+      margin-bottom: 40px;
+    }
+    .test-section h2 {
+      margin-bottom: 20px;
+      color: var(--primary);
+    }
+    .sample-card {
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div style="text-align: center; margin-bottom: 40px;">
+    <h1 style="color: var(--primary)">Dark Mode Test Page</h1>
+    <p style="color: var(--text-muted)">Click the button below to toggle between light and dark themes</p>
+    <button class="btn btn-primary" onclick="toggleTheme()" style="margin-top: 20px; font-size: 16px; padding: 12px 24px;">
+      🌓 Toggle Theme
+    </button>
+    <p style="margin-top: 12px; font-size: 14px; color: var(--text-muted)">
+      Current theme: <strong id="current-theme">light</strong>
+    </p>
+  </div>
+
+  <div class="test-section">
+    <h2>Cards & Backgrounds</h2>
+    <div class="card sample-card">
+      <h3>Sample Card</h3>
+      <p style="color: var(--text)">This is a card with dynamic background and text colors.</p>
+      <p style="color: var(--text-muted)">Muted text should also adapt to the theme.</p>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>Summary Boxes</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
+      <div class="summary-box summary-box-blue">
+        <div class="summary-box-label">BLUE BOX</div>
+        <div class="summary-box-value">GH₵1,234.56</div>
+      </div>
+      <div class="summary-box summary-box-green">
+        <div class="summary-box-label">GREEN BOX</div>
+        <div class="summary-box-value">GH₵2,345.67</div>
+      </div>
+      <div class="summary-box summary-box-yellow">
+        <div class="summary-box-label">YELLOW BOX</div>
+        <div class="summary-box-value">GH₵3,456.78</div>
+      </div>
+      <div class="summary-box summary-box-red">
+        <div class="summary-box-label">RED BOX</div>
+        <div class="summary-box-value">GH₵4,567.89</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>Buttons</h2>
+    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+      <button class="btn btn-primary">Primary</button>
+      <button class="btn btn-success">Success</button>
+      <button class="btn btn-danger">Danger</button>
+      <button class="btn btn-warning">Warning</button>
+      <button class="btn btn-outline">Outline</button>
+      <button class="btn btn-ghost">Ghost</button>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>Form Controls</h2>
+    <div style="max-width: 400px;">
+      <div class="form-group">
+        <label>Text Input</label>
+        <input type="text" class="form-control" placeholder="Enter text here" value="Sample text"/>
+      </div>
+      <div class="form-group">
+        <label>Select Dropdown</label>
+        <select class="form-control">
+          <option>Option 1</option>
+          <option>Option 2</option>
+          <option>Option 3</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>Tables</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Amount</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>John Doe</td>
+            <td>GH₵500.00</td>
+            <td><span class="badge badge-success">Active</span></td>
+          </tr>
+          <tr>
+            <td>Jane Smith</td>
+            <td>GH₵750.00</td>
+            <td><span class="badge badge-orange">Pending</span></td>
+          </tr>
+          <tr>
+            <td>Bob Johnson</td>
+            <td>GH₵1,200.00</td>
+            <td><span class="badge badge-red">Overdue</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>Badges</h2>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <span class="badge badge-success">Success</span>
+      <span class="badge badge-blue">Info</span>
+      <span class="badge badge-orange">Warning</span>
+      <span class="badge badge-red">Danger</span>
+      <span class="badge badge-grey">Inactive</span>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+      document.getElementById('current-theme').textContent = newTheme;
+    }
+
+    // Load saved theme on page load
+    (function() {
+      const savedTheme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      document.getElementById('current-theme').textContent = savedTheme;
+    })();
+  </script>
+</body>
+</html>

@@ -139,33 +139,33 @@
             <div class="card-header"><span class="card-title">📊 General Accounts Summary</span></div>
             <div style="padding:16px">
               <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px">
-                <div style="background:#f0f9ff;padding:16px;border-radius:8px;border:1px solid #bae6fd">
-                  <div style="font-size:12px;color:#0369a1;margin-bottom:8px;font-weight:600">MONTHLY CONTRIBUTION SUMMARY</div>
-                  <div style="font-size:20px;font-weight:700;color:#0c4a6e" id="gas-contributions">—</div>
+                <div class="summary-box summary-box-blue">
+                  <div class="summary-box-label">MONTHLY CONTRIBUTION SUMMARY</div>
+                  <div class="summary-box-value" id="gas-contributions">—</div>
                 </div>
-                <div style="background:#fef3c7;padding:16px;border-radius:8px;border:1px solid #fde047">
-                  <div style="font-size:12px;color:#a16207;margin-bottom:8px;font-weight:600">LOAN DISBURSED SUMMARY</div>
-                  <div style="font-size:20px;font-weight:700;color:#78350f" id="gas-loans-disbursed">—</div>
+                <div class="summary-box summary-box-yellow">
+                  <div class="summary-box-label">LOAN DISBURSED SUMMARY</div>
+                  <div class="summary-box-value" id="gas-loans-disbursed">—</div>
                 </div>
-                <div style="background:#dcfce7;padding:16px;border-radius:8px;border:1px solid #86efac">
-                  <div style="font-size:12px;color:#15803d;margin-bottom:8px;font-weight:600">LOAN DISBURSED AND INTEREST SUMMARY</div>
-                  <div style="font-size:20px;font-weight:700;color:#14532d" id="gas-loans-received">—</div>
+                <div class="summary-box summary-box-green">
+                  <div class="summary-box-label">LOAN DISBURSED AND INTEREST SUMMARY</div>
+                  <div class="summary-box-value" id="gas-loans-received">—</div>
                 </div>
-                <div style="background:#fee2e2;padding:16px;border-radius:8px;border:1px solid #fca5a5">
-                  <div style="font-size:12px;color:#b91c1c;margin-bottom:8px;font-weight:600">BENEFITS WITHDRAWN SUMMARY</div>
-                  <div style="font-size:20px;font-weight:700;color:#7f1d1d" id="gas-benefits-withdrawn">—</div>
+                <div class="summary-box summary-box-red">
+                  <div class="summary-box-label">BENEFITS WITHDRAWN SUMMARY</div>
+                  <div class="summary-box-value" id="gas-benefits-withdrawn">—</div>
                 </div>
-                <div style="background:#fff7ed;padding:16px;border-radius:8px;border:1px solid #fed7aa">
-                  <div style="font-size:12px;color:#c2410c;margin-bottom:8px;font-weight:600">RETURNS ON INVESTMENT SUMMARY</div>
-                  <div style="font-size:20px;font-weight:700;color:#7c2d12" id="gas-net-profit">—</div>
+                <div class="summary-box summary-box-orange">
+                  <div class="summary-box-label">RETURNS ON INVESTMENT SUMMARY</div>
+                  <div class="summary-box-value" id="gas-net-profit">—</div>
                 </div>
-                <div style="background:#e0f2fe;padding:16px;border-radius:8px;border:1px solid #7dd3fc">
-                  <div style="font-size:12px;color:#0284c7;margin-bottom:8px;font-weight:600">LOAN REFUND SUMMARY</div>
-                  <div style="font-size:20px;font-weight:700;color:#075985" id="gas-loan-refund">—</div>
+                <div class="summary-box summary-box-lightblue">
+                  <div class="summary-box-label">LOAN REFUND SUMMARY</div>
+                  <div class="summary-box-value" id="gas-loan-refund">—</div>
                 </div>
-                <div style="background:#f3e8ff;padding:16px;border-radius:8px;border:1px solid #d8b4fe">
-                  <div style="font-size:12px;color:#7e22ce;margin-bottom:8px;font-weight:600">CURRENT DIVIDEND PER SHARE</div>
-                  <div style="font-size:20px;font-weight:700;color:#581c87" id="gas-dividend">—</div>
+                <div class="summary-box summary-box-purple">
+                  <div class="summary-box-label">CURRENT DIVIDEND PER SHARE</div>
+                  <div class="summary-box-value" id="gas-dividend">—</div>
                 </div>
               </div>
             </div>
@@ -500,9 +500,9 @@
 
       <!-- ══ HISTORICAL DATA IMPORT ══ -->
       <div class="section" id="sec-historical-import">
-        <div style="margin-bottom:24px;padding:16px;background:#fff4e6;border-left:4px solid #ff9800;border-radius:8px">
-          <h4 style="margin:0 0 8px 0;color:#e65100">📥 Import Historical Records</h4>
-          <p style="margin:0;font-size:14px;color:#666">Upload past records so staff can see their complete transaction history.</p>
+        <div class="info-banner">
+          <h4>📥 Import Historical Records</h4>
+          <p>Upload past records so staff can see their complete transaction history.</p>
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(450px,1fr));gap:20px">
@@ -609,9 +609,9 @@
             <span class="card-title">👤 Admin Profile</span>
           </div>
           <div class="card-body">
-            <div style="margin-bottom:20px;padding:12px;background:#f8fbff;border-radius:8px;border:1px solid #d4e3fc">
+            <div class="card" style="margin-bottom:20px;padding:12px;">
               <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px">Current Email</div>
-              <div style="font-weight:600;color:var(--text-dark)" id="current-admin-email">—</div>
+              <div style="font-weight:600;color:var(--text)" id="current-admin-email">—</div>
             </div>
             
             <form id="adminProfileForm" onsubmit="updateAdminProfile(event)">
@@ -719,7 +719,7 @@
           <label>Next of Kin Contact</label>
           <input type="tel" class="form-control" id="cs-kin-contact" placeholder="Phone number" autocomplete="off"/>
         </div>
-        <div style="margin-top:14px;padding:10px;background:#e8f5e9;border-radius:8px;font-size:13px;color:#2e7d32;">
+        <div class="password-info">
           <strong>ℹ️ Default Password:</strong> All new staff will use <strong>password123</strong> and must change it on first login.
         </div>
       </form>
@@ -1670,7 +1670,7 @@ async function loadAuditLog() {
             minute: '2-digit',
             second: '2-digit'
           })
-        : '<span style="color:#ff9800;font-weight:500">Still logged in</span>';
+        : '<span class="text-warning" style="font-weight:500">Still logged in</span>';
       
       const duration = log.session_duration_minutes
         ? formatDuration(log.session_duration_minutes)
@@ -1688,7 +1688,7 @@ async function loadAuditLog() {
         <td>${loginTime}</td>
         <td>${logoutTime}</td>
         <td>${duration}</td>
-        <td style="font-size:12px;color:#666">${ipAddress}</td>
+        <td style="font-size:12px" class="text-muted">${ipAddress}</td>
         <td>${status}</td>
       </tr>`;
     }).join('');
