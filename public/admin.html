@@ -489,7 +489,7 @@
       <div class="section" id="sec-historical-import">
         <div style="margin-bottom:24px;padding:16px;background:#fff4e6;border-left:4px solid #ff9800;border-radius:8px">
           <h4 style="margin:0 0 8px 0;color:#e65100">📥 Import Historical Records</h4>
-          <p style="margin:0;font-size:14px;color:#666">Upload past records (before system implementation) so staff can see their complete transaction history. Each import type has its own template with required columns.</p>
+          <p style="margin:0;font-size:14px;color:#666">Upload past records so staff can see their complete transaction history.</p>
         </div>
 
         <!-- Contributions Import -->
@@ -500,7 +500,7 @@
           </div>
           <div class="card-body">
             <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload monthly contributions made before the system was implemented. The template includes: Staff ID, Month (YYYY-MM), Amount, Notes (optional), Date Recorded (optional).
+              Upload monthly contributions from before system implementation.
             </p>
             <input type="file" id="hist-contrib-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalContributionsUpload(event)"/>
             <button class="btn btn-admin" onclick="document.getElementById('hist-contrib-input').click()">📤 Upload Excel/CSV File</button>
@@ -515,7 +515,7 @@
           </div>
           <div class="card-body">
             <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload loans disbursed before the system. Template includes: Staff ID, Category, Amount Disbursed, Interest Rate, Term (Months), Status (pending/active/closed/rejected), Notes (optional), Date (optional).
+              Upload loans disbursed before the system was implemented.
             </p>
             <input type="file" id="hist-loans-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalLoansUpload(event)"/>
             <button class="btn btn-admin" onclick="document.getElementById('hist-loans-input').click()">📤 Upload Excel/CSV File</button>
@@ -530,7 +530,7 @@
           </div>
           <div class="card-body">
             <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload benefit withdrawals made before the system. Template includes: Staff ID, Month (YYYY-MM), Amount, Notes (optional), Date (optional).
+              Upload benefit withdrawals from before system implementation.
             </p>
             <input type="file" id="hist-benefits-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalBenefitsUpload(event)"/>
             <button class="btn btn-admin" onclick="document.getElementById('hist-benefits-input').click()">📤 Upload Excel/CSV File</button>
@@ -545,7 +545,7 @@
           </div>
           <div class="card-body">
             <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload loan repayments made before the system. Template includes: Staff ID, Loan Category, Month (YYYY-MM), Amount, Type (recovery/refund), Notes (optional), Date (optional).
+              Upload loan repayments from before system implementation.
             </p>
             <input type="file" id="hist-repayments-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalRepaymentsUpload(event)"/>
             <button class="btn btn-admin" onclick="document.getElementById('hist-repayments-input').click()">📤 Upload Excel/CSV File</button>
@@ -560,7 +560,7 @@
           </div>
           <div class="card-body">
             <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload historical interest earned and profit share allocations. Template includes: Staff ID, Period (YYYY-MM), Interest Earned, Profit Share (optional).
+              Upload historical interest earned and profit share allocations.
             </p>
             <input type="file" id="hist-interest-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalInterestUpload(event)"/>
             <button class="btn btn-admin" onclick="document.getElementById('hist-interest-input').click()">📤 Upload Excel/CSV File</button>
@@ -575,7 +575,7 @@
           </div>
           <div class="card-body">
             <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload opening balances from previous year (carry-over amounts). Template includes: Staff ID, Period (YYYY or YYYY-MM), Opening Balance.
+              Upload opening balances from previous year (carry-over amounts).
             </p>
             <input type="file" id="hist-opening-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalOpeningBalanceUpload(event)"/>
             <button class="btn btn-admin" onclick="document.getElementById('hist-opening-input').click()">📤 Upload Excel/CSV File</button>
