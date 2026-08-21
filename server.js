@@ -37,11 +37,20 @@ app.use('/api/overheads',     require('./routes/overheads'));
 app.use('/api/ledger',        require('./routes/ledger'));
 app.use('/api/admin',         require('./routes/admin'));
 app.use('/api/historical',    require('./routes/historical-import'));
+app.use('/api/landing',       require('./routes/landing'));
 
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ── Clean URL Routes (without .html) ──────────────────────────────────────────
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'home.html'));
+});
+
+app.get('/home', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'home.html'));
+});
+
 app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });

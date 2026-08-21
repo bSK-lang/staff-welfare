@@ -293,6 +293,16 @@ async function initializeDatabase() {
       );
     `);
 
+    await query(`
+      CREATE TABLE IF NOT EXISTS landing_page_content (
+        id SERIAL PRIMARY KEY,
+        section VARCHAR(100) NOT NULL UNIQUE,
+        content TEXT NOT NULL,
+        updated_by INTEGER REFERENCES users(id),
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
     // Create indexes for better performance
     await query('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
     await query('CREATE INDEX IF NOT EXISTS idx_users_staff_number ON users(staff_number)');
@@ -317,6 +327,33 @@ async function initializeDatabase() {
       `, [adminResult.rows[0].id, 'System', 'Administrator']);
 
       console.log('✅ Default admin created: admin@welfare.org / Admin@1234');
+    }
+
+    // Seed default landing page content
+    const landingCount = await getQuery('SELECT COUNT(*) as count FROM landing_page_content');
+    if (parseInt(landingCount.count) === 0) {
+      const defaultContent = [
+        { section: 'hero_title', content: 'Welcome to RMU Staff Welfare Fund' },
+        { section: 'hero_subtitle', content: 'Supporting our staff through financial assistance, loans, and benefits' },
+        { section: 'about_title', content: 'About Us' },
+        { section: 'about_content', content: 'The RMU Staff Welfare Fund is dedicated to supporting the financial well-being of our staff members. We provide accessible loans, manage monthly contributions, and ensure transparent benefit distributions.' },
+        { section: 'feature_1_title', content: 'Monthly Contributions' },
+        { section: 'feature_1_desc', content: 'Easy tracking of monthly contributions with full transparency' },
+        { section: 'feature_2_title', content: 'Flexible Loans' },
+        { section: 'feature_2_desc', content: 'Access various loan categories including emergency, long-term, and vehicle loans' },
+        { section: 'feature_3_title', content: 'Benefit Withdrawals' },
+        { section: 'feature_3_desc', content: 'Withdraw your accrued benefits anytime with simple online processing' },
+        { section: 'cta_title', content: 'Ready to Get Started?' },
+        { section: 'cta_button', content: 'Access Portal' },
+        { section: 'contact_email', content: 'welfare@rmu.edu' },
+        { section: 'contact_phone', content: '+1 (555) 123-4567' }
+      ];
+      
+      for (const item of defaultContent) {
+        await query('INSERT INTO landing_page_content (section, content) VALUES ($1, $2)', 
+          [item.section, item.content]);
+      }
+      console.log('✅ Default landing page content created');
     }
 
     console.log('✅ PostgreSQL database initialized successfully');

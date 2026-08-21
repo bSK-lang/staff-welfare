@@ -71,6 +71,9 @@
       <button class="nav-item" data-section="sec-settings" onclick="showSection('sec-settings')">
         <span class="nav-icon">⚙️</span> Settings
       </button>
+      <button class="nav-item" data-section="sec-landing-editor" onclick="showSection('sec-landing-editor')">
+        <span class="nav-icon">🏠</span> Landing Page
+      </button>
       <div class="nav-section">Utilities</div>
       <button class="nav-item" onclick="fixNullPasswords()">
         <span class="nav-icon">🔧</span> Fix NULL Passwords
@@ -649,6 +652,107 @@
         </div>
       </div>
 
+      <!-- ══ LANDING PAGE EDITOR ══ -->
+      <div class="section" id="sec-landing-editor">
+        <div class="card" style="max-width:900px;margin:0 auto">
+          <div class="card-header">
+            <span class="card-title">🏠 Edit Landing Page Content</span>
+            <a href="/home" target="_blank" class="btn btn-ghost btn-sm">👁️ Preview</a>
+          </div>
+          <div class="card-body">
+            <p style="margin-bottom:24px;color:var(--text-muted);font-size:14px">
+              Edit the content that appears on your public landing page. Changes take effect immediately.
+            </p>
+            
+            <form id="landingPageForm" onsubmit="return false;">
+              <h4 style="color:var(--primary);margin-bottom:16px;font-size:18px">Hero Section</h4>
+              <div class="form-group">
+                <label>Main Title</label>
+                <input type="text" class="form-control" id="landing-hero-title" required/>
+              </div>
+              <div class="form-group">
+                <label>Subtitle</label>
+                <textarea class="form-control" id="landing-hero-subtitle" rows="2"></textarea>
+              </div>
+
+              <hr style="margin:32px 0;border:none;border-top:1px solid var(--border)"/>
+
+              <h4 style="color:var(--primary);margin-bottom:16px;font-size:18px">About Section</h4>
+              <div class="form-group">
+                <label>Section Title</label>
+                <input type="text" class="form-control" id="landing-about-title" required/>
+              </div>
+              <div class="form-group">
+                <label>About Content</label>
+                <textarea class="form-control" id="landing-about-content" rows="4"></textarea>
+              </div>
+
+              <hr style="margin:32px 0;border:none;border-top:1px solid var(--border)"/>
+
+              <h4 style="color:var(--primary);margin-bottom:16px;font-size:18px">Features</h4>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-bottom:24px">
+                <div>
+                  <label style="font-weight:600;margin-bottom:8px;display:block">Feature 1 💰</label>
+                  <div class="form-group">
+                    <input type="text" class="form-control" id="landing-feature-1-title" placeholder="Title" required/>
+                  </div>
+                  <div class="form-group">
+                    <textarea class="form-control" id="landing-feature-1-desc" rows="2" placeholder="Description"></textarea>
+                  </div>
+                </div>
+                <div>
+                  <label style="font-weight:600;margin-bottom:8px;display:block">Feature 2 🏦</label>
+                  <div class="form-group">
+                    <input type="text" class="form-control" id="landing-feature-2-title" placeholder="Title" required/>
+                  </div>
+                  <div class="form-group">
+                    <textarea class="form-control" id="landing-feature-2-desc" rows="2" placeholder="Description"></textarea>
+                  </div>
+                </div>
+                <div>
+                  <label style="font-weight:600;margin-bottom:8px;display:block">Feature 3 🎁</label>
+                  <div class="form-group">
+                    <input type="text" class="form-control" id="landing-feature-3-title" placeholder="Title" required/>
+                  </div>
+                  <div class="form-group">
+                    <textarea class="form-control" id="landing-feature-3-desc" rows="2" placeholder="Description"></textarea>
+                  </div>
+                </div>
+              </div>
+
+              <hr style="margin:32px 0;border:none;border-top:1px solid var(--border)"/>
+
+              <h4 style="color:var(--primary);margin-bottom:16px;font-size:18px">Call to Action</h4>
+              <div class="form-group">
+                <label>CTA Title</label>
+                <input type="text" class="form-control" id="landing-cta-title" required/>
+              </div>
+              <div class="form-group">
+                <label>Button Text</label>
+                <input type="text" class="form-control" id="landing-cta-button" required/>
+              </div>
+
+              <hr style="margin:32px 0;border:none;border-top:1px solid var(--border)"/>
+
+              <h4 style="color:var(--primary);margin-bottom:16px;font-size:18px">Contact Information</h4>
+              <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" class="form-control" id="landing-contact-email" required/>
+              </div>
+              <div class="form-group">
+                <label>Phone Number</label>
+                <input type="text" class="form-control" id="landing-contact-phone" required/>
+              </div>
+
+              <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--border);display:flex;gap:12px">
+                <button type="button" class="btn btn-admin" onclick="saveLandingPage()">💾 Save All Changes</button>
+                <button type="button" class="btn btn-ghost" onclick="loadLandingPageContent()">🔄 Reset</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
     </main>
   </div>
 </div>
@@ -810,7 +914,8 @@ const sectionTitles = {
   'sec-staff-ledger':'Staff Financial Ledger',
   'sec-audit-log':'Admin Login/Logout Timestamp',
   'sec-historical-import':'Historical Data Import',
-  'sec-settings':'System Settings'
+  'sec-settings':'System Settings',
+  'sec-landing-editor':'Landing Page Editor'
 };
 
 const _origShow = showSection;
@@ -828,6 +933,7 @@ window.showSection = function(id) {
   if (id === 'sec-audit-log')          loadAuditLog();
   if (id === 'sec-historical-import')  loadHistoricalImport();
   if (id === 'sec-settings')           loadSettings();
+  if (id === 'sec-landing-editor')     loadLandingPageContent();
   _origShow(id);
   document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin';
   // Lazy load
@@ -1778,6 +1884,72 @@ async function updateAdminProfile(e) {
     
   } catch(e) { 
     toast(e.message,'error'); 
+  }
+}
+
+// ── Landing Page Editor ─────────────────────────────────────────────────────────
+async function loadLandingPageContent() {
+  try {
+    const content = await api.get('/landing');
+    
+    // Populate form fields
+    document.getElementById('landing-hero-title').value = content.hero_title || '';
+    document.getElementById('landing-hero-subtitle').value = content.hero_subtitle || '';
+    document.getElementById('landing-about-title').value = content.about_title || '';
+    document.getElementById('landing-about-content').value = content.about_content || '';
+    document.getElementById('landing-feature-1-title').value = content.feature_1_title || '';
+    document.getElementById('landing-feature-1-desc').value = content.feature_1_desc || '';
+    document.getElementById('landing-feature-2-title').value = content.feature_2_title || '';
+    document.getElementById('landing-feature-2-desc').value = content.feature_2_desc || '';
+    document.getElementById('landing-feature-3-title').value = content.feature_3_title || '';
+    document.getElementById('landing-feature-3-desc').value = content.feature_3_desc || '';
+    document.getElementById('landing-cta-title').value = content.cta_title || '';
+    document.getElementById('landing-cta-button').value = content.cta_button || '';
+    document.getElementById('landing-contact-email').value = content.contact_email || '';
+    document.getElementById('landing-contact-phone').value = content.contact_phone || '';
+  } catch(e) {
+    toast(e.message, 'error');
+  }
+}
+
+async function saveLandingPage() {
+  const sections = {
+    'hero_title': document.getElementById('landing-hero-title').value.trim(),
+    'hero_subtitle': document.getElementById('landing-hero-subtitle').value.trim(),
+    'about_title': document.getElementById('landing-about-title').value.trim(),
+    'about_content': document.getElementById('landing-about-content').value.trim(),
+    'feature_1_title': document.getElementById('landing-feature-1-title').value.trim(),
+    'feature_1_desc': document.getElementById('landing-feature-1-desc').value.trim(),
+    'feature_2_title': document.getElementById('landing-feature-2-title').value.trim(),
+    'feature_2_desc': document.getElementById('landing-feature-2-desc').value.trim(),
+    'feature_3_title': document.getElementById('landing-feature-3-title').value.trim(),
+    'feature_3_desc': document.getElementById('landing-feature-3-desc').value.trim(),
+    'cta_title': document.getElementById('landing-cta-title').value.trim(),
+    'cta_button': document.getElementById('landing-cta-button').value.trim(),
+    'contact_email': document.getElementById('landing-contact-email').value.trim(),
+    'contact_phone': document.getElementById('landing-contact-phone').value.trim()
+  };
+  
+  // Validate required fields
+  const requiredFields = ['hero_title', 'hero_subtitle', 'about_title', 'about_content'];
+  for (const field of requiredFields) {
+    if (!sections[field]) {
+      toast(`Please fill in all required fields`, 'error');
+      return;
+    }
+  }
+  
+  try {
+    // Save each section
+    let successCount = 0;
+    for (const [section, content] of Object.entries(sections)) {
+      await api.put(`/landing/${section}`, { content });
+      successCount++;
+    }
+    
+    toast(`✅ Landing page updated successfully! (${successCount} sections saved)`);
+  } catch(e) {
+    toast(e.message, 'error');
   }
 }
 
