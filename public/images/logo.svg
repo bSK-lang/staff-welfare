@@ -1,45 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <!-- Outer Circle -->
-  <circle cx="100" cy="100" r="95" stroke="#000000" stroke-width="3" fill="none"/>
+  <circle cx="100" cy="100" r="95" fill="none" stroke="#000000" stroke-width="3"/>
   
   <!-- Inner Circle -->
-  <circle cx="100" cy="100" r="85" stroke="#000000" stroke-width="2" fill="none"/>
+  <circle cx="100" cy="100" r="85" fill="none" stroke="#000000" stroke-width="2"/>
   
-  <!-- Top curved text: RMU STAFF WELFARE FUND -->
-  <path id="topCurve" d="M 20,100 A 80,80 0 0,1 180,100" fill="none"/>
-  <text font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#000000" letter-spacing="1">
-    <textPath href="#topCurve" startOffset="50%" text-anchor="middle">
-      RMU STAFF WELFARE FUND
-    </textPath>
+  <!-- Top Text -->
+  <text x="100" y="25" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#000000" text-anchor="middle">
+    RMU STAFF WELFARE FUND
   </text>
   
-  <!-- Center: RMU text -->
-  <text x="100" y="75" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#000000" text-anchor="middle">RMU</text>
-  
-  <!-- Hands and Flame -->
-  <g transform="translate(100, 85)">
-    <!-- Left hand -->
-    <path d="M-15,5 Q-12,12 -8,14 Q-5,15 -2,14" stroke="#000000" stroke-width="2" fill="#000000"/>
+  <!-- Central Icon - Hands with Flame -->
+  <g transform="translate(100, 80)">
+    <!-- Left Hand -->
+    <path d="M-25,15 Q-20,10 -15,8 Q-10,6 -5,8 L0,12" fill="#000000"/>
     
-    <!-- Right hand -->
-    <path d="M15,5 Q12,12 8,14 Q5,15 2,14" stroke="#000000" stroke-width="2" fill="#000000"/>
+    <!-- Right Hand -->
+    <path d="M25,15 Q20,10 15,8 Q10,6 5,8 L0,12" fill="#000000"/>
     
     <!-- Flame -->
-    <ellipse cx="0" cy="8" rx="4" ry="6" fill="#000000"/>
-    <ellipse cx="0" cy="8" rx="2" ry="4" fill="#FFFFFF"/>
+    <ellipse cx="0" cy="-8" rx="8" ry="12" fill="#000000"/>
+    <ellipse cx="0" cy="-6" rx="4" ry="8" fill="#FFFFFF"/>
   </g>
   
-  <!-- Center text: • RMU STAFF • -->
-  <text x="100" y="115" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#000000" text-anchor="middle">• RMU STAFF •</text>
+  <!-- RMU Text (Large) -->
+  <text x="100" y="75" font-family="Arial, sans-serif" font-size="32" font-weight="bold" fill="#000000" text-anchor="middle">
+    RMU
+  </text>
   
-  <!-- Center text: WELFARE FUND -->
-  <text x="100" y="128" font-family="Arial, sans-serif" font-size="9" font-weight="600" fill="#000000" text-anchor="middle">WELFARE FUND</text>
+  <!-- Divider Dots -->
+  <circle cx="40" cy="115" r="2" fill="#000000"/>
+  <circle cx="160" cy="115" r="2" fill="#000000"/>
   
-  <!-- Bottom curved text: SUPPORT • CARE • SOLIDARITY -->
-  <path id="bottomCurve" d="M 20,100 A 80,80 0 0,0 180,100" fill="none"/>
-  <text font-family="Arial, sans-serif" font-size="9" font-weight="600" fill="#000000" letter-spacing="0.5">
-    <textPath href="#bottomCurve" startOffset="50%" text-anchor="middle">
-      SUPPORT • CARE • SOLIDARITY
-    </textPath>
+  <!-- RMU STAFF Text -->
+  <text x="100" y="120" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#000000" text-anchor="middle">
+    RMU STAFF
+  </text>
+  
+  <!-- WELFARE FUND Text -->
+  <text x="100" y="135" font-family="Arial, sans-serif" font-size="11" font-weight="600" fill="#000000" text-anchor="middle">
+    WELFARE FUND
+  </text>
+  
+  <!-- Bottom Text -->
+  <text x="100" y="175" font-family="Arial, sans-serif" font-size="8" font-weight="600" fill="#000000" text-anchor="middle">
+    SUPPORT • CARE • SOLIDARITY
   </text>
 </svg>
