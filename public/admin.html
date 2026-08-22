@@ -739,7 +739,7 @@
 <div class="modal-overlay" id="resetPwModal">
   <div class="modal">
     <div class="modal-header">
-      <span class="modal-title">🔑 Reset Password</span>
+      <span class="modal-title">Reset Password</span>
       <button class="modal-close" onclick="closeModal('resetPwModal')">×</button>
     </div>
     <div class="modal-body">
@@ -943,9 +943,12 @@ async function loadDashboard() {
     document.getElementById('dash-overheads').innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:16px">
         <!-- Individual Overheads -->
-        <div style="background:linear-gradient(135deg,#0077be 0%,#00a8e8 100%);padding:20px;border-radius:12px;color:white;box-shadow:0 4px 12px rgba(0,119,190,0.3)">
+        <div style="background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);padding:20px;border-radius:8px;color:white;box-shadow:0 2px 8px rgba(30,58,138,0.2)">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-            <span style="font-size:28px">👤</span>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
             <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Individual</div>
           </div>
           <div style="display:grid;gap:10px">
@@ -965,9 +968,14 @@ async function loadDashboard() {
         </div>
         
         <!-- Group Overheads -->
-        <div style="background:linear-gradient(135deg,#00c9a7 0%,#4fc3f7 100%);padding:20px;border-radius:12px;color:white;box-shadow:0 4px 12px rgba(0,201,167,0.3)">
+        <div style="background:linear-gradient(135deg,#15803d 0%,#22c55e 100%);padding:20px;border-radius:8px;color:white;box-shadow:0 2px 8px rgba(21,128,61,0.2)">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-            <span style="font-size:28px">👥</span>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
             <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Group</div>
           </div>
           <div style="display:grid;gap:10px">
@@ -1009,8 +1017,8 @@ async function loadPendingLoans() {
           <td>${l.loan_term_months}m</td>
           <td class="text-right fw-bold text-success">${fmtCurrency(l.amount_disbursed * (1 + l.interest_rate/100))}</td>
           <td>
-            <button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">✅ Approve</button>
-            <button class="btn btn-danger btn-sm" onclick="rejectLoan(${l.id})">❌ Reject</button>
+            <button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectLoan(${l.id})">Reject</button>
           </td>
         </tr>`).join('')
       : '<tr><td colspan="8" class="table-empty">No pending applications</td></tr>';
@@ -1232,7 +1240,7 @@ async function handleBulkUpload(event) {
     }
 
     // Show detailed results
-    let message = `✅ Upload Complete!\n\n`;
+    let message = `Upload Complete!\n\n`;
     message += `Total: ${result.results.total}\n`;
     message += `Successful: ${result.results.successful}\n`;
     message += `Failed: ${result.results.failed}\n`;
@@ -1280,7 +1288,7 @@ async function changeRole(id, currentRole, name) {
   let confirmMessage = `Change "${name}" role from ${currentRole.toUpperCase()} to ${newRole.toUpperCase()}?\n\nThis will ${action}.`;
   
   if (newRole === 'admin') {
-    confirmMessage += '\n\n⚠️ NEW ADMIN CREDENTIALS WILL BE GENERATED:\n• Email format: firstname.surname@welfare.org\n• Default password: password123\n• Must change password on first login';
+    confirmMessage += '\n\nNEW ADMIN CREDENTIALS WILL BE GENERATED:\n• Email format: firstname.surname@welfare.org\n• Default password: password123\n• Must change password on first login';
   }
   
   if (!confirmAction(confirmMessage)) return;
@@ -1290,7 +1298,7 @@ async function changeRole(id, currentRole, name) {
     
     // If promoted to admin, show the new credentials
     if (response.admin_email) {
-      alert(`✅ User promoted to Admin successfully!\n\n📧 Admin Email: ${response.admin_email}\n🔑 Default Password: ${response.default_password}\n\n⚠️ IMPORTANT: The user must change this password on first login.\n\nPlease inform the new admin of these credentials.`);
+      alert(`User promoted to Admin successfully!\n\nAdmin Email: ${response.admin_email}\nDefault Password: ${response.default_password}\n\nIMPORTANT: The user must change this password on first login.\n\nPlease inform the new admin of these credentials.`);
     } else {
       toast(`Role changed to ${newRole} successfully`);
     }
@@ -1302,7 +1310,7 @@ async function changeRole(id, currentRole, name) {
 }
 
 async function deleteStaff(id, name) {
-  if (!confirmAction(`⚠️ PERMANENTLY DELETE staff member "${name}"?\n\nThis will delete:\n- User account\n- Profile data\n- All financial records (contributions, loans, benefits, overheads)\n\nThis action CANNOT be undone!`)) return;
+  if (!confirmAction(`PERMANENTLY DELETE staff member "${name}"?\n\nThis will delete:\n- User account\n- Profile data\n- All financial records (contributions, loans, benefits, overheads)\n\nThis action CANNOT be undone!`)) return;
   
   // Double confirmation for safety
   if (!confirmAction(`Are you absolutely sure? This will permanently delete all data for "${name}".`)) return;
@@ -1469,7 +1477,7 @@ async function handleContributionsBulkUpload(event) {
     }
 
     // Show detailed results
-    let message = `✅ Upload Complete!\n\n`;
+    let message = `Upload Complete!\n\n`;
     message += `Total: ${result.results.total}\n`;
     message += `Successful: ${result.results.successful}\n`;
     message += `Failed: ${result.results.failed}\n`;
@@ -1721,7 +1729,7 @@ function formatDuration(minutes) {
 }
 
 async function clearAuditLog() {
-  if (!confirmAction('⚠️ Clear ALL audit log entries?\n\nThis will permanently delete all login/logout records.\n\nThis action CANNOT be undone!')) {
+  if (!confirmAction('Clear ALL audit log entries?\n\nThis will permanently delete all login/logout records.\n\nThis action CANNOT be undone!')) {
     return;
   }
   
@@ -1958,7 +1966,7 @@ async function handleHistoricalUpload(event, endpoint, dataType) {
     }
 
     // Show detailed results
-    let message = `✅ ${dataType} Import Complete!\n\n`;
+    let message = `${dataType} Import Complete!\n\n`;
     message += `Total: ${result.results.total}\n`;
     message += `Successful: ${result.results.successful}\n`;
     message += `Failed: ${result.results.failed}\n`;
