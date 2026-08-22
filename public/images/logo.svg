@@ -1,46 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <!-- Outer Circle -->
-  <circle cx="256" cy="256" r="240" stroke="#000000" stroke-width="8" fill="none"/>
+  <circle cx="100" cy="100" r="95" stroke="#000000" stroke-width="3" fill="none"/>
   
   <!-- Inner Circle -->
-  <circle cx="256" cy="256" r="210" stroke="#000000" stroke-width="6" fill="none"/>
+  <circle cx="100" cy="100" r="85" stroke="#000000" stroke-width="2" fill="none"/>
   
-  <!-- Top Text: RMU STAFF WELFARE FUND -->
-  <path d="M256 56 A200 200 0 0 1 456 256" id="topArc" fill="none"/>
-  <text font-family="Arial, sans-serif" font-size="32" font-weight="bold" fill="#000000">
-    <textPath href="#topArc" startOffset="50%" text-anchor="middle">
+  <!-- Top curved text: RMU STAFF WELFARE FUND -->
+  <path id="topCurve" d="M 20,100 A 80,80 0 0,1 180,100" fill="none"/>
+  <text font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#000000" letter-spacing="1">
+    <textPath href="#topCurve" startOffset="50%" text-anchor="middle">
       RMU STAFF WELFARE FUND
     </textPath>
   </text>
   
-  <!-- Center: RMU with hands and flame -->
-  <g transform="translate(256, 230)">
-    <!-- Hands -->
-    <path d="M-60 10 Q-50 30 -30 35 Q-20 38 -10 35 Q0 32 5 25" stroke="#000000" stroke-width="4" fill="#000000"/>
-    <path d="M60 10 Q50 30 30 35 Q20 38 10 35 Q0 32 -5 25" stroke="#000000" stroke-width="4" fill="#000000"/>
+  <!-- Center: RMU text -->
+  <text x="100" y="75" font-family="Arial, sans-serif" font-size="28" font-weight="bold" fill="#000000" text-anchor="middle">RMU</text>
+  
+  <!-- Hands and Flame -->
+  <g transform="translate(100, 85)">
+    <!-- Left hand -->
+    <path d="M-15,5 Q-12,12 -8,14 Q-5,15 -2,14" stroke="#000000" stroke-width="2" fill="#000000"/>
+    
+    <!-- Right hand -->
+    <path d="M15,5 Q12,12 8,14 Q5,15 2,14" stroke="#000000" stroke-width="2" fill="#000000"/>
     
     <!-- Flame -->
-    <path d="M0 -20 Q-8 -10 -8 0 Q-8 10 0 15 Q8 10 8 0 Q8 -10 0 -20 Z" fill="#000000"/>
-    <path d="M0 -15 Q-4 -8 -4 0 Q-4 6 0 10 Q4 6 4 0 Q4 -8 0 -15 Z" fill="#FFFFFF"/>
-    
-    <!-- RMU Text -->
-    <text x="-35" y="-40" font-family="Arial, sans-serif" font-size="48" font-weight="bold" fill="#000000">RMU</text>
+    <ellipse cx="0" cy="8" rx="4" ry="6" fill="#000000"/>
+    <ellipse cx="0" cy="8" rx="2" ry="4" fill="#FFFFFF"/>
   </g>
   
-  <!-- Center Text: RMU STAFF -->
-  <text x="256" y="310" font-family="Arial, sans-serif" font-size="36" font-weight="bold" fill="#000000" text-anchor="middle">
-    • RMU STAFF •
-  </text>
+  <!-- Center text: • RMU STAFF • -->
+  <text x="100" y="115" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#000000" text-anchor="middle">• RMU STAFF •</text>
   
-  <!-- Center Text: WELFARE FUND -->
-  <text x="256" y="345" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#000000" text-anchor="middle">
-    WELFARE FUND
-  </text>
+  <!-- Center text: WELFARE FUND -->
+  <text x="100" y="128" font-family="Arial, sans-serif" font-size="9" font-weight="600" fill="#000000" text-anchor="middle">WELFARE FUND</text>
   
-  <!-- Bottom Text: SUPPORT • CARE • SOLIDARITY -->
-  <path d="M56 256 A200 200 0 0 1 256 456" id="bottomArc" fill="none"/>
-  <text font-family="Arial, sans-serif" font-size="22" font-weight="600" fill="#000000">
-    <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">
+  <!-- Bottom curved text: SUPPORT • CARE • SOLIDARITY -->
+  <path id="bottomCurve" d="M 20,100 A 80,80 0 0,0 180,100" fill="none"/>
+  <text font-family="Arial, sans-serif" font-size="9" font-weight="600" fill="#000000" letter-spacing="0.5">
+    <textPath href="#bottomCurve" startOffset="50%" text-anchor="middle">
       SUPPORT • CARE • SOLIDARITY
     </textPath>
   </text>

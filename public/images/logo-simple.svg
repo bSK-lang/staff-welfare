@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Background circle for contrast -->
+  <circle cx="100" cy="100" r="98" fill="#FFFFFF"/>
+  
+  <!-- Outer Circle -->
+  <circle cx="100" cy="100" r="95" stroke="#000000" stroke-width="3" fill="none"/>
+  
+  <!-- Inner Circle -->
+  <circle cx="100" cy="100" r="82" stroke="#000000" stroke-width="2" fill="none"/>
+  
+  <!-- Top text - straight for better rendering -->
+  <text x="100" y="30" font-family="Arial, sans-serif" font-size="9" font-weight="700" fill="#000000" text-anchor="middle" letter-spacing="0.5">
+    RMU STAFF WELFARE FUND
+  </text>
+  
+  <!-- Center: Large RMU -->
+  <text x="100" y="95" font-family="Arial, sans-serif" font-size="32" font-weight="900" fill="#000000" text-anchor="middle">RMU</text>
+  
+  <!-- Hands and Flame Icon -->
+  <g transform="translate(100, 100)">
+    <!-- Left hand -->
+    <path d="M-18,0 Q-15,8 -10,10 Q-6,11 -2,10 L-2,8 Q-5,9 -8,8 Q-12,6 -15,-1 Z" fill="#000000"/>
+    
+    <!-- Right hand -->
+    <path d="M18,0 Q15,8 10,10 Q6,11 2,10 L2,8 Q5,9 8,8 Q12,6 15,-1 Z" fill="#000000"/>
+    
+    <!-- Flame -->
+    <path d="M0,-8 Q-4,-4 -4,2 Q-4,8 0,12 Q4,8 4,2 Q4,-4 0,-8 Z" fill="#000000"/>
+    <path d="M0,-5 Q-2,-2 -2,2 Q-2,6 0,9 Q2,6 2,2 Q2,-2 0,-5 Z" fill="#FFFFFF"/>
+  </g>
+  
+  <!-- Middle section -->
+  <text x="100" y="128" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#000000" text-anchor="middle" letter-spacing="1">
+    • RMU STAFF •
+  </text>
+  
+  <text x="100" y="140" font-family="Arial, sans-serif" font-size="9" font-weight="600" fill="#000000" text-anchor="middle" letter-spacing="0.5">
+    WELFARE FUND
+  </text>
+  
+  <!-- Bottom text -->
+  <text x="100" y="170" font-family="Arial, sans-serif" font-size="8" font-weight="600" fill="#000000" text-anchor="middle" letter-spacing="0.5">
+    SUPPORT • CARE • SOLIDARITY
+  </text>
+</svg>
