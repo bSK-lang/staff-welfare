@@ -3,36 +3,36 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  --primary: #0077be;
-  --primary-light: #00a8e8;
-  --accent: #00c9a7;
-  --success: #00c9a7;
-  --warning: #ffa500;
-  --danger: #ff6b6b;
-  --bg: #f0f8ff;
+  --primary: #1e3a8a;
+  --primary-light: #3b82f6;
+  --accent: #475569;
+  --success: #15803d;
+  --warning: #f59e0b;
+  --danger: #dc2626;
+  --bg: #f8fafc;
   --card: #ffffff;
-  --border: #d4e9f7;
-  --text: #1a5276;
-  --text-muted: #6b8fa3;
-  --shadow: 0 1px 3px rgba(0,119,190,0.1);
-  --shadow-lg: 0 10px 25px rgba(0,119,190,0.1);
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --shadow: 0 1px 3px 0 rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
 }
 
 /* Dark Mode */
 [data-theme="dark"] {
-  --primary: #00a8e8;
-  --primary-light: #4fc3f7;
-  --accent: #00e6c3;
-  --success: #00e6c3;
-  --warning: #ffb347;
-  --danger: #ff8888;
-  --bg: #0a1929;
-  --card: #1a2332;
-  --border: #2d3748;
-  --text: #e2e8f0;
+  --primary: #3b82f6;
+  --primary-light: #60a5fa;
+  --accent: #64748b;
+  --success: #22c55e;
+  --warning: #fbbf24;
+  --danger: #ef4444;
+  --bg: #0f172a;
+  --card: #1e293b;
+  --border: #334155;
+  --text: #f1f5f9;
   --text-muted: #94a3b8;
-  --shadow: 0 1px 3px rgba(0,0,0,0.3);
-  --shadow-lg: 0 10px 25px rgba(0,0,0,0.3);
+  --shadow: 0 1px 3px 0 rgba(0,0,0,.3), 0 1px 2px 0 rgba(0,0,0,.2);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.3), 0 4px 6px -2px rgba(0,0,0,.2);
 }
 
 /* ─── Reset & Base ──────────────────────────────────────────────────────── */
@@ -73,11 +73,11 @@ body {
 
 .login-card {
   background: var(--card);
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 48px 40px;
   width: 100%;
   max-width: 420px;
-  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  box-shadow: 0 10px 25px rgba(0,0,0,.15);
 }
 
 .login-card .logo {
@@ -88,14 +88,14 @@ body {
 .login-card .logo .icon {
   width: 64px; height: 64px;
   background: var(--primary);
-  border-radius: 50%;
+  border-radius: 6px;
   display: flex; align-items: center; justify-content: center;
   margin: 0 auto 12px;
   font-size: 28px; color: #fff;
 }
 
-.login-card h1 { text-align: center; font-size: 22px; color: var(--primary); }
-.login-card .subtitle { text-align: center; color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+.login-card h1 { text-align: center; font-size: 20px; font-weight: 600; color: var(--primary); }
+.login-card .subtitle { text-align: center; color: var(--text-muted); font-size: 13px; margin-top: 4px; font-weight: 500; }
 
 .form-group {
   display: flex;
@@ -105,17 +105,17 @@ body {
 }
 
 .form-group label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: .5px;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .form-control {
-  padding: 10px 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
   font-size: 14px;
   color: var(--text);
   background: var(--card);
@@ -125,21 +125,21 @@ body {
 
 .form-control:focus {
   outline: none;
-  border-color: var(--primary-light);
-  box-shadow: 0 0 0 3px rgba(20,184,166,.12);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(30,58,138,.1);
 }
 
 .btn {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 9px 18px;
-  border: none; border-radius: 8px;
-  font-size: 13px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 16px;
+  border: none; border-radius: 6px;
+  font-size: 14px; font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
 }
 
-.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
 
 .btn-primary { background: var(--primary); color: #fff; }
 .btn-primary:hover:not(:disabled) { background: var(--primary-light); }
@@ -268,52 +268,55 @@ body {
 .metric-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 24px;
+  border-radius: 8px;
+  padding: 20px;
   box-shadow: var(--shadow);
   transition: all 0.2s;
 }
 
 .metric-card:hover {
   box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 
 .metric-card.accent {
-  border-left: 4px solid var(--accent);
+  border-left: 3px solid var(--accent);
 }
 
 .metric-card.primary {
-  border-left: 4px solid var(--primary);
+  border-left: 3px solid var(--primary);
 }
 
 .metric-card.success {
-  border-left: 4px solid var(--success);
+  border-left: 3px solid var(--success);
 }
 
 .metric-card.warning {
-  border-left: 4px solid var(--warning);
+  border-left: 3px solid var(--warning);
 }
 
 .metric-label {
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
   color: var(--text-muted);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  text-transform: uppercase;
 }
 
 .metric-value {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 26px;
+  font-weight: 600;
   color: var(--text);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
+  line-height: 1.2;
 }
 
 .metric-desc {
   font-size: 13px;
   color: var(--text-muted);
   line-height: 1.4;
+  font-weight: 500;
 }
 
 /* ─── Sections ──────────────────────────────────────────────────────────── */
@@ -340,8 +343,8 @@ body {
   align-items: center;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 20px 24px;
+  border-radius: 8px;
+  padding: 18px 20px;
   text-decoration: none;
   color: var(--text);
   transition: all 0.2s;
@@ -351,7 +354,7 @@ body {
 .nav-card:hover {
   border-color: var(--primary);
   box-shadow: var(--shadow-lg);
-  transform: translateX(4px);
+  transform: translateX(2px);
 }
 
 .nav-card.highlight {
@@ -367,23 +370,23 @@ body {
 }
 
 .nav-card.highlight .nav-card-icon {
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 .nav-card-content {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   flex: 1;
 }
 
 .nav-card-icon {
-  font-size: 24px;
+  font-size: 22px;
   flex-shrink: 0;
 }
 
 .nav-card-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text);
   margin-bottom: 2px;
@@ -392,11 +395,12 @@ body {
 .nav-card-desc {
   font-size: 13px;
   color: var(--text-muted);
+  font-weight: 500;
 }
 
 .nav-card-arrow {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--primary);
   white-space: nowrap;
   letter-spacing: 0.5px;
@@ -631,10 +635,10 @@ body {
 
 /* ─── Summary Cards ─────────────────────────────────────────────────────── */
 .summary-card {
-  background: linear-gradient(135deg, var(--accent) 0%, var(--primary-light) 100%);
+  background: linear-gradient(135deg, var(--success) 0%, #22c55e 100%);
   color: white;
-  padding: 24px;
-  border-radius: 12px;
+  padding: 20px;
+  border-radius: 8px;
   text-align: center;
 }
 
@@ -643,7 +647,7 @@ body {
 }
 
 .summary-card.accent {
-  background: linear-gradient(135deg, var(--accent) 0%, #06b6d4 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, #64748b 100%);
 }
 
 .summary-card.warning {
@@ -652,15 +656,16 @@ body {
 
 .summary-label {
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
   opacity: 0.9;
   margin-bottom: 8px;
+  text-transform: uppercase;
 }
 
 .summary-value {
-  font-size: 32px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 600;
 }
 
 .summary-grid {
@@ -684,15 +689,16 @@ body {
 
 .info-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.5px;
   color: var(--text-muted);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
 }
 
 .info-value {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   color: var(--primary);
 }
 
@@ -779,16 +785,16 @@ body {
 .badge {
   display: inline-block;
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: 4px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
 
 .badge-active {
   background: #dcfce7;
-  color: #166534;
+  color: #15803d;
 }
 
 .badge-pending {
@@ -803,7 +809,7 @@ body {
 
 .badge-recovery {
   background: #dcfce7;
-  color: #166534;
+  color: #15803d;
 }
 
 .badge-refund {
