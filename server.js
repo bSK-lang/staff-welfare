@@ -42,6 +42,7 @@ app.use('/api/historical',    require('./routes/historical-import'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ── Clean URL Routes (without .html) ──────────────────────────────────────────
+// Portal routes
 app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
@@ -58,6 +59,31 @@ app.get('/change-password', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'change-password-required.html'));
 });
 
+// Landing page routes
+app.get('/about', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'about.html'));
+});
+
+app.get('/benefits', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'benefits.html'));
+});
+
+app.get('/apply', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'apply.html'));
+});
+
+app.get('/faq', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'faq.html'));
+});
+
+app.get('/enquiries', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'enquiries.html'));
+});
+
+app.get('/resources', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'resources.html'));
+});
+
 // Legacy routes with .html extension (redirect to clean URLs)
 app.get('/login.html', (req, res) => {
   res.redirect(301, '/login');
@@ -69,6 +95,30 @@ app.get('/admin.html', (req, res) => {
 
 app.get('/staff.html', (req, res) => {
   res.redirect(301, '/staff');
+});
+
+app.get('/about.html', (req, res) => {
+  res.redirect(301, '/about');
+});
+
+app.get('/benefits.html', (req, res) => {
+  res.redirect(301, '/benefits');
+});
+
+app.get('/apply.html', (req, res) => {
+  res.redirect(301, '/apply');
+});
+
+app.get('/faq.html', (req, res) => {
+  res.redirect(301, '/faq');
+});
+
+app.get('/enquiries.html', (req, res) => {
+  res.redirect(301, '/enquiries');
+});
+
+app.get('/resources.html', (req, res) => {
+  res.redirect(301, '/resources');
 });
 
 // SPA fallback — serve index for any non-API route
