@@ -2,38 +2,248 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>RMU Staff Welfare Fund - Redirecting...</title>
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg"/>
-  <link rel="stylesheet" href="/css/main.css"/>
-  <script>
-    // Automatically redirect to unified login page
-    window.location.href = '/login';
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RMU Staff Welfare Fund – Supporting You Every Step of the Way</title>
+  <meta name="description" content="The RMU Staff Welfare Fund (RSWF) provides financial support, assistance, and community for all registered staff members in Ghana."/>
+  <meta name="keywords" content="staff welfare, welfare scheme, Ghana, employee benefits, financial support"/>
+  <!-- Open Graph -->
+  <meta property="og:title" content="RMU Staff Welfare Fund"/>
+  <meta property="og:description" content="A dedicated welfare scheme providing financial support and assistance to all staff members."/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://rmuwelfare.org"/>
+  <meta property="og:image" content="https://rmuwelfare.org/og-image.jpg"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23003087'/><text y='.9em' font-size='70' x='14' fill='white' font-weight='700'>S</text></svg>"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="/css/landing.css"/>
 </head>
-<body class="login-page">
-<div class="login-card" style="text-align:center;max-width:520px">
-  <div class="logo">
-    <img src="/images/logo.png" alt="RMU Staff Welfare Fund Logo" style="width:80px;height:auto;object-fit:contain;display:block;margin:0 auto 12px;"/>
-    <h1>RMU Staff Welfare Fund</h1>
-    <p class="subtitle">Redirecting to Login Portal...</p>
-  </div>
-  
-  <div style="margin:32px 0 24px;padding:24px;background:#f8fbff;border-radius:10px;border:1px solid var(--border)">
-    <p style="font-size:14px;color:var(--text-muted);line-height:1.6">
-      You are being redirected to the Login page.
-    </p>
-    <p style="font-size:13px;color:var(--text-muted);margin-top:12px">
-      If you are not redirected automatically, 
-      <a href="/login" style="color:var(--primary);font-weight:500">click here</a>.
-    </p>
-  </div>
+<body>
 
-  <div style="padding:16px;background:#f8f9fa;border-radius:6px;border:1px solid #dee2e6">
-    <div style="font-size:12px;color:#495057;text-align:center">
-      <strong>Unified Login:</strong> Staff and Admin access through one portal
+<!-- NAV OVERLAY -->
+<div class="nav-overlay" aria-hidden="true"></div>
+
+<!-- NAVIGATION -->
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+  <div class="container">
+    <a href="/" class="nav-logo" aria-label="RMU Staff Welfare Fund Home">
+      <div class="nav-logo-icon">RSWF</div>
+      <div class="nav-logo-text">
+        <span class="nav-logo-title">RMU Staff Welfare Fund</span>
+        <span class="nav-logo-sub">Member Services Portal</span>
+      </div>
+    </a>
+    <ul class="nav-links" role="list">
+      <li><a href="/" class="active">Home</a></li>
+      <li><a href="/about.html">About</a></li>
+      <li><a href="/benefits.html">Benefits</a></li>
+      <li><a href="/apply.html">Apply</a></li>
+      <li><a href="/faq.html">FAQs</a></li>
+      <li><a href="/enquiries.html">Enquiries</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a href="/login" class="btn btn-outline btn-sm">Member Login</a>
+      <a href="/apply.html" class="btn btn-primary btn-sm">Apply Now</a>
+    </div>
+    <button class="hamburger" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" aria-label="Hero section">
+  <div class="hero-pattern" aria-hidden="true"></div>
+  <div class="container">
+    <div class="hero-content animate-slide-up">
+      <div class="hero-badge"><i class="fa-solid fa-shield-halved"></i> Trusted Welfare Partner Since 2012</div>
+      <h1>Supporting You <span>Every Step</span> of the Way</h1>
+      <p>A dedicated welfare scheme designed to provide financial support, assistance, and community for all staff members.</p>
+      <div class="hero-actions">
+        <a href="/apply.html" class="btn btn-accent btn-lg"><i class="fa-solid fa-user-plus"></i> Apply for Membership</a>
+        <a href="/about.html" class="btn btn-outline-white btn-lg"><i class="fa-solid fa-info-circle"></i> Learn More</a>
+      </div>
+    </div>
+    <div class="hero-stats" role="region" aria-label="Key statistics">
+      <div class="hero-stat">
+        <span class="hero-stat-value" data-counter data-target="215">215</span>
+        <span class="hero-stat-label">Active Members</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-value">GH₵2.3M+</span>
+        <span class="hero-stat-label">Total Assets</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-value" data-counter data-target="15" data-suffix="+">15+</span>
+        <span class="hero-stat-label">Benefit Categories</span>
+      </div>
+      <div class="hero-stat">
+        <span class="hero-stat-value" data-counter data-target="98" data-suffix="%">98%</span>
+        <span class="hero-stat-label">Satisfaction Rate</span>
+      </div>
     </div>
   </div>
-</div>
+</section>
+
+<!-- ANNOUNCEMENT BANNER -->
+<section class="notice-section">
+  <div class="container">
+    <div class="announcement-banner" role="alert">
+      <i class="fa-solid fa-bell icon"></i>
+      <p><strong>Notice:</strong> Applications for Q3 2026 are now open. Apply before <strong>September 30, 2026</strong>.</p>
+      <a href="/apply.html">Apply Now <i class="fa-solid fa-arrow-right"></i></a>
+    </div>
+  </div>
+</section>
+
+<!-- QUICK LINKS / PORTALS -->
+<section class="section" aria-labelledby="portals-heading">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">Quick Access</div>
+      <h2 class="section-title" id="portals-heading">Member Portals</h2>
+      <p class="section-subtitle">Everything you need, right at your fingertips.</p>
+    </div>
+    <div class="grid grid-3 reveal">
+      <div class="portal-card">
+        <div class="icon"><i class="fa-solid fa-user-circle"></i></div>
+        <h3>Member Portal</h3>
+        <p>Access your membership account, view contribution history, and track your applications.</p>
+        <a href="/login" class="btn btn-primary" style="display:inline-flex">Member Login</a>
+      </div>
+      <div class="portal-card">
+        <div class="icon" style="color:var(--accent)"><i class="fa-solid fa-file-circle-plus"></i></div>
+        <h3>Apply for Benefits</h3>
+        <p>Submit a new welfare benefit request online. Available to all active members.</p>
+        <a href="/apply.html" class="btn btn-accent" style="display:inline-flex">Apply Now</a>
+      </div>
+      <div class="portal-card">
+        <div class="icon" style="color:var(--success)"><i class="fa-solid fa-file-arrow-down"></i></div>
+        <h3>Download Forms</h3>
+        <p>Access and download all official forms, guidelines, and policy documents.</p>
+        <a href="/resources.html" class="btn btn-outline" style="display:inline-flex">View Documents</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFITS OVERVIEW -->
+<section class="section bg-lighter" aria-labelledby="benefits-heading">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-label">What We Offer</div>
+      <h2 class="section-title" id="benefits-heading">Our Welfare Benefits</h2>
+      <p class="section-subtitle">Comprehensive support designed around the real needs of our members.</p>
+    </div>
+    <div class="grid grid-3 reveal">
+      <article class="card">
+        <div class="card-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+        <h3>Medical Assistance</h3>
+        <p>Financial support for medical bills, hospitalisation, and treatment costs.</p>
+        <a href="/benefits.html" class="card-link">Learn More <i class="fa-solid fa-arrow-right"></i></a>
+      </article>
+      <article class="card reveal-delay-1">
+        <div class="card-icon"><i class="fa-solid fa-hands-holding-heart"></i></div>
+        <h3>Bereavement Support</h3>
+        <p>Compassionate grants during times of loss, including immediate family members.</p>
+        <a href="/benefits.html" class="card-link">Learn More <i class="fa-solid fa-arrow-right"></i></a>
+      </article>
+      <article class="card reveal-delay-2">
+        <div class="card-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+        <h3>Education Bursary</h3>
+        <p>Support for members' children's education and professional development.</p>
+        <a href="/benefits.html" class="card-link">Learn More <i class="fa-solid fa-arrow-right"></i></a>
+      </article>
+      <article class="card reveal">
+        <div class="card-icon accent"><i class="fa-solid fa-bolt"></i></div>
+        <h3>Emergency Loans</h3>
+        <p>Quick-access emergency loans for urgent financial needs.</p>
+        <a href="/benefits.html" class="card-link">Learn More <i class="fa-solid fa-arrow-right"></i></a>
+      </article>
+    </div>
+    <div class="text-center" style="margin-top:40px">
+      <a href="/benefits.html" class="btn btn-outline"><i class="fa-solid fa-list"></i> View All Benefits</a>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" aria-label="Call to action">
+  <div class="container">
+    <h2>Your Welfare Matters.</h2>
+    <p>Join the RMU Staff Welfare Fund and become part of a community committed to supporting one another through every season of life.</p>
+    <div class="cta-actions">
+      <a href="/apply.html" class="btn btn-white btn-lg"><i class="fa-solid fa-user-plus"></i> Apply Now</a>
+      <a href="/login" class="btn btn-outline-white btn-lg"><i class="fa-solid fa-right-to-bracket"></i> Member Login</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer" role="contentinfo">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-logo">
+          <div class="footer-logo-icon">RSWF</div>
+          <div><span class="footer-logo-title">RMU Staff Welfare Fund</span><span class="footer-logo-sub">Member Services Portal</span></div>
+        </div>
+        <p class="footer-tagline">Dedicated to the financial well-being and welfare of all registered staff members since 2012.</p>
+        <div class="footer-social">
+          <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+          <a href="#" aria-label="Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+          <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+          <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Quick Links</h4>
+        <div class="footer-links">
+          <a href="/">Home</a>
+          <a href="/about.html">About Us</a>
+          <a href="/benefits.html">Benefits</a>
+          <a href="/apply.html">Apply</a>
+          <a href="/faq.html">FAQs</a>
+          <a href="/enquiries.html">Enquiries</a>
+          <a href="/login">Member Login</a>
+          <a href="/resources.html">Resources</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Contact Us</h4>
+        <div class="footer-contact">
+          <div class="footer-contact-item"><i class="fa-solid fa-phone"></i><span>+233 300 000 000</span></div>
+          <div class="footer-contact-item"><i class="fa-solid fa-envelope"></i><span>info@rmuwelfare.org</span></div>
+          <div class="footer-contact-item"><i class="fa-solid fa-location-dot"></i><span>1 Welfare House, Airport City, Accra, Ghana</span></div>
+          <div class="footer-contact-item"><i class="fa-regular fa-clock"></i><span>Mon – Fri: 8:00 AM – 5:00 PM</span></div>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Important</h4>
+        <div class="footer-links">
+          <a href="#">Privacy Policy</a>
+          <a href="#">Terms &amp; Conditions</a>
+          <a href="#">Cookie Policy</a>
+          <a href="#">Sitemap</a>
+          <a href="/resources.html">Documents</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 RMU Staff Welfare Fund. All Rights Reserved.</span>
+      <span>Designed with care for our members</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Scroll to Top -->
+<button id="scroll-top" aria-label="Scroll to top" style="position:fixed;bottom:24px;right:24px;width:44px;height:44px;border-radius:50%;background:var(--primary);color:white;border:none;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:var(--shadow-md);transition:all var(--transition);z-index:500" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-arrow-up"></i></button>
+
+<script src="/js/landing.js"></script>
+<script>
+  // Show scroll to top on scroll
+  window.addEventListener('scroll',()=>{
+    const btn = document.getElementById('scroll-top');
+    if(btn) btn.style.display = window.scrollY>400?'flex':'none';
+  },{passive:true});
+</script>
 </body>
 </html>
