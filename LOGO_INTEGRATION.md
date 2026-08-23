@@ -5,14 +5,14 @@ Successfully integrated the official RMU Staff Welfare Fund transparent PNG logo
 
 ## ✅ Integration Complete!
 
-The official logo is now fully integrated and deployed to GitHub.
+The official logo is now fully integrated across the entire system - admin portal, staff portal, login pages, AND all landing pages.
 
 ### Logo File
 - **File**: `public/images/logo.png`
 - **Format**: PNG with transparent background
 - **Size**: 1,377 KB (1.34 MB)
 - **Content**: White line art circular badge on transparent background
-- **Status**: ✅ Committed and pushed to GitHub (commit: 7fd8832)
+- **Status**: ✅ Committed and pushed to GitHub (commit: 2685506)
 
 ---
 
@@ -26,19 +26,71 @@ The official logo is now fully integrated and deployed to GitHub.
 - ✅ Non-clickable (static branding)
 - ✅ Proper alt text for accessibility
 
-#### 2. Index/Redirect Page (`public/index.html`)
-- ✅ Logo displayed with `/images/logo.png`
-- ✅ Same styling as login page
-- ✅ Non-clickable
-
-#### 3. Admin Dashboard (`public/admin.html`)
+#### 2. Admin Dashboard (`public/admin.html`)
 - ✅ Logo in sidebar with `/images/logo.png`
 - ✅ White background container (40px × 40px)
 - ✅ Visible on dark navy sidebar
 - ✅ Non-clickable
 
+#### 3. **Landing Pages (NEW)**
+All landing pages now display the RSWF logo in navigation and footer:
+- ✅ `public/index.html` - Main landing page
+- ✅ `public/about.html` - About page
+- ✅ `public/benefits.html` - Benefits page
+- ✅ `public/apply.html` - Application form
+- ✅ `public/faq.html` - FAQ page
+- ✅ `public/enquiries.html` - Contact page
+- ✅ `public/resources.html` - Resources page
+
+**Navigation Logo:**
+- White background container (44px × 44px, rounded corners)
+- Positioned in top-left navigation bar
+- Clickable link to home page
+- Displays alongside "RMU Staff Welfare Fund" text
+
+**Footer Logo:**
+- White background container (44px × 44px, rounded corners)
+- Positioned in footer
+- Non-clickable (branding only)
+- Displays with footer text
+
 ### CSS Styling
 
+#### Navigation Logo (Landing Pages)
+```css
+.nav-logo-icon {
+  width: 44px;
+  height: 44px;
+  background: var(--white);
+  border-radius: 10px;
+  padding: 6px;
+  overflow: hidden;
+}
+.nav-logo-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+```
+
+#### Footer Logo (Landing Pages)
+```css
+.footer-logo-icon {
+  width: 44px;
+  height: 44px;
+  background: rgba(255,255,255,0.95);
+  border-radius: 10px;
+  padding: 6px;
+  overflow: hidden;
+}
+.footer-logo-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+```
+
+#### Login/Admin Pages
 All logo images include:
 ```css
 cursor: default;           /* Non-pointer cursor */
@@ -67,9 +119,19 @@ public/
 │   ├── favicon.svg        # ✅ Browser icon
 │   ├── logo.svg           # (old, can be removed)
 │   └── logo-simple.svg    # (old, can be removed)
+├── css/
+│   ├── landing.css        # ✅ Landing page styles (with logo CSS)
+│   ├── main.css           # ✅ Portal styles
+│   └── admin.css          # ✅ Admin styles
 ├── login.html             # ✅ Uses logo.png
-├── index.html             # ✅ Uses logo.png
-└── admin.html             # ✅ Uses logo.png
+├── admin.html             # ✅ Uses logo.png
+├── index.html             # ✅ Uses logo.png (navigation + footer)
+├── about.html             # ✅ Uses logo.png (navigation + footer)
+├── benefits.html          # ✅ Uses logo.png (navigation + footer)
+├── apply.html             # ✅ Uses logo.png (navigation + footer)
+├── faq.html               # ✅ Uses logo.png (navigation + footer)
+├── enquiries.html         # ✅ Uses logo.png (navigation + footer)
+└── resources.html         # ✅ Uses logo.png (navigation + footer)
 ```
 
 ---
@@ -132,8 +194,9 @@ public/
 | Location | Size | Container | Background |
 |----------|------|-----------|------------|
 | Login page | 80px circle | `.login-card .logo .icon` | White circular |
-| Index page | 80px circle | `.login-card .logo .icon` | White circular |
 | Admin sidebar | 40px square | `.sidebar-brand .brand-icon` | White with border-radius |
+| **Landing nav** | **44px square** | **`.nav-logo-icon`** | **White with rounded corners** |
+| **Landing footer** | **44px square** | **`.footer-logo-icon`** | **White (0.95 opacity)** |
 
 ---
 
