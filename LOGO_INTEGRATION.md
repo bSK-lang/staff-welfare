@@ -9,14 +9,14 @@ All HTML and CSS files have been updated to use `/images/logo.png`, but the PNG 
 
 ## Assets Required
 
-### 1. Official Logo (`public/images/logo.png`)
-- **File**: `/images/logo.png`
-- **Format**: PNG (Transparent background)
+### 1. Official Logo (`public/images/logo.jpg`)
+- **File**: `/images/logo.jpg`
+- **Format**: JPEG
 - **Features**:
-  - Transparent background
+  - Dark background (will be cropped/masked by white circular container)
   - White line art design
   - Official RMU Staff Welfare Fund circular badge
-  - Must be used EXACTLY as provided (no edits, crops, or alterations)
+  - Must be used EXACTLY as provided (no edits or alterations)
 - **Usage**: Navigation headers, login pages, branding
 - **Specifications**:
   - Height: Fixed at 40-48px via CSS
@@ -34,7 +34,7 @@ All HTML and CSS files have been updated to use `/images/logo.png`, but the PNG 
 ### Pages Updated
 
 #### 1. Login Page (`public/login.html`)
-- ✅ Updated to use `/images/logo.png`
+- ✅ Updated to use `/images/logo.jpg`
 - ✅ Favicon link (SVG)
 - ✅ Logo is **non-clickable** (static branding)
 - ✅ White circular background for visibility
@@ -42,13 +42,13 @@ All HTML and CSS files have been updated to use `/images/logo.png`, but the PNG 
 - ✅ CSS: `cursor: default`, `pointer-events: none`
 
 #### 2. Index/Redirect Page (`public/index.html`)
-- ✅ Updated to use `/images/logo.png`
+- ✅ Updated to use `/images/logo.jpg`
 - ✅ Favicon link (SVG)
 - ✅ Logo is **non-clickable**
 - ✅ Same styling as login page
 
 #### 3. Admin Dashboard (`public/admin.html`)
-- ✅ Updated to use `/images/logo.png` in sidebar
+- ✅ Updated to use `/images/logo.jpg` in sidebar
 - ✅ Favicon link (SVG)
 - ✅ Logo is **non-clickable** (no link wrapper)
 - ✅ White background wrapper for visibility on dark sidebar
@@ -143,31 +143,31 @@ All logo images include proper alt text:
 ```
 public/
 ├── images/
-│   ├── logo.png           # ⏳ REQUIRED: Official transparent PNG
-│   ├── logo.svg           # (old, can be removed after PNG added)
-│   ├── logo-simple.svg    # (old, can be removed after PNG added)
+│   ├── logo.jpg           # ⏳ REQUIRED: Official JPEG logo
+│   ├── logo.svg           # (old, can be removed after JPEG added)
+│   ├── logo-simple.svg    # (old, can be removed after JPEG added)
 │   └── favicon.svg        # ✅ Exists
-├── index.html             # ✅ Updated to use logo.png
-├── login.html             # ✅ Updated to use logo.png
-├── admin.html             # ✅ Updated to use logo.png (sidebar)
+├── index.html             # ✅ Updated to use logo.jpg
+├── login.html             # ✅ Updated to use logo.jpg
+├── admin.html             # ✅ Updated to use logo.jpg (sidebar)
 ├── staff.html             # ✅ Favicon configured
 └── change-password-required.html  # ✅ Favicon configured
 ```
 
 ## Logo Specifications
 
-### Required PNG Logo
-- **Format**: PNG with transparent background
-- **Content**: White line art on transparent background
+### Required JPEG Logo
+- **Format**: JPEG
+- **Content**: White line art on dark background
 - **Source**: Official RMU Staff Welfare Fund logo (provided by user)
 - **Display**:
-  - Login/Index pages: 80px × 80px circular container
-  - Admin sidebar: 40px × 40px square container
+  - Login/Index pages: 80px × 80px circular container with white background
+  - Admin sidebar: 40px × 40px square container with white background
   - Both use `object-fit: contain` to maintain aspect ratio
+  - White background containers mask the dark JPEG background
 - **Requirements**:
   - ✅ NO modifications to the image file
   - ✅ NO cropping or editing
-  - ✅ NO background changes
   - ✅ Use EXACTLY as provided
 
 ## Non-Clickable Implementation
