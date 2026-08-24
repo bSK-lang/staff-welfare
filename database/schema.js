@@ -199,6 +199,39 @@ async function initializeDatabase() {
       session_token   TEXT
     );
 
+    CREATE TABLE IF NOT EXISTS membership_applications (
+      id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+      reference_number      TEXT UNIQUE NOT NULL,
+      status                TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+      full_name             TEXT NOT NULL,
+      date_of_birth         TEXT NOT NULL,
+      gender                TEXT NOT NULL,
+      nationality           TEXT NOT NULL,
+      ghana_card_no         TEXT NOT NULL,
+      phone                 TEXT NOT NULL,
+      email                 TEXT NOT NULL,
+      home_address          TEXT NOT NULL,
+      nok_name              TEXT NOT NULL,
+      nok_phone             TEXT NOT NULL,
+      nok_relationship      TEXT NOT NULL,
+      employee_id           TEXT NOT NULL,
+      department            TEXT NOT NULL,
+      job_title             TEXT NOT NULL,
+      employment_type       TEXT NOT NULL,
+      employment_date       TEXT NOT NULL,
+      location              TEXT NOT NULL,
+      supervisor_name       TEXT NOT NULL,
+      supervisor_email      TEXT NOT NULL,
+      monthly_contribution  REAL NOT NULL,
+      staff_id_document     TEXT,
+      passport_photo        TEXT,
+      reviewed_by           INTEGER,
+      reviewed_at           TEXT,
+      rejection_reason      TEXT,
+      created_at            TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at            TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS landing_page_content (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       section     TEXT NOT NULL UNIQUE,
