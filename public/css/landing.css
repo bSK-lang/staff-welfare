@@ -315,6 +315,35 @@ body.nav-open { overflow: hidden; }
   position: relative;
   overflow: hidden;
 }
+
+/* Hero Slideshow */
+.hero-slideshow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 1.5s ease-in-out;
+}
+
+.hero-slide.active {
+  opacity: 1;
+}
+
+.hero-slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(0,31,92,0.85) 0%, rgba(0,48,135,0.75) 50%, rgba(0,87,184,0.7) 100%);
+}
+
 .hero::before {
   content: '';
   position: absolute;
@@ -322,6 +351,7 @@ body.nav-open { overflow: hidden; }
   background-image: radial-gradient(circle at 20% 50%, rgba(255,255,255,0.05) 0%, transparent 50%),
     radial-gradient(circle at 80% 20%, rgba(245,166,35,0.1) 0%, transparent 40%);
   pointer-events: none;
+  z-index: 1;
 }
 .hero-pattern {
   position: absolute;
@@ -331,6 +361,7 @@ body.nav-open { overflow: hidden; }
     linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
   background-size: 60px 60px;
   pointer-events: none;
+  z-index: 1;
 }
 .hero-content { position: relative; z-index: 1; text-align: center; max-width: 780px; margin: 0 auto; }
 .hero-badge {
