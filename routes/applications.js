@@ -38,14 +38,19 @@ router.post('/', async (req, res) => {
     if (!surname || !firstName || !dob || !gender || !phone || !email ||
         !nokName || !nokPhone || !nokRelationship ||
         !employeeId || !department || !jobTitle || !employmentType || !employmentDate ||
-        !supervisorName || !supervisorEmail || !monthlyContribution || !deductionStartMonth) {
+        !monthlyContribution || !deductionStartMonth) {
       return res.status(400).json({ error: 'All required fields must be provided' });
     }
 
     // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email) || !emailRegex.test(supervisorEmail)) {
+    if (!emailRegex.test(email)) {
       return res.status(400).json({ error: 'Invalid email address' });
+    }
+    
+    // Validate supervisor email if provided
+    if (supervisorEmail && !emailRegex.test(supervisorEmail)) {
+      return res.status(400).json({ error: 'Invalid supervisor email address' });
     }
 
     // Check if email or employee ID already exists
@@ -119,8 +124,8 @@ router.post('/', async (req, res) => {
       jobTitle,
       employmentType,
       employmentDate,
-      supervisorName,
-      supervisorEmail,
+      supervisorName || null,
+      supervisorEmail || null,
       monthlyContribution,
       deductionStartMonth
     ]);
