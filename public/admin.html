@@ -2199,28 +2199,18 @@ async function viewApplicationDetails(id) {
 }
 
 async function approveApplication(id) {
-  // Prompt for welfare ID
-  const welfareId = prompt('Please assign a Welfare ID for this member:\n\n(This will be their login username)');
-  
-  if (!welfareId || welfareId.trim() === '') {
-    ui.toast.error('Welfare ID is required to approve application');
-    return;
-  }
-  
-  const confirmMsg = `Are you sure you want to approve this application?\n\nWelfare ID: ${welfareId}\nDefault Password: password123\n\nThe user will login with their Welfare ID and must change their password on first login.`;
+  const confirmMsg = 'Are you sure you want to approve this application?\n\nThis will:\n- Auto-generate a unique Welfare ID (RMUSWF###)\n- Create a staff account with default password: password123\n- User must change password on first login';
   
   if (!confirm(confirmMsg)) return;
   
   try {
-    const response = await api.put(`/admin/applications/${id}/approve`, {
-      welfare_id: welfareId.trim()
-    });
+    const response = await api.put(`/admin/applications/${id}/approve`, {});
     
     // Show success message with credentials
-    const message = `Application approved successfully!\n\nUser account created:\nWelfare ID: ${response.welfareId}\nInstitutional Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\nLogin Instructions:\n- Username: ${response.welfareId}\n- Password: ${response.defaultPassword}\n- Must change password on first login`;
+    const message = `✅ Application approved successfully!\n\n📋 Account Details:\n━━━━━━━━━━━━━━━━━━━━━━\nWelfare ID: ${response.welfareId}\nInstitutional Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\n🔐 Login Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n⚠️ User must change password on first login`;
     
     alert(message);
-    ui.toast.success('Application approved and user account created');
+    ui.toast.success('Application approved - Account created with Welfare ID: ' + response.welfareId);
     loadApplications();
   } catch (err) {
     console.error('Error approving application:', err);

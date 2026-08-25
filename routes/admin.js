@@ -962,16 +962,8 @@ router.get('/applications/:id', async (req, res) => {
 });
 
 // PUT /api/admin/applications/:id/approve - Approve application
-router.put('/applications/:id/approve', [
-  body('welfare_id').notEmpty().trim().withMessage('Welfare ID is required')
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ errors: errors.array() });
-  }
-
+router.put('/applications/:id/approve', async (req, res) => {
   const db = getDb();
-  const { welfare_id } = req.body;
   
   try {
     const application = await db.get(
@@ -999,15 +991,30 @@ router.put('/applications/:id/approve', [
       });
     }
     
-    // Check if welfare_id is already taken
-    const existingWelfareId = await db.get(
-      'SELECT id FROM users WHERE staff_number = ?',
-      [welfare_id]
-    );
+    // Generate unique welfare ID (RMUSWF + 3 random digits)
+    let welfareId;
+    let attempts = 0;
+    const maxAttempts = 50;
     
-    if (existingWelfareId) {
-      return res.status(400).json({ 
-        error: 'This welfare ID is already assigned to another member' 
+    do {
+      // Generate random 3-digit number (100-999)
+      const randomNum = Math.floor(100 + Math.random() * 900);
+      welfareId = `RMUSWF${randomNum}`;
+      
+      // Check if this welfare ID already exists
+      const existing = await db.get(
+        'SELECT id FROM users WHERE staff_number = ?',
+        [welfareId]
+      );
+      
+      if (!existing) break; // Found a unique ID
+      
+      attempts++;
+    } while (attempts < maxAttempts);
+    
+    if (attempts === maxAttempts) {
+      return res.status(500).json({ 
+        error: 'Unable to generate unique welfare ID. Please try again.' 
       });
     }
     
@@ -1018,7 +1025,7 @@ router.put('/applications/:id/approve', [
     const userResult = await db.run(`
       INSERT INTO users (staff_number, email, password, role, must_change_password)
       VALUES (?, ?, ?, 'staff', 1)
-    `, [welfare_id, application.email, hashedPassword]);
+    `, [welfareId, application.email, hashedPassword]);
     
     const userId = userResult.lastInsertRowid || userResult.lastID;
     
@@ -1063,9 +1070,9 @@ router.put('/applications/:id/approve', [
     `, [req.user.id, req.params.id]);
     
     res.json({ 
-      message: 'Application approved successfully. User account created with default password.',
+      message: 'Application approved successfully. User account created with auto-generated welfare ID.',
       email: application.email,
-      welfareId: welfare_id,
+      welfareId: welfareId,
       institutionalStaffId: application.employee_id,
       defaultPassword: defaultPassword
     });
