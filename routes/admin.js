@@ -991,32 +991,35 @@ router.put('/applications/:id/approve', async (req, res) => {
       });
     }
     
-    // Generate unique welfare ID (RMUSWF + 3 random digits)
-    let welfareId;
-    let attempts = 0;
-    const maxAttempts = 50;
+    // Generate next sequential welfare ID (RMUSWF001, RMUSWF002, etc.)
+    // Get all existing welfare IDs that match the pattern
+    const existingIds = await db.all(
+      "SELECT staff_number FROM users WHERE staff_number LIKE 'RMUSWF%'"
+    );
     
-    do {
-      // Generate random 3-digit number (100-999)
-      const randomNum = Math.floor(100 + Math.random() * 900);
-      welfareId = `RMUSWF${randomNum}`;
-      
-      // Check if this welfare ID already exists
-      const existing = await db.get(
-        'SELECT id FROM users WHERE staff_number = ?',
-        [welfareId]
-      );
-      
-      if (!existing) break; // Found a unique ID
-      
-      attempts++;
-    } while (attempts < maxAttempts);
+    // Extract the numeric parts and find the highest number
+    let maxNumber = 0;
+    existingIds.forEach(row => {
+      const match = row.staff_number.match(/^RMUSWF(\d{3})$/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxNumber) {
+          maxNumber = num;
+        }
+      }
+    });
     
-    if (attempts === maxAttempts) {
+    // Generate next number
+    const nextNumber = maxNumber + 1;
+    
+    if (nextNumber > 999) {
       return res.status(500).json({ 
-        error: 'Unable to generate unique welfare ID. Please try again.' 
+        error: 'Maximum welfare IDs reached (999). Please contact system administrator.' 
       });
     }
+    
+    // Format with leading zeros (001, 002, etc.)
+    const welfareId = `RMUSWF${String(nextNumber).padStart(3, '0')}`;
     
     // Create user account with default password
     const defaultPassword = 'password123';
@@ -1070,7 +1073,7 @@ router.put('/applications/:id/approve', async (req, res) => {
     `, [req.user.id, req.params.id]);
     
     res.json({ 
-      message: 'Application approved successfully. User account created with auto-generated welfare ID.',
+      message: 'Application approved successfully. User account created with sequential welfare ID.',
       email: application.email,
       welfareId: welfareId,
       institutionalStaffId: application.employee_id,
