@@ -8,7 +8,11 @@
 const Validate = {
   required: v => v.trim() !== '',
   email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()),
-  phone: v => /^[\+]?[\d\s\-\(\)]{7,15}$/.test(v.trim()),
+  phone: v => {
+    // Ghana phone format: +233 followed by exactly 9 digits
+    const cleaned = v.replace(/\s/g, '');
+    return /^\+233\d{9}$/.test(cleaned);
+  },
   minLength: (v, n) => v.trim().length >= n,
   maxLength: (v, n) => v.trim().length <= n,
   nin: v => /^\d{11}$/.test(v.replace(/\s/g, '')),
@@ -59,7 +63,7 @@ function validateField(input) {
     return false;
   }
   if (val && input.dataset.type === 'phone' && !Validate.phone(val)) {
-    showError(input, 'Please enter a valid phone number.');
+    showError(input, 'Phone number must be +233 followed by exactly 9 digits.');
     return false;
   }
   if (val && input.dataset.type === 'nin' && !Validate.nin(val)) {
@@ -406,16 +410,27 @@ document.addEventListener('input', e => {
       }
     });
     
-    // Handle input - prevent deletion of prefix
+    // Handle input - prevent deletion of prefix and allow only digits
     input.addEventListener('input', function(e) {
       if (!this.value.startsWith(prefix)) {
         this.value = prefix;
       }
       
+      // Remove any non-digit characters after the prefix
+      const afterPrefix = this.value.substring(prefix.length);
+      const digitsOnly = afterPrefix.replace(/\D/g, '');
+      
+      // Limit to 9 digits after prefix
+      const limited = digitsOnly.substring(0, 9);
+      this.value = prefix + limited;
+      
       // Keep cursor after prefix if user tries to go before it
       if (this.selectionStart < prefix.length) {
         this.setSelectionRange(prefix.length, prefix.length);
       }
+      
+      // Validate and show error if needed
+      validatePhoneInput(this);
     });
     
     // Handle keydown - prevent backspace/delete from removing prefix
@@ -432,7 +447,42 @@ document.addEventListener('input', e => {
         this.setSelectionRange(prefix.length, prefix.length);
       }
     });
+    
+    // Handle blur - validate phone number
+    input.addEventListener('blur', function() {
+      validatePhoneInput(this);
+    });
   });
+  
+  // Phone validation function
+  function validatePhoneInput(input) {
+    const prefix = '+233 ';
+    const phoneNumber = input.value.substring(prefix.length);
+    
+    // Clear previous validation
+    clearValidation(input);
+    
+    if (phoneNumber.length === 0) {
+      // Empty is handled by required validation
+      return;
+    }
+    
+    // Check if contains non-digits
+    if (/\D/.test(phoneNumber)) {
+      showError(input, 'Phone number must contain only digits.');
+      return;
+    }
+    
+    // Check if exactly 9 digits
+    if (phoneNumber.length > 0 && phoneNumber.length < 9) {
+      showError(input, 'Phone number must be exactly 9 digits.');
+      return;
+    }
+    
+    if (phoneNumber.length === 9) {
+      showSuccess(input);
+    }
+  }
 })();
 
 /* ---- FILE UPLOAD ---- */
