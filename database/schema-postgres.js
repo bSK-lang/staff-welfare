@@ -301,6 +301,25 @@ async function initializeDatabase() {
       );
     `);
 
+    // Migrate old admin_audit_log table if it exists with user_id
+    try {
+      // Check if admin_audit_log exists and has user_id column
+      const tableCheck = await query(`
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_name='admin_audit_log' AND column_name='user_id'
+      `);
+      
+      if (tableCheck.rows.length > 0) {
+        console.log('🔄 Migrating old admin_audit_log table...');
+        // Rename old table
+        await query('ALTER TABLE admin_audit_log RENAME TO admin_audit_log_old');
+        console.log('✅ Renamed old audit log table');
+      }
+    } catch (e) {
+      console.log('⚠️  Old admin_audit_log migration check:', e.message);
+    }
+
     await query(`
       CREATE TABLE IF NOT EXISTS admin_audit_log (
         id SERIAL PRIMARY KEY,

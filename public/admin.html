@@ -75,6 +75,10 @@
       <button class="nav-item" data-section="sec-settings" onclick="showSection('sec-settings')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m4.22-13.78l-4.24 4.24m-2.83 2.83l-4.24 4.24m15.56 0l-4.24-4.24m-2.83-2.83l-4.24-4.24"></path></svg></span> Settings
       </button>
+      <div class="nav-section">System</div>
+      <button class="nav-item" data-section="sec-admin-mgmt" onclick="showSection('sec-admin-mgmt')">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span> Admin Accounts
+      </button>
       <div class="nav-section">Utilities</div>
       <button class="nav-item" onclick="fixNullPasswords()">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg></span> Fix NULL Passwords
@@ -638,6 +642,41 @@
         </div><!-- End grid -->
       </div>
 
+      <!-- ══ ADMIN ACCOUNTS MANAGEMENT ══ -->
+      <div class="section" id="sec-admin-mgmt">
+        
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">👥 Admin Accounts</span>
+            <button class="btn btn-admin btn-sm" onclick="openModal('createAdminModal')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              Add Admin
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="table-container">
+              <table class="table" id="adminsTable">
+                <thead>
+                  <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Linked Staff</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminsTableBody">
+                  <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">Loading...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
       <!-- ══ SYSTEM SETTINGS ══ -->
       <div class="section" id="sec-settings">
         
@@ -709,6 +748,44 @@
 </div>
 
 <!-- ── Modals ── -->
+
+<!-- Create Admin Modal -->
+<div class="modal-overlay" id="createAdminModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">👤 Create Admin Account</span>
+      <button class="modal-close" onclick="closeModal('createAdminModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="createAdminForm">
+        <div class="form-group" style="margin-bottom:16px">
+          <label>Username * <small style="color:var(--text-muted)">(Used for admin login)</small></label>
+          <input type="text" class="form-control" id="ca-username" required minlength="3" placeholder="john.admin"/>
+        </div>
+        <div class="form-group" style="margin-bottom:16px">
+          <label>Full Name *</label>
+          <input type="text" class="form-control" id="ca-fullname" required placeholder="John Doe"/>
+        </div>
+        <div class="form-group" style="margin-bottom:16px">
+          <label>Email *</label>
+          <input type="email" class="form-control" id="ca-email" required placeholder="john.admin@welfare.org"/>
+        </div>
+        <div class="form-group" style="margin-bottom:16px">
+          <label>Password * <small style="color:var(--text-muted)">(Min 6 characters)</small></label>
+          <input type="password" class="form-control" id="ca-password" required minlength="6" placeholder="••••••••"/>
+        </div>
+        <div class="form-group" style="margin-bottom:16px">
+          <label>Link to Staff Member (Optional)</label>
+          <select class="form-control" id="ca-staff-link">
+            <option value="">None - Standalone Admin</option>
+          </select>
+          <small style="color:var(--text-muted);font-size:11px">Select a staff member if this admin should be linked to an existing staff account</small>
+        </div>
+        <button type="submit" class="btn btn-admin" style="width:100%;margin-top:8px">Create Admin Account</button>
+      </form>
+    </div>
+  </div>
+</div>
 
 <!-- Create Staff Modal -->
 <div class="modal-overlay" id="createStaffModal">
@@ -880,7 +957,8 @@ const sectionTitles = {
   'sec-staff-ledger':'Staff Financial Ledger',
   'sec-audit-log':'Admin Login/Logout Timestamp',
   'sec-historical-import':'Historical Data Import',
-  'sec-settings':'System Settings'
+  'sec-settings':'System Settings',
+  'sec-admin-mgmt':'Admin Accounts Management'
 };
 
 const _origShow = showSection;
@@ -899,6 +977,7 @@ window.showSection = function(id) {
   if (id === 'sec-audit-log')          loadAuditLog();
   if (id === 'sec-historical-import')  loadHistoricalImport();
   if (id === 'sec-settings')           loadSettings();
+  if (id === 'sec-admin-mgmt')         loadAdminMgmt();
   _origShow(id);
   document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin';
   // Lazy load
@@ -913,6 +992,7 @@ window.showSection = function(id) {
   if (id === 'sec-staff-ledger')       loadStaffLedger();
   if (id === 'sec-historical-import')  loadHistoricalImport();
   if (id === 'sec-settings')           loadSettings();
+  if (id === 'sec-admin-mgmt')         loadAdminMgmt();
 };
 
 // ── Load Staff List (for selects) ──────────────────────────────────────────
@@ -2280,3 +2360,99 @@ setInterval(updateApplicationsBadge, 60000); // Update every minute
 </script>
 </body>
 </html>
+
+
+// ── Admin Accounts Management ─────────────────────────────────────────────────
+async function loadAdminMgmt() {
+  try {
+    const admins = await api.get('/admin/admins');
+    const tbody = document.getElementById('adminsTableBody');
+    
+    if (!admins || admins.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">No admin accounts found</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = admins.map(admin => `
+      <tr>
+        <td><strong>${admin.username}</strong></td>
+        <td>${admin.full_name || '—'}</td>
+        <td>${admin.email || '—'}</td>
+        <td>${admin.linked_staff_number ? `<span class="badge">${admin.linked_staff_number}</span> ${admin.linked_staff_name || ''}` : '—'}</td>
+        <td><span class="badge ${admin.is_active ? 'badge-success' : 'badge-error'}">${admin.is_active ? 'Active' : 'Inactive'}</span></td>
+        <td>${admin.created_at ? new Date(admin.created_at).toLocaleDateString() : '—'}</td>
+        <td>
+          ${admin.is_active ? `<button class="btn btn-sm btn-ghost" onclick="deactivateAdmin(${admin.id}, '${admin.username}')" style="color:#dc2626">Deactivate</button>` : ''}
+        </td>
+      </tr>
+    `).join('');
+    
+    // Load staff list for the admin creation modal
+    await loadStaffForAdminLink();
+  } catch(e) { 
+    toast(e.message,'error'); 
+  }
+}
+
+async function loadStaffForAdminLink() {
+  try {
+    const staff = await api.get('/admin/staff');
+    const select = document.getElementById('ca-staff-link');
+    
+    if (staff && staff.length > 0) {
+      const options = staff.map(s => 
+        `<option value="${s.id}">${s.staff_number} - ${s.first_name} ${s.surname}</option>`
+      ).join('');
+      select.innerHTML = '<option value="">None - Standalone Admin</option>' + options;
+    }
+  } catch(e) {
+    console.error('Error loading staff for admin link:', e);
+  }
+}
+
+// Create admin account
+document.getElementById('createAdminForm')?.addEventListener('submit', async function(e) {
+  e.preventDefault();
+  
+  const username = document.getElementById('ca-username').value.trim();
+  const fullName = document.getElementById('ca-fullname').value.trim();
+  const email = document.getElementById('ca-email').value.trim();
+  const password = document.getElementById('ca-password').value;
+  const linkedStaffId = document.getElementById('ca-staff-link').value;
+  
+  try {
+    const payload = {
+      username,
+      full_name: fullName,
+      email,
+      password
+    };
+    
+    if (linkedStaffId) {
+      payload.linked_staff_id = parseInt(linkedStaffId);
+    }
+    
+    await api.post('/admin/admins', payload);
+    
+    toast(`Admin account created successfully! Login: ${username}`);
+    closeModal('createAdminModal');
+    document.getElementById('createAdminForm').reset();
+    loadAdminMgmt(); // Reload list
+  } catch(e) {
+    toast(e.message, 'error');
+  }
+});
+
+async function deactivateAdmin(adminId, username) {
+  if (!confirm(`Are you sure you want to deactivate admin account "${username}"?\n\nThis will prevent them from logging into the admin dashboard.`)) {
+    return;
+  }
+  
+  try {
+    await api.delete(`/admin/admins/${adminId}`);
+    toast('Admin account deactivated successfully');
+    loadAdminMgmt(); // Reload list
+  } catch(e) {
+    toast(e.message, 'error');
+  }
+}

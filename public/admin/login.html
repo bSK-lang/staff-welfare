@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+  <meta http-equiv="Pragma" content="no-cache"/>
+  <meta http-equiv="Expires" content="0"/>
+  <title>Admin Login – RMU Staff Welfare Fund</title>
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg"/>
+  <link rel="stylesheet" href="/css/admin.css"/>
+  <style>
+    .login-card .icon { background: linear-gradient(135deg, #7c2d12 0%, #dc2626 100%); }
+    .btn-login { background: linear-gradient(135deg, #7c2d12 0%, #dc2626 100%); color:#fff; }
+    .btn-login:hover { opacity: 0.9; }
+    .admin-badge {
+      display: inline-block;
+      background: #dc2626;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body class="login-page" style="background:linear-gradient(135deg,#7c2d12 0%, #dc2626 100%)">
+<div class="login-card">
+  <div class="logo">
+    <img src="/images/logo.png" alt="RMU Staff Welfare Fund Logo" style="width:80px;height:auto;object-fit:contain;display:block;margin:0 auto 12px;"/>
+    <h1>RMU Staff Welfare Fund</h1>
+    <span class="admin-badge">Admin Portal</span>
+  </div>
+
+  <form id="adminLoginForm">
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Username</label>
+      <input type="text" id="username" class="form-control" placeholder="admin" required autofocus autocomplete="username"/>
+    </div>
+    <div class="form-group" style="margin-bottom:22px">
+      <label>Password</label>
+      <input type="password" id="password" class="form-control" placeholder="••••••••" required autocomplete="current-password"/>
+    </div>
+    <button type="submit" class="btn btn-login" style="width:100%;justify-content:center;padding:12px">
+      <i class="fa-solid fa-shield-halved" style="margin-right:8px"></i> Admin Sign In
+    </button>
+    <div id="loginError" style="display:none;margin-top:12px;padding:10px 14px;background:#fadbd8;border-radius:8px;color:#922b21;font-size:13px;"></div>
+  </form>
+  
+  <div style="margin-top:20px;text-align:center;font-size:13px;color:rgba(255,255,255,0.8);">
+    <p>Admin credentials required</p>
+    <a href="/login.html" style="color:rgba(255,255,255,0.9);text-decoration:underline;">
+      Staff Login →
+    </a>
+  </div>
+</div>
+
+<script src="/js/api.js?v=3.0.0"></script>
+<script>
+  console.log('Admin login page loaded - Version 3.0.0');
+  
+  // Check if already logged in as admin
+  const existingUser = getUser();
+  if (existingUser && existingUser.type === 'admin') {
+    console.log('Admin already logged in');
+    window.location.replace('/admin');
+  }
+
+  // Handle form submission
+  const form = document.getElementById('adminLoginForm');
+  if (form) {
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      console.log('Admin form submitted');
+      
+      const btn = e.target.querySelector('button[type=submit]');
+      const errEl = document.getElementById('loginError');
+      errEl.style.display = 'none';
+
+      const origText = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner"></span> Signing in…';
+      btn.disabled = true;
+
+      try {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        
+        console.log('Attempting admin login for:', username);
+        
+        const data = await api.post('/auth/admin-login', { username, password });
+        
+        console.log('Admin login API response:', data);
+        
+        if (!data || !data.token || !data.user) {
+          console.error('Invalid response structure:', data);
+          throw new Error('Invalid response from server');
+        }
+        
+        console.log('Setting admin session with user:', data.user);
+        setSession(data);
+        console.log('Session saved, user type:', data.user.type);
+        
+        // Store login timestamp for display
+        localStorage.setItem('last_login_time', new Date().toISOString());
+        
+        // Check if password change is required
+        if (data.must_change_password) {
+          console.log('Password change required, redirecting to /change-password');
+          window.location.replace('/change-password');
+          return;
+        }
+
+        // Redirect to admin dashboard
+        console.log('Redirecting to admin dashboard');
+        window.location.replace('/admin');
+      } catch (err) {
+        console.error('Admin login error:', err);
+        errEl.textContent = err.message || 'Invalid username or password';
+        errEl.style.display = 'block';
+        btn.innerHTML = origText;
+        btn.disabled = false;
+      }
+    });
+  } else {
+    console.error('Admin login form not found!');
+  }
+</script>
+</body>
+</html>
