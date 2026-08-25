@@ -869,3 +869,192 @@ router.post('/check-user-password', [
 });
 
 module.exports = router;
+
+
+// ── Membership Applications Management ───────────────────────────────────────
+
+// GET /api/admin/applications - Get all membership applications
+router.get('/applications', async (req, res) => {
+  const db = getDb();
+  try {
+    const { status } = req.query;
+    
+    let query = `
+      SELECT 
+        id,
+        reference_number,
+        status,
+        full_name,
+        email,
+        phone,
+        employee_id,
+        department,
+        monthly_contribution,
+        deduction_start_month,
+        created_at
+      FROM membership_applications
+    `;
+    
+    const params = [];
+    if (status) {
+      query += ' WHERE status = ?';
+      params.push(status);
+    }
+    
+    query += ' ORDER BY created_at DESC';
+    
+    const applications = await db.all(query, params);
+    res.json(applications || []);
+  } catch (err) {
+    console.error('Error fetching applications:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// GET /api/admin/applications/count - Get count of applications by status
+router.get('/applications/count', async (req, res) => {
+  const db = getDb();
+  try {
+    const counts = await db.all(`
+      SELECT status, COUNT(*) as count
+      FROM membership_applications
+      GROUP BY status
+    `);
+    
+    const result = {
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+      total: 0
+    };
+    
+    counts.forEach(row => {
+      result[row.status] = row.count;
+      result.total += row.count;
+    });
+    
+    res.json(result);
+  } catch (err) {
+    console.error('Error fetching application counts:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// GET /api/admin/applications/:id - Get single application details
+router.get('/applications/:id', async (req, res) => {
+  const db = getDb();
+  try {
+    const application = await db.get(`
+      SELECT *
+      FROM membership_applications
+      WHERE id = ?
+    `, [req.params.id]);
+    
+    if (!application) {
+      return res.status(404).json({ error: 'Application not found' });
+    }
+    
+    res.json(application);
+  } catch (err) {
+    console.error('Error fetching application:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// PUT /api/admin/applications/:id/approve - Approve application
+router.put('/applications/:id/approve', async (req, res) => {
+  const db = getDb();
+  try {
+    const application = await db.get(
+      'SELECT * FROM membership_applications WHERE id = ?',
+      [req.params.id]
+    );
+    
+    if (!application) {
+      return res.status(404).json({ error: 'Application not found' });
+    }
+    
+    if (application.status !== 'pending') {
+      return res.status(400).json({ error: 'Application has already been processed' });
+    }
+    
+    // Update application status
+    await db.run(`
+      UPDATE membership_applications 
+      SET status = 'approved',
+          reviewed_by = ?,
+          reviewed_at = datetime('now'),
+          updated_at = datetime('now')
+      WHERE id = ?
+    `, [req.user.id, req.params.id]);
+    
+    res.json({ message: 'Application approved successfully' });
+  } catch (err) {
+    console.error('Error approving application:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// PUT /api/admin/applications/:id/reject - Reject application
+router.put('/applications/:id/reject', [
+  body('rejection_reason').notEmpty().trim()
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const db = getDb();
+  const { rejection_reason } = req.body;
+  
+  try {
+    const application = await db.get(
+      'SELECT * FROM membership_applications WHERE id = ?',
+      [req.params.id]
+    );
+    
+    if (!application) {
+      return res.status(404).json({ error: 'Application not found' });
+    }
+    
+    if (application.status !== 'pending') {
+      return res.status(400).json({ error: 'Application has already been processed' });
+    }
+    
+    // Update application status
+    await db.run(`
+      UPDATE membership_applications 
+      SET status = 'rejected',
+          rejection_reason = ?,
+          reviewed_by = ?,
+          reviewed_at = datetime('now'),
+          updated_at = datetime('now')
+      WHERE id = ?
+    `, [rejection_reason, req.user.id, req.params.id]);
+    
+    res.json({ message: 'Application rejected successfully' });
+  } catch (err) {
+    console.error('Error rejecting application:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// DELETE /api/admin/applications/:id - Delete application
+router.delete('/applications/:id', async (req, res) => {
+  const db = getDb();
+  try {
+    const application = await db.get(
+      'SELECT id FROM membership_applications WHERE id = ?',
+      [req.params.id]
+    );
+    
+    if (!application) {
+      return res.status(404).json({ error: 'Application not found' });
+    }
+    
+    await db.run('DELETE FROM membership_applications WHERE id = ?', [req.params.id]);
+    
+    res.json({ message: 'Application deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting application:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});

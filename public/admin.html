@@ -42,6 +42,9 @@
       <button class="nav-item" data-section="sec-pending-loans" onclick="showSection('sec-pending-loans')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v4L12 12 6 6z"></path><path d="M6 22h12v-4l-6-6-6 6z"></path></svg></span> Pending Loans
       </button>
+      <button class="nav-item" data-section="sec-applications" onclick="showSection('sec-applications')">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span> <span>Membership Applications</span> <span id="applications-badge" class="badge-count" style="display:none;margin-left:auto;background:#f59e0b;color:#fff;padding:2px 8px;border-radius:12px;font-size:0.75rem;font-weight:600;"></span>
+      </button>
       <div class="nav-section">Management</div>
       <button class="nav-item" data-section="sec-staff" onclick="showSection('sec-staff')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span> Staff Management
@@ -195,6 +198,40 @@
                 </tr>
               </thead>
               <tbody id="pending-table"><tr><td colspan="8" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ MEMBERSHIP APPLICATIONS ══ -->
+      <div class="section" id="sec-applications">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Membership Applications</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="filterApplications('all')" id="filter-all">All</button>
+              <button class="btn btn-ghost btn-sm" onclick="filterApplications('pending')" id="filter-pending">Pending</button>
+              <button class="btn btn-ghost btn-sm" onclick="filterApplications('approved')" id="filter-approved">Approved</button>
+              <button class="btn btn-ghost btn-sm" onclick="filterApplications('rejected')" id="filter-rejected">Rejected</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Date</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Employee ID</th>
+                  <th>Department</th>
+                  <th class="text-right">Monthly Contribution</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="applications-table"><tr><td colspan="10" class="table-empty">Loading…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -834,6 +871,7 @@ window.addEventListener('DOMContentLoaded', () => {
 const sectionTitles = {
   'sec-dashboard':'Dashboard Overview',
   'sec-pending-loans':'Pending Loan Applications',
+  'sec-applications':'Membership Applications',
   'sec-staff':'Staff Management',
   'sec-contributions-mgmt':'Contributions Management',
   'sec-loans-mgmt':'Loans Management',
@@ -851,6 +889,7 @@ window.showSection = function(id) {
   document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin Dashboard';
   if (id === 'sec-dashboard')          loadDashboard();
   if (id === 'sec-pending-loans')      loadPendingLoans();
+  if (id === 'sec-applications')       loadApplications();
   if (id === 'sec-staff')              loadStaffList();
   if (id === 'sec-contributions-mgmt') loadContribMgmt();
   if (id === 'sec-loans-mgmt')         loadLoansMgmt();
@@ -865,6 +904,7 @@ window.showSection = function(id) {
   // Lazy load
   if (id === 'sec-dashboard')          loadDashboard();
   if (id === 'sec-pending-loans')      loadPendingLoans();
+  if (id === 'sec-applications')       loadApplications();
   if (id === 'sec-staff')              loadStaffList();
   if (id === 'sec-contributions-mgmt') loadContributionsMgmt();
   if (id === 'sec-loans-mgmt')         loadLoansMgmt();
@@ -2017,6 +2057,177 @@ document.addEventListener('click', (e) => {
 // ── Init ────────────────────────────────────────────────────────────────────
 loadDashboard();
 loadStaffOptions();
+
+// ── Membership Applications ─────────────────────────────────────────────────
+let currentApplicationFilter = 'all';
+
+async function loadApplications(status = null) {
+  const filter = status || currentApplicationFilter;
+  const tbody = document.getElementById('applications-table');
+  tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Loading…</td></tr>';
+  
+  try {
+    const queryParam = filter === 'all' ? '' : `?status=${filter}`;
+    const applications = await api.get(`/admin/applications${queryParam}`);
+    
+    if (!applications || applications.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" class="table-empty">No applications found</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = applications.map(app => {
+      const statusBadge = app.status === 'pending' ? 'badge-warning' :
+                         app.status === 'approved' ? 'badge-success' : 'badge-danger';
+      const statusText = app.status.charAt(0).toUpperCase() + app.status.slice(1);
+      
+      return `
+        <tr>
+          <td><strong>${app.reference_number}</strong></td>
+          <td>${new Date(app.created_at).toLocaleDateString()}</td>
+          <td>${app.full_name}</td>
+          <td>${app.email}</td>
+          <td>${app.phone}</td>
+          <td>${app.employee_id}</td>
+          <td>${app.department}</td>
+          <td class="text-right">GH₵${app.monthly_contribution.toFixed(2)}</td>
+          <td><span class="badge ${statusBadge}">${statusText}</span></td>
+          <td>
+            <button class="btn btn-ghost btn-sm" onclick="viewApplicationDetails(${app.id})">View</button>
+            ${app.status === 'pending' ? `
+              <button class="btn btn-success btn-sm" onclick="approveApplication(${app.id})">Approve</button>
+              <button class="btn btn-danger btn-sm" onclick="rejectApplication(${app.id})">Reject</button>
+            ` : ''}
+          </td>
+        </tr>
+      `;
+    }).join('');
+    
+    // Update badge
+    await updateApplicationsBadge();
+    
+  } catch (err) {
+    console.error('Error loading applications:', err);
+    tbody.innerHTML = '<tr><td colspan="10" class="table-empty text-danger">Failed to load applications</td></tr>';
+  }
+}
+
+async function updateApplicationsBadge() {
+  try {
+    const counts = await api.get('/admin/applications/count');
+    const badge = document.getElementById('applications-badge');
+    if (counts.pending > 0) {
+      badge.textContent = counts.pending;
+      badge.style.display = 'inline';
+    } else {
+      badge.style.display = 'none';
+    }
+  } catch (err) {
+    console.error('Error updating badge:', err);
+  }
+}
+
+function filterApplications(status) {
+  currentApplicationFilter = status;
+  
+  // Update button states
+  ['all', 'pending', 'approved', 'rejected'].forEach(s => {
+    const btn = document.getElementById(`filter-${s}`);
+    if (btn) {
+      if (s === status) {
+        btn.classList.add('btn-admin');
+        btn.classList.remove('btn-ghost');
+      } else {
+        btn.classList.remove('btn-admin');
+        btn.classList.add('btn-ghost');
+      }
+    }
+  });
+  
+  loadApplications(status);
+}
+
+async function viewApplicationDetails(id) {
+  try {
+    const app = await api.get(`/admin/applications/${id}`);
+    
+    const details = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+        <div><strong>Reference Number:</strong><br/>${app.reference_number}</div>
+        <div><strong>Status:</strong><br/>${app.status.toUpperCase()}</div>
+        <div><strong>Full Name:</strong><br/>${app.full_name}</div>
+        <div><strong>Date of Birth:</strong><br/>${app.date_of_birth}</div>
+        <div><strong>Gender:</strong><br/>${app.gender}</div>
+        <div><strong>Phone:</strong><br/>${app.phone}</div>
+        <div><strong>Email:</strong><br/>${app.email}</div>
+        <div><strong>Employee ID:</strong><br/>${app.employee_id}</div>
+        <div><strong>Department:</strong><br/>${app.department}</div>
+        <div><strong>Job Title:</strong><br/>${app.job_title}</div>
+        <div><strong>Employment Type:</strong><br/>${app.employment_type}</div>
+        <div><strong>Employment Date:</strong><br/>${app.employment_date}</div>
+        <div><strong>Supervisor Name:</strong><br/>${app.supervisor_name}</div>
+        <div><strong>Supervisor Email:</strong><br/>${app.supervisor_email}</div>
+        <div><strong>Monthly Contribution:</strong><br/>GH₵${app.monthly_contribution.toFixed(2)}</div>
+        <div><strong>Deduction Start:</strong><br/>${app.deduction_start_month}</div>
+      </div>
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+        <strong>Next of Kin Details:</strong><br/>
+        <div style="margin-top:8px;">
+          Name: ${app.nok_name}<br/>
+          Phone: ${app.nok_phone}<br/>
+          Relationship: ${app.nok_relationship}
+        </div>
+      </div>
+      ${app.rejection_reason ? `
+        <div style="margin-top:16px;padding:12px;background:var(--error-bg);border-left:4px solid var(--error);border-radius:4px;">
+          <strong>Rejection Reason:</strong><br/>
+          ${app.rejection_reason}
+        </div>
+      ` : ''}
+      <div style="margin-top:16px;font-size:0.875rem;color:var(--text-light);">
+        Submitted: ${new Date(app.created_at).toLocaleString()}
+      </div>
+    `;
+    
+    ui.modal.show('Application Details', details, [
+      { text: 'Close', className: 'btn-ghost', action: () => ui.modal.hide() }
+    ]);
+    
+  } catch (err) {
+    console.error('Error loading application details:', err);
+    ui.toast.error('Failed to load application details');
+  }
+}
+
+async function approveApplication(id) {
+  if (!confirm('Are you sure you want to approve this application?')) return;
+  
+  try {
+    await api.put(`/admin/applications/${id}/approve`, {});
+    ui.toast.success('Application approved successfully');
+    loadApplications();
+  } catch (err) {
+    console.error('Error approving application:', err);
+    ui.toast.error(err.message || 'Failed to approve application');
+  }
+}
+
+async function rejectApplication(id) {
+  const reason = prompt('Please provide a reason for rejection:');
+  if (!reason) return;
+  
+  try {
+    await api.put(`/admin/applications/${id}/reject`, { rejection_reason: reason });
+    ui.toast.success('Application rejected');
+    loadApplications();
+  } catch (err) {
+    console.error('Error rejecting application:', err);
+    ui.toast.error(err.message || 'Failed to reject application');
+  }
+}
+
+// Update badge on page load
+updateApplicationsBadge();
+setInterval(updateApplicationsBadge, 60000); // Update every minute
 
 </script>
 </body>
