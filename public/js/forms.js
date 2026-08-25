@@ -204,7 +204,7 @@ document.addEventListener('input', e => {
       'Job Title': data.jobTitle || data.job_title || '—',
       'Employment Type': data.employmentType || data.employment_type || '—',
       'Date of Employment': data.employmentDate || data.employment_date || '—',
-      'Monthly Contribution': data.monthlyContribution ? `GH₵ ${data.monthlyContribution}` : '—',
+      'Monthly Contribution': data.monthlyContribution ? `₵${data.monthlyContribution}` : '—',
       'Deduction Start Month': data.deductionStartMonth || '—',
     };
     let html = '<div class="review-grid">';
