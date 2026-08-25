@@ -3,7 +3,12 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const bcrypt = require('bcryptjs');
 
-const DB_PATH = path.join(__dirname, 'welfare.db');
+// Use /tmp directory on Vercel (serverless), otherwise use local directory
+const isVercel = process.env.VERCEL || process.env.NOW_REGION;
+const DB_PATH = isVercel 
+  ? '/tmp/welfare.db'
+  : path.join(__dirname, 'welfare.db');
+
 let db;
 
 // Promisify database operations
