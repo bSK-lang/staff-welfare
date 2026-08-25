@@ -992,29 +992,32 @@ router.put('/applications/:id/approve', async (req, res) => {
     }
     
     // Generate next sequential welfare ID (RMUSWF001, RMUSWF002, etc.)
-    // Get all existing welfare IDs that match the pattern
+    // Find the first available number starting from 001
     const existingIds = await db.all(
       "SELECT staff_number FROM users WHERE staff_number LIKE 'RMUSWF%'"
     );
     
-    // Extract the numeric parts and find the highest number
-    let maxNumber = 0;
+    // Extract existing numbers into a Set for quick lookup
+    const usedNumbers = new Set();
     existingIds.forEach(row => {
       const match = row.staff_number.match(/^RMUSWF(\d{3})$/);
       if (match) {
-        const num = parseInt(match[1], 10);
-        if (num > maxNumber) {
-          maxNumber = num;
-        }
+        usedNumbers.add(parseInt(match[1], 10));
       }
     });
     
-    // Generate next number
-    const nextNumber = maxNumber + 1;
+    // Find first available number starting from 1
+    let nextNumber = null;
+    for (let i = 1; i <= 999; i++) {
+      if (!usedNumbers.has(i)) {
+        nextNumber = i;
+        break;
+      }
+    }
     
-    if (nextNumber > 999) {
+    if (nextNumber === null) {
       return res.status(500).json({ 
-        error: 'Maximum welfare IDs reached (999). Please contact system administrator.' 
+        error: 'Maximum welfare IDs reached (999). All IDs from 001-999 are assigned.' 
       });
     }
     
