@@ -238,6 +238,14 @@ router.post('/logout', authenticateToken, async (req, res) => {
 });
 
 // POST /api/auth/verify-identity - Verify user identity for password reset
+// DEPRECATED - Replaced by send-otp flow. Disabled temporarily.
+router.post('/verify-identity', async (req, res) => {
+  res.status(503).json({ 
+    error: 'This endpoint has been replaced. Please use the password reset feature.' 
+  });
+});
+
+/* OLD IMPLEMENTATION - DEPRECATED
 router.post('/verify-identity', [
   body('email').isEmail().withMessage('Valid email is required'),
   body('staff_id').notEmpty().withMessage('Staff ID is required'),
@@ -292,6 +300,7 @@ router.post('/verify-identity', [
 
   }
 });
+*/
 
 // POST /api/auth/send-otp - Step 1: Verify user identity and send OTP
 // Temporarily disabled until RESEND_API_KEY is configured
