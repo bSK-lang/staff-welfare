@@ -118,8 +118,8 @@ router.post('/admin-login', [
     const userAgent = req.headers['user-agent'] || 'Unknown';
     
     const auditQuery = adaptQuery(
-      `INSERT INTO admin_audit_log (admin_id, action, login_time, ip_address, user_agent, session_token)
-       VALUES (?, ?, datetime('now'), ?, ?, ?)`,
+      `INSERT INTO admin_audit_log (admin_id, action, ip_address, user_agent, session_token)
+       VALUES (?, ?, ?, ?, ?)`,
       [admin.id, 'login', ipAddress, userAgent, token.substring(0, 20)]
     );
     await db.run(auditQuery.sql, auditQuery.params);
