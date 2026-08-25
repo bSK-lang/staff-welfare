@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5"/>
-  <title>Staff Portal – RMU Staff Welfare Fund</title>
+  <title>Staff Portal ï¿½ RMU Staff Welfare Fund</title>
   <link rel="icon" type="image/svg+xml" href="/images/favicon.svg"/>
   <link rel="stylesheet" href="/css/main.css"/>
   <style>
@@ -161,7 +161,7 @@
         <div class="profile-info">
           <div style="font-size: 11px; opacity: 0.85; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.5px;">Welcome</div>
           <h1 id="user-full-name">Staff Member</h1>
-          <p class="last-login">Last login <span id="last-login">—</span></p>
+          <p class="last-login">Last login <span id="last-login">ï¿½</span></p>
         </div>
       </div>
       <div class="profile-right">
@@ -196,7 +196,7 @@
       <section style="margin: 24px 0;">
         <div style="display:inline-flex;align-items:center;gap:12px;background:white;padding:12px 20px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
           <span style="color:#6b8fa3;font-size:14px;">Welfare ID</span>
-          <strong id="staff-number" style="color:#1a5276;font-size:16px;">—</strong>
+          <strong id="staff-number" style="color:#1a5276;font-size:16px;">ï¿½</strong>
         </div>
       </section>
 
@@ -367,7 +367,7 @@
 
       <!-- Footer -->
       <footer class="footer">
-        <p>Regional Maritime University Staff Welfare Fund · figures shown are indicative until the secretariat closes the month.</p>
+        <p>Regional Maritime University Staff Welfare Fund ï¿½ figures shown are indicative until the secretariat closes the month.</p>
       </footer>
 
     </div>
@@ -390,7 +390,7 @@
   <script>
     // Auth guard
     const currentUser = getUser();
-    if (!currentUser || currentUser.role !== 'staff') {
+    if (!currentUser || (currentUser.type !== 'staff' && currentUser.role !== 'staff')) {
       // Only save redirect if not from browser back/forward navigation
       if (performance.navigation.type !== 2) {
         // Removed: No longer saving redirect URL - always go to dashboard after login
@@ -460,7 +460,7 @@
           });
           document.getElementById('last-login').textContent = formatted;
         } else {
-          document.getElementById('last-login').textContent = '—';
+          document.getElementById('last-login').textContent = 'ï¿½';
         }
 
       } catch (e) {
@@ -580,7 +580,7 @@
               <tr>
                 <td>${formatMonth(c.month)}</td>
                 <td class="amount">${fmtCurrency(c.amount)}</td>
-                <td>${c.notes || '—'}</td>
+                <td>${c.notes || 'ï¿½'}</td>
                 <td>${formatDate(c.created_at)}</td>
               </tr>
             `;
@@ -628,7 +628,7 @@
             
             <div class="description">
               <p><strong>How interest is calculated:</strong></p>
-              <p>Interest = Dividend × Your Profit Share</p>
+              <p>Interest = Dividend ï¿½ Your Profit Share</p>
               <p>The dividend is calculated monthly based on total fund performance, and your share is proportional to your accrued benefit.</p>
             </div>
           </div>
@@ -676,7 +676,7 @@
               <tr>
                 <td>${formatMonth(w.month)}</td>
                 <td class="amount">${fmtCurrency(w.amount)}</td>
-                <td>${w.notes || '—'}</td>
+                <td>${w.notes || 'ï¿½'}</td>
                 <td>${formatDate(w.created_at)}</td>
               </tr>
             `;
@@ -765,7 +765,7 @@
                 <td>${r.loan_category}</td>
                 <td><span class="badge badge-${r.type}">${r.type}</span></td>
                 <td class="amount">${fmtCurrency(r.amount)}</td>
-                <td>${r.notes || '—'}</td>
+                <td>${r.notes || 'ï¿½'}</td>
               </tr>
             `;
           });
@@ -1031,7 +1031,7 @@
                 <td>${formatMonth(r.month)}</td>
                 <td>${r.loan_category}</td>
                 <td class="amount primary">${fmtCurrency(r.amount)}</td>
-                <td>${r.notes || '—'}</td>
+                <td>${r.notes || 'ï¿½'}</td>
                 <td>${formatDate(r.created_at)}</td>
               </tr>
             `;
@@ -1801,14 +1801,14 @@
 
     // Utility functions
     function formatMonth(monthStr) {
-      if (!monthStr) return '—';
+      if (!monthStr) return 'ï¿½';
       const [year, month] = monthStr.split('-');
       const date = new Date(year, parseInt(month) - 1);
       return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     }
 
     function formatDate(dateStr) {
-      if (!dateStr) return '—';
+      if (!dateStr) return 'ï¿½';
       const date = new Date(dateStr);
       return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
     }
