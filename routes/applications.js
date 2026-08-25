@@ -129,7 +129,7 @@ router.post('/', async (req, res) => {
       success: true,
       message: 'Application submitted successfully',
       referenceNumber: referenceNumber,
-      applicationId: result.lastID
+      applicationId: result.lastInsertRowid || result.lastID
     });
 
   } catch (error) {
