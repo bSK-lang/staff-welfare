@@ -186,21 +186,26 @@ document.addEventListener('input', e => {
     form.querySelectorAll('input:not([type=file]):not([type=checkbox]), select, textarea').forEach(input => {
       if (input.name && input.value) data[input.name] = input.value;
     });
+    
+    // Build full name from separate fields
+    const fullName = [data.surname, data.firstName, data.otherNames].filter(Boolean).join(' ');
+    
     const fields = {
-      'Full Name': data.fullName || data.full_name || '—',
+      'Full Name': fullName || '—',
       'Date of Birth': data.dob || '—',
       'Gender': data.gender || '—',
-      'Nationality': data.nationality || '—',
       'Phone': data.phone || '—',
       'Email': data.email || '—',
+      'Next of Kin': data.nokName || '—',
+      'Next of Kin Phone': data.nokPhone || '—',
+      'Next of Kin Relationship': data.nokRelationship || '—',
       'Employee ID': data.employeeId || data.employee_id || '—',
       'Department': data.department || '—',
       'Job Title': data.jobTitle || data.job_title || '—',
       'Employment Type': data.employmentType || data.employment_type || '—',
       'Date of Employment': data.employmentDate || data.employment_date || '—',
-      'Contribution Level': data.contributionLevel || data.contribution_level || '—',
-      'Bank Name': data.bankName || data.bank_name || '—',
-      'Account Name': data.accountName || data.account_name || '—',
+      'Monthly Contribution': data.monthlyContribution ? `GH₵ ${data.monthlyContribution}` : '—',
+      'Deduction Start Month': data.deductionStartMonth || '—',
     };
     let html = '<div class="review-grid">';
     Object.entries(fields).forEach(([k, v]) => {
