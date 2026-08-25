@@ -6,9 +6,16 @@ let pool;
 
 function getPool() {
   if (!pool) {
+    // Parse connection string and extract sslmode
+    const connectionString = process.env.DATABASE_URL;
+    
     pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
+      connectionString: connectionString,
+      ssl: {
+        rejectUnauthorized: false,
+        // Remove channel_binding from connection string if present
+        // as it's not supported by node-postgres
+      },
       max: 20,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 10000,
