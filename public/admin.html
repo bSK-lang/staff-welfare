@@ -2089,7 +2089,7 @@ async function loadApplications(status = null) {
           <td>${app.phone}</td>
           <td>${app.employee_id}</td>
           <td>${app.department}</td>
-          <td class="text-right">GH₵${app.monthly_contribution.toFixed(2)}</td>
+          <td class="text-right">GH₵${parseFloat(app.monthly_contribution).toFixed(2)}</td>
           <td><span class="badge ${statusBadge}">${statusText}</span></td>
           <td>
             <button class="btn btn-ghost btn-sm" onclick="viewApplicationDetails(${app.id})">View</button>
@@ -2166,7 +2166,7 @@ async function viewApplicationDetails(id) {
         <div><strong>Employment Date:</strong><br/>${app.employment_date}</div>
         <div><strong>Supervisor Name:</strong><br/>${app.supervisor_name}</div>
         <div><strong>Supervisor Email:</strong><br/>${app.supervisor_email}</div>
-        <div><strong>Monthly Contribution:</strong><br/>GH₵${app.monthly_contribution.toFixed(2)}</div>
+        <div><strong>Monthly Contribution:</strong><br/>GH₵${parseFloat(app.monthly_contribution).toFixed(2)}</div>
         <div><strong>Deduction Start:</strong><br/>${app.deduction_start_month}</div>
       </div>
       <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
