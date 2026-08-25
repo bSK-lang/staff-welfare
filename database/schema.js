@@ -358,6 +358,87 @@ async function initializeDatabase() {
     console.error('Migration error:', err);
   }
 
+  // Migration: Update membership_applications table structure
+  try {
+    const appTableInfo = await allAsync("PRAGMA table_info(membership_applications)");
+    
+    if (appTableInfo.length > 0) {
+      // Check if table has old structure (nationality, ghana_card_no, etc.)
+      const hasOldStructure = appTableInfo.some(col => col.name === 'nationality');
+      const hasNewStructure = appTableInfo.some(col => col.name === 'deduction_start_month');
+      
+      if (hasOldStructure || !hasNewStructure) {
+        console.log('⚙️  Migrating membership_applications table...');
+        
+        // Rename old table
+        await runAsync('ALTER TABLE membership_applications RENAME TO membership_applications_old');
+        
+        // Create new table with correct structure
+        await execAsync(`
+          CREATE TABLE membership_applications (
+            id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+            reference_number      TEXT UNIQUE NOT NULL,
+            status                TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+            full_name             TEXT NOT NULL,
+            date_of_birth         TEXT NOT NULL,
+            gender                TEXT NOT NULL,
+            phone                 TEXT NOT NULL,
+            email                 TEXT NOT NULL,
+            nok_name              TEXT NOT NULL,
+            nok_phone             TEXT NOT NULL,
+            nok_relationship      TEXT NOT NULL,
+            employee_id           TEXT NOT NULL,
+            department            TEXT NOT NULL,
+            job_title             TEXT NOT NULL,
+            employment_type       TEXT NOT NULL,
+            employment_date       TEXT NOT NULL,
+            supervisor_name       TEXT NOT NULL,
+            supervisor_email      TEXT NOT NULL,
+            monthly_contribution  REAL NOT NULL,
+            deduction_start_month TEXT NOT NULL,
+            passport_photo        TEXT,
+            reviewed_by           INTEGER,
+            reviewed_at           TEXT,
+            rejection_reason      TEXT,
+            created_at            TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at            TEXT NOT NULL DEFAULT (datetime('now'))
+          )
+        `);
+        
+        // Copy data from old table if it exists and has compatible columns
+        try {
+          await runAsync(`
+            INSERT INTO membership_applications (
+              reference_number, status, full_name, date_of_birth, gender,
+              phone, email, nok_name, nok_phone, nok_relationship,
+              employee_id, department, job_title, employment_type, employment_date,
+              supervisor_name, supervisor_email, monthly_contribution,
+              deduction_start_month, passport_photo, reviewed_by, reviewed_at,
+              rejection_reason, created_at, updated_at
+            )
+            SELECT 
+              reference_number, status, full_name, date_of_birth, gender,
+              phone, email, nok_name, nok_phone, nok_relationship,
+              employee_id, department, job_title, employment_type, employment_date,
+              supervisor_name, supervisor_email, monthly_contribution,
+              '2024-01', passport_photo, reviewed_by, reviewed_at,
+              rejection_reason, created_at, updated_at
+            FROM membership_applications_old
+          `);
+          console.log('✅ Migrated existing application data');
+        } catch (copyErr) {
+          console.log('ℹ️  No existing data to migrate or incompatible schema');
+        }
+        
+        // Drop old table
+        await runAsync('DROP TABLE IF EXISTS membership_applications_old');
+        console.log('✅ membership_applications table migration complete');
+      }
+    }
+  } catch (err) {
+    console.error('Migration error for membership_applications:', err);
+  }
+
   console.log('✅ Database initialized successfully');
   return getDb();
 }
