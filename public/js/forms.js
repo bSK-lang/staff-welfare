@@ -268,13 +268,25 @@ document.addEventListener('input', e => {
 
       } catch (error) {
         console.error('Submission error:', error);
+        console.error('Error details:', error.message);
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Application';
         
-        if (window.RSWF) {
-          RSWF.toast.show('Submission Failed', error.message || 'Please try again later.', 'error');
+        // More specific error message
+        let errorMessage = 'Unable to submit application. ';
+        
+        if (!navigator.onLine) {
+          errorMessage += 'Please check your internet connection.';
+        } else if (error.message.includes('Failed to fetch')) {
+          errorMessage += 'Server is not responding. Please make sure the server is running.';
         } else {
-          alert('Failed to submit application: ' + error.message);
+          errorMessage += error.message || 'Please try again later.';
+        }
+        
+        if (window.RSWF) {
+          RSWF.toast.show('Submission Failed', errorMessage, 'error');
+        } else {
+          alert('Submission Failed: ' + errorMessage);
         }
       }
     });
