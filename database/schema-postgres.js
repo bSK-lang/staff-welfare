@@ -97,6 +97,8 @@ async function initializeDatabase() {
         password TEXT NOT NULL,
         is_active INTEGER NOT NULL DEFAULT 1,
         must_change_password INTEGER NOT NULL DEFAULT 0,
+        reset_otp_hash TEXT,
+        reset_otp_expires_at TIMESTAMP,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
       );
@@ -388,6 +390,19 @@ async function initializeDatabase() {
     await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_employee_id ON membership_applications(employee_id)');
     await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_status ON membership_applications(status)');
     await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_reference ON membership_applications(reference_number)');
+
+    // Add OTP fields to users table if they don't exist (migration)
+    try {
+      await query(`
+        ALTER TABLE users 
+        ADD COLUMN IF NOT EXISTS reset_otp_hash TEXT,
+        ADD COLUMN IF NOT EXISTS reset_otp_expires_at TIMESTAMP
+      `);
+      console.log('✅ OTP fields added to users table');
+    } catch (e) {
+      // Columns might already exist, that's okay
+      console.log('ℹ️  OTP columns migration:', e.message);
+    }
 
     // Seed default admin
     const adminExists = await getQuery("SELECT id FROM admins WHERE username = 'admin' LIMIT 1");

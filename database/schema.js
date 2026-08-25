@@ -77,6 +77,8 @@ async function initializeDatabase() {
       role        TEXT NOT NULL DEFAULT 'staff' CHECK(role IN ('staff','admin')),
       is_active   INTEGER NOT NULL DEFAULT 1,
       must_change_password INTEGER NOT NULL DEFAULT 0,
+      reset_otp_hash TEXT,
+      reset_otp_expires_at TEXT,
       created_at  TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );

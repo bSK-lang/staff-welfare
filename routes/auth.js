@@ -290,4 +290,248 @@ router.post('/verify-identity', [
   }
 });
 
+  }
+});
+
+// POST /api/auth/send-otp - Step 1: Verify user identity and send OTP
+router.post('/send-otp', [
+  body('email').isEmail().withMessage('Valid email is required'),
+  body('staffId').notEmpty().withMessage('Staff ID is required'),
+  body('welfareId').notEmpty().withMessage('Welfare ID is required')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ error: 'All fields are required and must be valid' });
+  }
+
+  const { email, staffId, welfareId } = req.body;
+  const db = getDb();
+
+  try {
+    console.log('🔍 Verifying user identity for OTP:', { email, staffId, welfareId });
+
+    // Query to find user where ALL three fields match (case-insensitive)
+    const query = adaptQuery(`
+      SELECT u.id, u.email, u.staff_number, u.is_active, p.first_name, p.surname, p.employee_id
+      FROM users u
+      LEFT JOIN profiles p ON p.user_id = u.id
+      WHERE LOWER(u.email) = LOWER(?)
+        AND LOWER(u.staff_number) = LOWER(?)
+        AND LOWER(p.employee_id) = LOWER(?)
+    `, [email, welfareId, staffId]);
+    
+    const user = await db.get(query.sql, query.params);
+
+    if (!user) {
+      console.log('❌ No matching user found for provided details');
+      return res.status(400).json({ 
+        error: 'Invalid details provided. Please check your information and try again.' 
+      });
+    }
+
+    if (!user.is_active) {
+      console.log('❌ User account is deactivated');
+      return res.status(403).json({ 
+        error: 'Account is deactivated. Please contact administrator.' 
+      });
+    }
+
+    // Generate secure 6-digit OTP
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    console.log('🔐 Generated OTP:', otpCode);
+
+    // Hash the OTP for storage
+    const otpHash = bcrypt.hashSync(otpCode, 10);
+
+    // Set expiration to 10 minutes from now
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    // Store OTP hash and expiration in database
+    const { usePostgres } = require('../database/db-adapter');
+    let updateQuery;
+    
+    if (usePostgres) {
+      updateQuery = adaptQuery(`
+        UPDATE users 
+        SET reset_otp_hash = ?, 
+            reset_otp_expires_at = ?,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `, [otpHash, expiresAt.toISOString(), user.id]);
+    } else {
+      updateQuery = adaptQuery(`
+        UPDATE users 
+        SET reset_otp_hash = ?, 
+            reset_otp_expires_at = ?,
+            updated_at = datetime('now')
+        WHERE id = ?
+      `, [otpHash, expiresAt.toISOString(), user.id]);
+    }
+
+    await db.run(updateQuery.sql, updateQuery.params);
+    console.log('✅ OTP hash saved to database');
+
+    // Send OTP via email
+    const { sendOTPEmail } = require('../services/emailService');
+    const fullName = user.first_name && user.surname 
+      ? `${user.first_name} ${user.surname}` 
+      : 'User';
+
+    try {
+      await sendOTPEmail(user.email, fullName, otpCode);
+      console.log('✅ OTP email sent successfully');
+
+      res.json({
+        success: true,
+        message: 'OTP sent to your email address. Valid for 10 minutes.',
+        expiresIn: 600 // seconds
+      });
+    } catch (emailError) {
+      console.error('❌ Failed to send OTP email:', emailError);
+      
+      // Clear the OTP from database since email failed
+      const clearQuery = adaptQuery(`
+        UPDATE users 
+        SET reset_otp_hash = NULL, reset_otp_expires_at = NULL 
+        WHERE id = ?
+      `, [user.id]);
+      await db.run(clearQuery.sql, clearQuery.params);
+
+      return res.status(500).json({ 
+        error: 'Failed to send verification email. Please try again.' 
+      });
+    }
+  } catch (err) {
+    console.error('❌ Send OTP error:', err);
+    res.status(500).json({ error: 'Server error during verification. Please try again.' });
+  }
+});
+
+// POST /api/auth/reset-password - Step 2: Verify OTP and reset password
+router.post('/reset-password', [
+  body('email').isEmail().withMessage('Valid email is required'),
+  body('otp').isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits'),
+  body('newPassword').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ error: 'Invalid input. Please check all fields.' });
+  }
+
+  const { email, otp, newPassword } = req.body;
+  const db = getDb();
+
+  try {
+    console.log('🔍 Verifying OTP for password reset:', { email, otp: '******' });
+
+    // Find user by email
+    const userQuery = adaptQuery(`
+      SELECT id, email, staff_number, reset_otp_hash, reset_otp_expires_at, is_active
+      FROM users
+      WHERE LOWER(email) = LOWER(?)
+    `, [email]);
+    
+    const user = await db.get(userQuery.sql, userQuery.params);
+
+    if (!user) {
+      console.log('❌ User not found');
+      return res.status(400).json({ error: 'Invalid request' });
+    }
+
+    if (!user.is_active) {
+      console.log('❌ User account is deactivated');
+      return res.status(403).json({ error: 'Account is deactivated' });
+    }
+
+    if (!user.reset_otp_hash || !user.reset_otp_expires_at) {
+      console.log('❌ No OTP found for user');
+      return res.status(400).json({ error: 'No OTP request found. Please request a new OTP.' });
+    }
+
+    // Check if OTP has expired
+    const expiresAt = new Date(user.reset_otp_expires_at);
+    const now = new Date();
+
+    if (now > expiresAt) {
+      console.log('❌ OTP has expired');
+      
+      // Clear expired OTP
+      const clearQuery = adaptQuery(`
+        UPDATE users 
+        SET reset_otp_hash = NULL, reset_otp_expires_at = NULL 
+        WHERE id = ?
+      `, [user.id]);
+      await db.run(clearQuery.sql, clearQuery.params);
+
+      return res.status(400).json({ 
+        error: 'OTP has expired. Please request a new one.' 
+      });
+    }
+
+    // Verify OTP
+    const otpMatch = bcrypt.compareSync(otp, user.reset_otp_hash);
+    if (!otpMatch) {
+      console.log('❌ Invalid OTP provided');
+      return res.status(400).json({ error: 'Invalid OTP. Please check and try again.' });
+    }
+
+    console.log('✅ OTP verified successfully');
+
+    // Hash new password
+    const newPasswordHash = bcrypt.hashSync(newPassword, 12);
+
+    // Update password and clear OTP fields
+    const { usePostgres } = require('../database/db-adapter');
+    let updateQuery;
+    
+    if (usePostgres) {
+      updateQuery = adaptQuery(`
+        UPDATE users 
+        SET password = ?,
+            reset_otp_hash = NULL,
+            reset_otp_expires_at = NULL,
+            must_change_password = 0,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `, [newPasswordHash, user.id]);
+    } else {
+      updateQuery = adaptQuery(`
+        UPDATE users 
+        SET password = ?,
+            reset_otp_hash = NULL,
+            reset_otp_expires_at = NULL,
+            must_change_password = 0,
+            updated_at = datetime('now')
+        WHERE id = ?
+      `, [newPasswordHash, user.id]);
+    }
+
+    await db.run(updateQuery.sql, updateQuery.params);
+    console.log('✅ Password updated successfully');
+
+    // Send confirmation email (optional, don't fail if it errors)
+    try {
+      const profileQuery = adaptQuery('SELECT first_name, surname FROM profiles WHERE user_id = ?', [user.id]);
+      const profile = await db.get(profileQuery.sql, profileQuery.params);
+      const fullName = profile && profile.first_name && profile.surname
+        ? `${profile.first_name} ${profile.surname}`
+        : 'User';
+
+      const { sendPasswordResetConfirmation } = require('../services/emailService');
+      await sendPasswordResetConfirmation(user.email, fullName);
+      console.log('✅ Password reset confirmation email sent');
+    } catch (emailError) {
+      console.error('⚠️  Failed to send confirmation email (non-critical):', emailError);
+    }
+
+    res.json({
+      success: true,
+      message: 'Password reset successfully. You can now log in with your new password.'
+    });
+  } catch (err) {
+    console.error('❌ Reset password error:', err);
+    res.status(500).json({ error: 'Server error during password reset. Please try again.' });
+  }
+});
+
 module.exports = router;

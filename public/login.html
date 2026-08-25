@@ -134,9 +134,7 @@
     const modal = document.getElementById('forgotPasswordModal');
     if (modal) {
       modal.style.display = 'flex';
-      document.getElementById('forgotPasswordForm').reset();
-      document.getElementById('fpError').style.display = 'none';
-      document.getElementById('fpSuccess').style.display = 'none';
+      resetForgotPasswordForm();
     }
   }
 
@@ -144,7 +142,17 @@
     const modal = document.getElementById('forgotPasswordModal');
     if (modal) {
       modal.style.display = 'none';
+      resetForgotPasswordForm();
     }
+  }
+
+  function resetForgotPasswordForm() {
+    document.getElementById('forgotPasswordForm').reset();
+    document.getElementById('fpError').style.display = 'none';
+    document.getElementById('fpSuccess').style.display = 'none';
+    document.getElementById('step1Fields').style.display = 'block';
+    document.getElementById('step2Fields').style.display = 'none';
+    document.getElementById('fpFormFields').style.display = 'block';
   }
 
   // Close modal when clicking outside
@@ -155,71 +163,178 @@
     }
   });
 
-  // Handle forgot password form submission
+  // Handle forgot password - Two-step flow
   document.addEventListener('DOMContentLoaded', function() {
+    // Step 1: Send OTP
+    const btnSendOTP = document.getElementById('btnSendOTP');
+    if (btnSendOTP) {
+      btnSendOTP.addEventListener('click', async function(e) {
+        e.preventDefault();
+        
+        const errEl = document.getElementById('fpError');
+        errEl.style.display = 'none';
+
+        const email = document.getElementById('fpEmail').value.trim();
+        const staffId = document.getElementById('fpStaffId').value.trim();
+        const welfareId = document.getElementById('fpWelfareId').value.trim();
+
+        if (!email || !staffId || !welfareId) {
+          errEl.textContent = 'Please fill in all fields';
+          errEl.style.display = 'block';
+          return;
+        }
+
+        const origText = btnSendOTP.innerHTML;
+        btnSendOTP.innerHTML = '<span class="spinner"></span> Verifying...';
+        btnSendOTP.disabled = true;
+
+        try {
+          console.log('Sending OTP request...');
+          
+          const data = await api.post('/auth/send-otp', { 
+            email, 
+            staffId, 
+            welfareId 
+          });
+          
+          console.log('OTP sent successfully:', data);
+          
+          // Hide step 1, show step 2
+          document.getElementById('step1Fields').style.display = 'none';
+          document.getElementById('step2Fields').style.display = 'block';
+          
+          // Show success message
+          const successDiv = document.createElement('div');
+          successDiv.style.cssText = 'padding:12px 14px;background:#dcfce7;border-radius:8px;color:#15803d;font-size:13px;margin-bottom:16px;';
+          successDiv.innerHTML = '<i class="fa-solid fa-circle-check" style="margin-right:6px;"></i> ' + 
+            (data.message || 'OTP sent to your email. Valid for 10 minutes.');
+          document.getElementById('step2Fields').insertBefore(successDiv, document.getElementById('step2Fields').firstChild);
+          
+          // Focus on OTP input
+          document.getElementById('fpOTP').focus();
+        } catch (err) {
+          console.error('Send OTP error:', err);
+          errEl.textContent = err.message || 'Invalid details provided. Please check your information and try again.';
+          errEl.style.display = 'block';
+        } finally {
+          btnSendOTP.innerHTML = origText;
+          btnSendOTP.disabled = false;
+        }
+      });
+    }
+
+    // Step 2: Reset Password
     const fpForm = document.getElementById('forgotPasswordForm');
     if (fpForm) {
       fpForm.addEventListener('submit', async function(e) {
         e.preventDefault();
         
-        const btn = e.target.querySelector('button[type=submit]');
         const errEl = document.getElementById('fpError');
         const successEl = document.getElementById('fpSuccess');
         
         errEl.style.display = 'none';
         successEl.style.display = 'none';
 
+        const email = document.getElementById('fpEmail').value.trim();
+        const otp = document.getElementById('fpOTP').value.trim();
+        const newPassword = document.getElementById('fpNewPassword').value;
+        const confirmPassword = document.getElementById('fpConfirmPassword').value;
+
+        // Validation
+        if (otp.length !== 6 || !/^\d{6}$/.test(otp)) {
+          errEl.textContent = 'OTP must be exactly 6 digits';
+          errEl.style.display = 'block';
+          return;
+        }
+
+        if (newPassword.length < 6) {
+          errEl.textContent = 'Password must be at least 6 characters';
+          errEl.style.display = 'block';
+          return;
+        }
+
+        if (newPassword !== confirmPassword) {
+          errEl.textContent = 'Passwords do not match';
+          errEl.style.display = 'block';
+          return;
+        }
+
+        const btn = document.getElementById('btnResetPassword');
         const origText = btn.innerHTML;
-        btn.innerHTML = '<span class="spinner"></span> Verifying...';
+        btn.innerHTML = '<span class="spinner"></span> Resetting Password...';
         btn.disabled = true;
 
         try {
-          const email = document.getElementById('fpEmail').value.trim();
-          const staffId = document.getElementById('fpStaffId').value.trim();
-          const welfareId = document.getElementById('fpWelfareId').value.trim();
+          console.log('Resetting password...');
           
-          console.log('Verifying identity:', { email, staffId, welfareId });
-          
-          const data = await api.post('/auth/verify-identity', { 
-            email, 
-            staff_id: staffId, 
-            welfare_id: welfareId 
+          const data = await api.post('/auth/reset-password', { 
+            email,
+            otp,
+            newPassword
           });
           
-          console.log('Identity verification response:', data);
+          console.log('Password reset successfully:', data);
           
-          if (data.verified && data.full_name) {
-            successEl.innerHTML = `
-              <div style="text-align:center;">
-                <i class="fa-solid fa-circle-check" style="font-size:48px;color:#15803d;margin-bottom:12px;"></i>
-                <h3 style="margin:0 0 8px 0;color:#15803d;">Identity Verified</h3>
-                <p style="margin:0 0 16px 0;font-size:15px;">Account found for:</p>
-                <div style="background:#dcfce7;padding:16px;border-radius:8px;margin-bottom:16px;">
-                  <div style="font-size:20px;font-weight:700;color:#15803d;">${data.full_name}</div>
-                  <div style="font-size:13px;color:#15803d;margin-top:4px;">${data.welfare_id} • ${data.email}</div>
-                </div>
-                <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px;">
-                  Please contact the system administrator to reset your password.
-                </p>
-                <button onclick="closeForgotPasswordModal()" class="btn btn-primary" style="width:100%;">
-                  Close
-                </button>
-              </div>
-            `;
-            successEl.style.display = 'block';
-            
-            // Hide the form
-            document.getElementById('fpFormFields').style.display = 'none';
-          } else {
-            throw new Error('Unable to verify identity');
-          }
+          // Show success message
+          successEl.innerHTML = `
+            <div style="text-align:center;">
+              <i class="fa-solid fa-circle-check" style="font-size:48px;color:#15803d;margin-bottom:12px;"></i>
+              <h3 style="margin:0 0 8px 0;color:#15803d;">Password Reset Successful</h3>
+              <p style="margin:0 0 16px 0;font-size:15px;color:var(--text-muted);">
+                Your password has been successfully reset. You can now log in with your new password.
+              </p>
+              <button onclick="closeForgotPasswordModal(); window.location.reload();" class="btn btn-primary" style="width:100%;">
+                Go to Login
+              </button>
+            </div>
+          `;
+          successEl.style.display = 'block';
+          
+          // Hide the form
+          document.getElementById('fpFormFields').style.display = 'none';
         } catch (err) {
-          console.error('Forgot password error:', err);
-          errEl.textContent = err.message || 'The provided information does not match our records. Please verify your details and try again.';
+          console.error('Reset password error:', err);
+          errEl.textContent = err.message || 'Failed to reset password. Please check your OTP and try again.';
           errEl.style.display = 'block';
         } finally {
           btn.innerHTML = origText;
           btn.disabled = false;
+        }
+      });
+    }
+
+    // Resend OTP button
+    const btnResendOTP = document.getElementById('btnResendOTP');
+    if (btnResendOTP) {
+      btnResendOTP.addEventListener('click', async function() {
+        const errEl = document.getElementById('fpError');
+        errEl.style.display = 'none';
+
+        const email = document.getElementById('fpEmail').value.trim();
+        const staffId = document.getElementById('fpStaffId').value.trim();
+        const welfareId = document.getElementById('fpWelfareId').value.trim();
+
+        const origText = btnResendOTP.innerHTML;
+        btnResendOTP.innerHTML = '<span class="spinner"></span> Resending...';
+        btnResendOTP.disabled = true;
+
+        try {
+          await api.post('/auth/send-otp', { email, staffId, welfareId });
+          
+          // Show success message
+          const successDiv = document.createElement('div');
+          successDiv.style.cssText = 'padding:10px 12px;background:#dcfce7;border-radius:6px;color:#15803d;font-size:12px;margin-top:12px;text-align:center;';
+          successDiv.textContent = 'New OTP sent to your email';
+          btnResendOTP.parentElement.insertBefore(successDiv, btnResendOTP.nextSibling);
+          
+          setTimeout(() => successDiv.remove(), 5000);
+        } catch (err) {
+          console.error('Resend OTP error:', err);
+          errEl.textContent = err.message || 'Failed to resend OTP. Please try again.';
+          errEl.style.display = 'block';
+        } finally {
+          btnResendOTP.innerHTML = origText;
+          btnResendOTP.disabled = false;
         }
       });
     }
@@ -244,28 +359,82 @@
 
     <form id="forgotPasswordForm">
       <div id="fpFormFields">
-        <div class="form-group" style="margin-bottom:16px;">
-          <label class="form-label">Email Address <span style="color:#dc2626;">*</span></label>
-          <input type="email" id="fpEmail" class="form-control" placeholder="your.email@example.com" required/>
-        </div>
-        
-        <div class="form-group" style="margin-bottom:16px;">
-          <label class="form-label">Staff ID <span style="color:#dc2626;">*</span></label>
-          <input type="text" id="fpStaffId" class="form-control" placeholder="e.g., RMU12345" required/>
-          <p class="form-hint">Your RMU staff identification number</p>
-        </div>
-        
-        <div class="form-group" style="margin-bottom:24px;">
-          <label class="form-label">Welfare ID <span style="color:#dc2626;">*</span></label>
-          <input type="text" id="fpWelfareId" class="form-control" placeholder="e.g., RMUSWF001" required/>
-          <p class="form-hint">Your Staff Welfare Fund membership ID</p>
+        <!-- Step 1: Identity Verification -->
+        <div id="step1Fields">
+          <div class="form-group" style="margin-bottom:16px;">
+            <label class="form-label">Email Address <span style="color:#dc2626;">*</span></label>
+            <input type="email" id="fpEmail" class="form-control" placeholder="your.email@example.com" required/>
+          </div>
+          
+          <div class="form-group" style="margin-bottom:16px;">
+            <label class="form-label">Staff ID <span style="color:#dc2626;">*</span></label>
+            <input type="text" id="fpStaffId" class="form-control" placeholder="e.g., RMU12345" required/>
+            <p class="form-hint">Your RMU staff identification number</p>
+          </div>
+          
+          <div class="form-group" style="margin-bottom:24px;">
+            <label class="form-label">Welfare ID <span style="color:#dc2626;">*</span></label>
+            <input type="text" id="fpWelfareId" class="form-control" placeholder="e.g., RMUSWF001" required/>
+            <p class="form-hint">Your Staff Welfare Fund membership ID</p>
+          </div>
+
+          <button type="button" id="btnSendOTP" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;">
+            <i class="fa-solid fa-paper-plane" style="margin-right:8px;"></i> Send OTP
+          </button>
         </div>
 
-        <div id="fpError" style="display:none;margin-bottom:16px;padding:12px 14px;background:#fee2e2;border-radius:8px;color:#dc2626;font-size:13px;"></div>
+        <!-- Step 2: OTP Verification & Password Reset (Hidden Initially) -->
+        <div id="step2Fields" style="display:none;">
+          <div class="form-group" style="margin-bottom:16px;">
+            <label class="form-label">Enter OTP Code <span style="color:#dc2626;">*</span></label>
+            <input 
+              type="text" 
+              id="fpOTP" 
+              class="form-control" 
+              placeholder="Enter 6-digit code" 
+              maxlength="6"
+              pattern="[0-9]{6}"
+              required
+              style="font-size:20px;letter-spacing:8px;text-align:center;font-family:'Courier New',monospace;"
+            />
+            <p class="form-hint">Check your email for the verification code</p>
+          </div>
+          
+          <div class="form-group" style="margin-bottom:24px;">
+            <label class="form-label">New Password <span style="color:#dc2626;">*</span></label>
+            <input 
+              type="password" 
+              id="fpNewPassword" 
+              class="form-control" 
+              placeholder="Enter new password" 
+              minlength="6"
+              required
+            />
+            <p class="form-hint">Minimum 6 characters</p>
+          </div>
 
-        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;">
-          <i class="fa-solid fa-shield-check" style="margin-right:8px;"></i> Verify Identity
-        </button>
+          <div class="form-group" style="margin-bottom:24px;">
+            <label class="form-label">Confirm New Password <span style="color:#dc2626;">*</span></label>
+            <input 
+              type="password" 
+              id="fpConfirmPassword" 
+              class="form-control" 
+              placeholder="Confirm new password" 
+              minlength="6"
+              required
+            />
+          </div>
+
+          <button type="submit" id="btnResetPassword" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;">
+            <i class="fa-solid fa-key" style="margin-right:8px;"></i> Reset Password
+          </button>
+
+          <button type="button" id="btnResendOTP" class="btn btn-ghost" style="width:100%;justify-content:center;padding:10px;margin-top:12px;font-size:13px;">
+            <i class="fa-solid fa-rotate-right" style="margin-right:6px;"></i> Resend OTP
+          </button>
+        </div>
+
+        <div id="fpError" style="display:none;margin-top:16px;padding:12px 14px;background:#fee2e2;border-radius:8px;color:#dc2626;font-size:13px;"></div>
       </div>
     </form>
   </div>
