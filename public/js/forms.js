@@ -159,19 +159,15 @@ document.addEventListener('input', e => {
     return valid;
   }
 
-  // Next buttons
+  // Next buttons - allow navigation forward without validation
   form.querySelectorAll('[data-next-step]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (currentStep === 3) {
-        // No validation for contribution step's checkboxes before going to review
+        // Generate review when moving to step 4
         generateReview();
       }
-      if (validateCurrentStep()) {
-        if (currentStep === 3) generateReview();
-        if (currentStep < totalSteps) showStep(currentStep + 1);
-      } else {
-        if (window.RSWF) RSWF.toast.show('Please fix the errors', 'Fill in all required fields before proceeding.', 'error');
-      }
+      // Allow moving forward without validation
+      if (currentStep < totalSteps) showStep(currentStep + 1);
     });
   });
 
@@ -219,12 +215,64 @@ document.addEventListener('input', e => {
     review.innerHTML = html;
   }
 
+  // Validate all steps in the form
+  function validateAllSteps() {
+    let valid = true;
+    let firstInvalidStep = null;
+    
+    // Check each step
+    for (let step = 1; step <= totalSteps - 1; step++) { // Exclude review step (step 4)
+      const stepEl = getStep(step);
+      if (!stepEl) continue;
+      
+      let stepValid = true;
+      
+      // Validate required inputs
+      stepEl.querySelectorAll('input[required], select[required], textarea[required]').forEach(input => {
+        if (!validateField(input)) {
+          stepValid = false;
+          valid = false;
+        }
+      });
+      
+      // Validate required checkboxes
+      stepEl.querySelectorAll('input[type=checkbox][required]').forEach(cb => {
+        if (!cb.checked) {
+          showError(cb, 'You must check this box to proceed.');
+          stepValid = false;
+          valid = false;
+        } else {
+          showSuccess(cb);
+        }
+      });
+      
+      // Track first invalid step
+      if (!stepValid && firstInvalidStep === null) {
+        firstInvalidStep = step;
+      }
+    }
+    
+    return { valid, firstInvalidStep };
+  }
+
   // Submit
   const submitBtn = document.getElementById('form-submit');
   if (submitBtn) {
     submitBtn.addEventListener('click', async () => {
-      if (!validateCurrentStep()) {
-        if (window.RSWF) RSWF.toast.show('Please fix the errors', 'Fill in all required fields before submitting.', 'error');
+      // Validate all steps before submission
+      const validation = validateAllSteps();
+      
+      if (!validation.valid) {
+        // Show error message
+        if (window.RSWF) {
+          RSWF.toast.show('Incomplete Form', 'Please fill in all required fields before submitting.', 'error');
+        }
+        
+        // Navigate to first invalid step
+        if (validation.firstInvalidStep !== null) {
+          showStep(validation.firstInvalidStep);
+        }
+        
         return;
       }
 
