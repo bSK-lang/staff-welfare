@@ -1777,9 +1777,7 @@ async function loadAuditLog() {
     }
     
     tbody.innerHTML = logs.map(log => {
-      const adminName = log.first_name && log.surname 
-        ? `${log.first_name} ${log.surname}` 
-        : log.staff_number;
+      const adminName = log.full_name || log.username || 'Unknown Admin';
       
       const loginTime = new Date(log.login_time).toLocaleString('en-US', {
         year: 'numeric',
