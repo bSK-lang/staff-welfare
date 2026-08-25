@@ -1377,8 +1377,8 @@
               <div class="form-row">
                 <div class="form-group">
                   <label for="phone">Phone Number</label>
-                  <input type="tel" id="phone" class="form-control" 
-                         value="${profile.phone || ''}">
+                  <input type="tel" id="phone" class="form-control" data-type="phone"
+                         value="${profile.phone || '+233 '}">
                 </div>
               </div>
               
@@ -1391,8 +1391,8 @@
                 
                 <div class="form-group">
                   <label for="next-of-kin-contact">Next of Kin Contact</label>
-                  <input type="tel" id="next-of-kin-contact" class="form-control" 
-                         value="${profile.next_of_kin_contact || ''}" placeholder="Phone number">
+                  <input type="tel" id="next-of-kin-contact" class="form-control" data-type="phone"
+                         value="${profile.next_of_kin_contact || '+233 '}" placeholder="Phone number">
                 </div>
               </div>
               
@@ -1428,7 +1428,7 @@
               <div class="form-row">
                 <div class="form-group">
                   <label>Phone Number</label>
-                  <input type="tel" class="form-control ben-phone" value="${ben.phone || ''}">
+                  <input type="tel" class="form-control ben-phone" data-type="phone" value="${ben.phone || '+233 '}">
                 </div>
                 
                 <div class="form-group">
@@ -1502,7 +1502,7 @@
           <div class="form-row">
             <div class="form-group">
               <label>Phone Number</label>
-              <input type="tel" class="form-control ben-phone">
+              <input type="tel" class="form-control ben-phone" data-type="phone" value="+233 ">
             </div>
             
             <div class="form-group">
@@ -1840,6 +1840,56 @@
 
     // Load data on page load
     loadDashboard();
+
+    // ── Phone Number Prefix Handler ────────────────────────────────────────────
+    (function initPhonePrefix() {
+      function applyPhonePrefix() {
+        document.querySelectorAll('input[type="tel"][data-type="phone"]').forEach(input => {
+          const prefix = '+233 ';
+          
+          if (!input.value || input.value === '') {
+            input.value = prefix;
+          }
+          
+          input.addEventListener('focus', function() {
+            if (this.value === prefix) {
+              setTimeout(() => {
+                this.setSelectionRange(prefix.length, prefix.length);
+              }, 0);
+            }
+          });
+          
+          input.addEventListener('input', function(e) {
+            if (!this.value.startsWith(prefix)) {
+              this.value = prefix;
+            }
+            if (this.selectionStart < prefix.length) {
+              this.setSelectionRange(prefix.length, prefix.length);
+            }
+          });
+          
+          input.addEventListener('keydown', function(e) {
+            if ((e.key === 'Backspace' || e.key === 'Delete') && this.selectionStart <= prefix.length) {
+              e.preventDefault();
+              this.setSelectionRange(prefix.length, prefix.length);
+            }
+          });
+          
+          input.addEventListener('click', function() {
+            if (this.selectionStart < prefix.length) {
+              this.setSelectionRange(prefix.length, prefix.length);
+            }
+          });
+        });
+      }
+      
+      // Apply on load
+      applyPhonePrefix();
+      
+      // Re-apply when DOM changes (for dynamically added beneficiaries)
+      const observer = new MutationObserver(applyPhonePrefix);
+      observer.observe(document.body, { childList: true, subtree: true });
+    })();
   </script>
 </body>
 </html>

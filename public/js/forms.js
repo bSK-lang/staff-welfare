@@ -381,6 +381,55 @@ document.addEventListener('input', e => {
   }
 })();
 
+/* ---- PHONE NUMBER PREFIX ---- */
+(function initPhonePrefix() {
+  // Handle phone number fields with Ghana prefix
+  document.querySelectorAll('input[type="tel"][data-type="phone"]').forEach(input => {
+    const prefix = '+233 ';
+    
+    // Initialize with prefix if empty
+    if (!input.value) {
+      input.value = prefix;
+    }
+    
+    // Handle focus - move cursor after prefix
+    input.addEventListener('focus', function() {
+      if (this.value === prefix) {
+        setTimeout(() => {
+          this.setSelectionRange(prefix.length, prefix.length);
+        }, 0);
+      }
+    });
+    
+    // Handle input - prevent deletion of prefix
+    input.addEventListener('input', function(e) {
+      if (!this.value.startsWith(prefix)) {
+        this.value = prefix;
+      }
+      
+      // Keep cursor after prefix if user tries to go before it
+      if (this.selectionStart < prefix.length) {
+        this.setSelectionRange(prefix.length, prefix.length);
+      }
+    });
+    
+    // Handle keydown - prevent backspace/delete from removing prefix
+    input.addEventListener('keydown', function(e) {
+      if ((e.key === 'Backspace' || e.key === 'Delete') && this.selectionStart <= prefix.length) {
+        e.preventDefault();
+        this.setSelectionRange(prefix.length, prefix.length);
+      }
+    });
+    
+    // Handle click - don't allow cursor before prefix
+    input.addEventListener('click', function() {
+      if (this.selectionStart < prefix.length) {
+        this.setSelectionRange(prefix.length, prefix.length);
+      }
+    });
+  });
+})();
+
 /* ---- FILE UPLOAD ---- */
 (function initFileUploads() {
   document.querySelectorAll('.file-upload-area').forEach(area => {

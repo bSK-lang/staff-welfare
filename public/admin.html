@@ -746,7 +746,7 @@
           </div>
           <div class="form-group">
             <label>Phone</label>
-            <input type="tel" class="form-control" id="cs-phone"/>
+            <input type="tel" class="form-control" id="cs-phone" data-type="phone" value="+233 "/>
           </div>
         </div>
         <div class="form-group" style="margin-top:14px">
@@ -755,7 +755,7 @@
         </div>
         <div class="form-group" style="margin-top:14px">
           <label>Next of Kin Contact</label>
-          <input type="tel" class="form-control" id="cs-kin-contact" placeholder="Phone number" autocomplete="off"/>
+          <input type="tel" class="form-control" id="cs-kin-contact" placeholder="Phone number" data-type="phone" value="+233 " autocomplete="off"/>
         </div>
         <div class="password-info">
           <strong>Default Password:</strong> All new staff will use <strong>password123</strong> and must change it on first login.
@@ -2228,6 +2228,47 @@ async function rejectApplication(id) {
 // Update badge on page load
 updateApplicationsBadge();
 setInterval(updateApplicationsBadge, 60000); // Update every minute
+
+// ── Phone Number Prefix Handler ────────────────────────────────────────────
+(function initPhonePrefix() {
+  document.querySelectorAll('input[type="tel"][data-type="phone"]').forEach(input => {
+    const prefix = '+233 ';
+    
+    if (!input.value || input.value === '') {
+      input.value = prefix;
+    }
+    
+    input.addEventListener('focus', function() {
+      if (this.value === prefix) {
+        setTimeout(() => {
+          this.setSelectionRange(prefix.length, prefix.length);
+        }, 0);
+      }
+    });
+    
+    input.addEventListener('input', function(e) {
+      if (!this.value.startsWith(prefix)) {
+        this.value = prefix;
+      }
+      if (this.selectionStart < prefix.length) {
+        this.setSelectionRange(prefix.length, prefix.length);
+      }
+    });
+    
+    input.addEventListener('keydown', function(e) {
+      if ((e.key === 'Backspace' || e.key === 'Delete') && this.selectionStart <= prefix.length) {
+        e.preventDefault();
+        this.setSelectionRange(prefix.length, prefix.length);
+      }
+    });
+    
+    input.addEventListener('click', function() {
+      if (this.selectionStart < prefix.length) {
+        this.setSelectionRange(prefix.length, prefix.length);
+      }
+    });
+  });
+})();
 
 </script>
 </body>
