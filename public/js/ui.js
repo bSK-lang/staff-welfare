@@ -88,6 +88,12 @@ function showSection(id) {
   
   // Save current section to sessionStorage for page refresh persistence
   sessionStorage.setItem('admin_active_section', id);
+  
+  // Close sidebar on mobile after navigation
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar && sidebar.classList.contains('open')) {
+    sidebar.classList.remove('open');
+  }
 }
 
 // ── Formatting helpers ────────────────────────────────────────────────────
