@@ -303,6 +303,37 @@ async function initializeDatabase() {
       );
     `);
 
+    await query(`
+      CREATE TABLE IF NOT EXISTS membership_applications (
+        id SERIAL PRIMARY KEY,
+        reference_number VARCHAR(50) UNIQUE NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+        full_name VARCHAR(255) NOT NULL,
+        date_of_birth DATE NOT NULL,
+        gender VARCHAR(50),
+        phone VARCHAR(20) NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        nok_name VARCHAR(255) NOT NULL,
+        nok_phone VARCHAR(20) NOT NULL,
+        nok_relationship VARCHAR(50) NOT NULL,
+        employee_id VARCHAR(50) NOT NULL UNIQUE,
+        department VARCHAR(100) NOT NULL,
+        job_title VARCHAR(100) NOT NULL,
+        employment_type VARCHAR(50) NOT NULL,
+        employment_date DATE NOT NULL,
+        supervisor_name VARCHAR(255) NOT NULL,
+        supervisor_email VARCHAR(255) NOT NULL,
+        monthly_contribution DECIMAL(15,2) NOT NULL,
+        deduction_start_month VARCHAR(7) NOT NULL,
+        passport_photo TEXT,
+        reviewed_by INTEGER REFERENCES users(id),
+        reviewed_at TIMESTAMP,
+        rejection_reason TEXT,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
     // Create indexes for better performance
     await query('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
     await query('CREATE INDEX IF NOT EXISTS idx_users_staff_number ON users(staff_number)');
@@ -311,6 +342,10 @@ async function initializeDatabase() {
     await query('CREATE INDEX IF NOT EXISTS idx_monthly_contributions_user_id ON monthly_contributions(user_id)');
     await query('CREATE INDEX IF NOT EXISTS idx_admin_audit_log_user_id ON admin_audit_log(user_id)');
     await query('CREATE INDEX IF NOT EXISTS idx_admin_audit_log_login_time ON admin_audit_log(login_time DESC)');
+    await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_email ON membership_applications(email)');
+    await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_employee_id ON membership_applications(employee_id)');
+    await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_status ON membership_applications(status)');
+    await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_reference ON membership_applications(reference_number)');
 
     // Seed default admin
     const adminExists = await getQuery("SELECT id FROM users WHERE role = 'admin' LIMIT 1");

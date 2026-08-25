@@ -134,6 +134,7 @@ router.post('/', async (req, res) => {
 
   } catch (error) {
     console.error('Error submitting application:', error);
+    console.error('Error stack:', error.stack);
     res.status(500).json({ error: 'Failed to submit application. Please try again.' });
   }
 });
