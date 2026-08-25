@@ -203,7 +203,7 @@ document.addEventListener('input', e => {
       'Next of Kin': data.nokName || '—',
       'Next of Kin Phone': data.nokPhone || '—',
       'Next of Kin Relationship': data.nokRelationship || '—',
-      'Institutional Staff ID': data.employeeId || data.employee_id || '—',
+      'RMU Staff ID': data.employeeId || data.employee_id || '—',
       'Department': data.department || '—',
       'Job Title': data.jobTitle || data.job_title || '—',
       'Employment Type': data.employmentType || data.employment_type || '—',

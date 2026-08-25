@@ -224,7 +224,7 @@
                   <th>Name</th>
                   <th>Email</th>
                   <th>Phone</th>
-                  <th>Institutional Staff ID</th>
+                  <th>RMU Staff ID</th>
                   <th>Department</th>
                   <th class="text-right">Monthly Contribution</th>
                   <th>Status</th>
@@ -2159,7 +2159,7 @@ async function viewApplicationDetails(id) {
         <div><strong>Gender:</strong><br/>${app.gender}</div>
         <div><strong>Phone:</strong><br/>${app.phone}</div>
         <div><strong>Email:</strong><br/>${app.email}</div>
-        <div><strong>Institutional Staff ID:</strong><br/>${app.employee_id}</div>
+        <div><strong>RMU Staff ID:</strong><br/>${app.employee_id}</div>
         <div><strong>Department:</strong><br/>${app.department}</div>
         <div><strong>Job Title:</strong><br/>${app.job_title}</div>
         <div><strong>Employment Type:</strong><br/>${app.employment_type}</div>
@@ -2207,7 +2207,7 @@ async function approveApplication(id) {
     const response = await api.put(`/admin/applications/${id}/approve`, {});
     
     // Show success message with credentials
-    const message = `✅ Application approved successfully!\n\n📋 Account Details:\n━━━━━━━━━━━━━━━━━━━━━━\nWelfare ID: ${response.welfareId}\nInstitutional Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\n🔐 Login Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n⚠️ User must change password on first login`;
+    const message = `✅ Application approved successfully!\n\n📋 Account Details:\n━━━━━━━━━━━━━━━━━━━━━━\nWelfare ID: ${response.welfareId}\nRMU Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\n🔐 Login Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n⚠️ User must change password on first login`;
     
     alert(message);
     ui.toast.success('Application approved - Account created with Welfare ID: ' + response.welfareId);
