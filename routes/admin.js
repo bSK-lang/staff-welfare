@@ -978,6 +978,57 @@ router.put('/applications/:id/approve', async (req, res) => {
       return res.status(400).json({ error: 'Application has already been processed' });
     }
     
+    // Check if user with this email or employee_id already exists
+    const existingUser = await db.get(
+      'SELECT id FROM users WHERE email = ? OR staff_number = ?',
+      [application.email, application.employee_id]
+    );
+    
+    if (existingUser) {
+      return res.status(400).json({ 
+        error: 'A user with this email or employee ID already exists' 
+      });
+    }
+    
+    // Create user account with default password
+    const defaultPassword = 'password123';
+    const hashedPassword = bcrypt.hashSync(defaultPassword, 12);
+    
+    const userResult = await db.run(`
+      INSERT INTO users (staff_number, email, password, role, must_change_password)
+      VALUES (?, ?, ?, 'staff', 1)
+    `, [application.employee_id, application.email, hashedPassword]);
+    
+    const userId = userResult.lastInsertRowid || userResult.lastID;
+    
+    // Extract names from full_name
+    const nameParts = application.full_name.split(' ');
+    const surname = nameParts[0] || '';
+    const firstName = nameParts[1] || '';
+    const otherNames = nameParts.slice(2).join(' ') || null;
+    
+    // Create profile
+    await db.run(`
+      INSERT INTO profiles (
+        user_id, 
+        surname, 
+        first_name, 
+        other_names, 
+        phone, 
+        next_of_kin, 
+        next_of_kin_contact
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `, [
+      userId,
+      surname,
+      firstName,
+      otherNames,
+      application.phone,
+      application.nok_name,
+      application.nok_phone
+    ]);
+    
     // Update application status
     await db.run(`
       UPDATE membership_applications 
@@ -988,7 +1039,11 @@ router.put('/applications/:id/approve', async (req, res) => {
       WHERE id = ?
     `, [req.user.id, req.params.id]);
     
-    res.json({ message: 'Application approved successfully' });
+    res.json({ 
+      message: 'Application approved successfully. User account created with default password.',
+      email: application.email,
+      defaultPassword: defaultPassword
+    });
   } catch (err) {
     console.error('Error approving application:', err);
     res.status(500).json({ error: 'Server error: ' + err.message });

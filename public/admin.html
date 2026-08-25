@@ -2199,11 +2199,16 @@ async function viewApplicationDetails(id) {
 }
 
 async function approveApplication(id) {
-  if (!confirm('Are you sure you want to approve this application?')) return;
+  if (!confirm('Are you sure you want to approve this application?\n\nThis will create a staff account with the default password: password123')) return;
   
   try {
-    await api.put(`/admin/applications/${id}/approve`, {});
-    ui.toast.success('Application approved successfully');
+    const response = await api.put(`/admin/applications/${id}/approve`, {});
+    
+    // Show success message with credentials
+    const message = `Application approved successfully!\n\nUser account created:\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\nThe user must change their password on first login.`;
+    
+    alert(message);
+    ui.toast.success('Application approved and user account created');
     loadApplications();
   } catch (err) {
     console.error('Error approving application:', err);
