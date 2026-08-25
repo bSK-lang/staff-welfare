@@ -962,8 +962,17 @@ router.get('/applications/:id', async (req, res) => {
 });
 
 // PUT /api/admin/applications/:id/approve - Approve application
-router.put('/applications/:id/approve', async (req, res) => {
+router.put('/applications/:id/approve', [
+  body('welfare_id').notEmpty().trim().withMessage('Welfare ID is required')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
   const db = getDb();
+  const { welfare_id } = req.body;
+  
   try {
     const application = await db.get(
       'SELECT * FROM membership_applications WHERE id = ?',
@@ -978,15 +987,27 @@ router.put('/applications/:id/approve', async (req, res) => {
       return res.status(400).json({ error: 'Application has already been processed' });
     }
     
-    // Check if user with this email or employee_id already exists
-    const existingUser = await db.get(
-      'SELECT id FROM users WHERE email = ? OR staff_number = ?',
-      [application.email, application.employee_id]
+    // Check if user with this email already exists
+    const existingEmail = await db.get(
+      'SELECT id FROM users WHERE email = ?',
+      [application.email]
     );
     
-    if (existingUser) {
+    if (existingEmail) {
       return res.status(400).json({ 
-        error: 'A user with this email or employee ID already exists' 
+        error: 'A user with this email already exists' 
+      });
+    }
+    
+    // Check if welfare_id is already taken
+    const existingWelfareId = await db.get(
+      'SELECT id FROM users WHERE staff_number = ?',
+      [welfare_id]
+    );
+    
+    if (existingWelfareId) {
+      return res.status(400).json({ 
+        error: 'This welfare ID is already assigned to another member' 
       });
     }
     
@@ -997,7 +1018,7 @@ router.put('/applications/:id/approve', async (req, res) => {
     const userResult = await db.run(`
       INSERT INTO users (staff_number, email, password, role, must_change_password)
       VALUES (?, ?, ?, 'staff', 1)
-    `, [application.employee_id, application.email, hashedPassword]);
+    `, [welfare_id, application.email, hashedPassword]);
     
     const userId = userResult.lastInsertRowid || userResult.lastID;
     
@@ -1007,24 +1028,26 @@ router.put('/applications/:id/approve', async (req, res) => {
     const firstName = nameParts[1] || '';
     const otherNames = nameParts.slice(2).join(' ') || null;
     
-    // Create profile
+    // Create profile with institutional staff ID stored separately
     await db.run(`
       INSERT INTO profiles (
         user_id, 
         surname, 
         first_name, 
         other_names, 
-        phone, 
+        phone,
+        staff_school_id,
         next_of_kin, 
         next_of_kin_contact
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       userId,
       surname,
       firstName,
       otherNames,
       application.phone,
+      application.employee_id, // Store institutional staff ID in staff_school_id
       application.nok_name,
       application.nok_phone
     ]);
@@ -1042,6 +1065,8 @@ router.put('/applications/:id/approve', async (req, res) => {
     res.json({ 
       message: 'Application approved successfully. User account created with default password.',
       email: application.email,
+      welfareId: welfare_id,
+      institutionalStaffId: application.employee_id,
       defaultPassword: defaultPassword
     });
   } catch (err) {

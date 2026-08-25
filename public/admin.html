@@ -224,7 +224,7 @@
                   <th>Name</th>
                   <th>Email</th>
                   <th>Phone</th>
-                  <th>Staff ID</th>
+                  <th>Institutional Staff ID</th>
                   <th>Department</th>
                   <th class="text-right">Monthly Contribution</th>
                   <th>Status</th>
@@ -2159,7 +2159,7 @@ async function viewApplicationDetails(id) {
         <div><strong>Gender:</strong><br/>${app.gender}</div>
         <div><strong>Phone:</strong><br/>${app.phone}</div>
         <div><strong>Email:</strong><br/>${app.email}</div>
-        <div><strong>Staff ID:</strong><br/>${app.employee_id}</div>
+        <div><strong>Institutional Staff ID:</strong><br/>${app.employee_id}</div>
         <div><strong>Department:</strong><br/>${app.department}</div>
         <div><strong>Job Title:</strong><br/>${app.job_title}</div>
         <div><strong>Employment Type:</strong><br/>${app.employment_type}</div>
@@ -2199,13 +2199,25 @@ async function viewApplicationDetails(id) {
 }
 
 async function approveApplication(id) {
-  if (!confirm('Are you sure you want to approve this application?\n\nThis will create a staff account with the default password: password123')) return;
+  // Prompt for welfare ID
+  const welfareId = prompt('Please assign a Welfare ID for this member:\n\n(This will be their login username)');
+  
+  if (!welfareId || welfareId.trim() === '') {
+    ui.toast.error('Welfare ID is required to approve application');
+    return;
+  }
+  
+  const confirmMsg = `Are you sure you want to approve this application?\n\nWelfare ID: ${welfareId}\nDefault Password: password123\n\nThe user will login with their Welfare ID and must change their password on first login.`;
+  
+  if (!confirm(confirmMsg)) return;
   
   try {
-    const response = await api.put(`/admin/applications/${id}/approve`, {});
+    const response = await api.put(`/admin/applications/${id}/approve`, {
+      welfare_id: welfareId.trim()
+    });
     
     // Show success message with credentials
-    const message = `Application approved successfully!\n\nUser account created:\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\nThe user must change their password on first login.`;
+    const message = `Application approved successfully!\n\nUser account created:\nWelfare ID: ${response.welfareId}\nInstitutional Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\nLogin Instructions:\n- Username: ${response.welfareId}\n- Password: ${response.defaultPassword}\n- Must change password on first login`;
     
     alert(message);
     ui.toast.success('Application approved and user account created');
