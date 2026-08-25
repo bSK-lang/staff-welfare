@@ -372,20 +372,16 @@ router.post('/send-otp', [
     console.log('✅ OTP hash saved to database');
 
     // Send OTP via email
-    const { sendOTPEmail } = require('../services/emailService');
-    const fullName = user.first_name && user.surname 
-      ? `${user.first_name} ${user.surname}` 
-      : 'User';
-
+    let emailSent = false;
     try {
+      const { sendOTPEmail } = require('../services/emailService');
+      const fullName = user.first_name && user.surname 
+        ? `${user.first_name} ${user.surname}` 
+        : 'User';
+
       await sendOTPEmail(user.email, fullName, otpCode);
       console.log('✅ OTP email sent successfully');
-
-      res.json({
-        success: true,
-        message: 'OTP sent to your email address. Valid for 10 minutes.',
-        expiresIn: 600 // seconds
-      });
+      emailSent = true;
     } catch (emailError) {
       console.error('❌ Failed to send OTP email:', emailError);
       
@@ -398,7 +394,15 @@ router.post('/send-otp', [
       await db.run(clearQuery.sql, clearQuery.params);
 
       return res.status(500).json({ 
-        error: 'Failed to send verification email. Please try again.' 
+        error: 'Failed to send verification email. Please try again later or contact administrator.' 
+      });
+    }
+
+    if (emailSent) {
+      res.json({
+        success: true,
+        message: 'OTP sent to your email address. Valid for 10 minutes.',
+        expiresIn: 600 // seconds
       });
     }
   } catch (err) {
@@ -521,7 +525,7 @@ router.post('/reset-password', [
       await sendPasswordResetConfirmation(user.email, fullName);
       console.log('✅ Password reset confirmation email sent');
     } catch (emailError) {
-      console.error('⚠️  Failed to send confirmation email (non-critical):', emailError);
+      console.error('⚠️  Failed to send confirmation email (non-critical):', emailError.message || emailError);
     }
 
     res.json({

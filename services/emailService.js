@@ -1,7 +1,12 @@
 const { Resend } = require('resend');
 
 // Initialize Resend with API key from environment
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Validate API key exists before initializing
+if (!process.env.RESEND_API_KEY) {
+  console.warn('⚠️  RESEND_API_KEY not set. Email functionality will be disabled.');
+}
+
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 // TODO: Replace with verified domain email after domain verification
 // Current: Using Resend's test email for development
@@ -16,6 +21,10 @@ const FROM_NAME = 'RMU Staff Welfare Fund';
  * @returns {Promise<Object>} Resend API response
  */
 async function sendOTPEmail(recipientEmail, recipientName, otpCode) {
+  if (!resend) {
+    throw new Error('Email service not configured. Please contact administrator.');
+  }
+
   try {
     const response = await resend.emails.send({
       from: `${FROM_NAME} <${SENDER_EMAIL}>`,
@@ -143,6 +152,11 @@ This is an automated message, please do not reply.
  * @param {string} recipientName - User's full name
  */
 async function sendPasswordResetConfirmation(recipientEmail, recipientName) {
+  if (!resend) {
+    console.warn('⚠️  Email service not configured. Skipping confirmation email.');
+    return;
+  }
+
   try {
     const response = await resend.emails.send({
       from: `${FROM_NAME} <${SENDER_EMAIL}>`,
