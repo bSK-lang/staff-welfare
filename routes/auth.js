@@ -294,6 +294,14 @@ router.post('/verify-identity', [
 });
 
 // POST /api/auth/send-otp - Step 1: Verify user identity and send OTP
+// Temporarily disabled until RESEND_API_KEY is configured
+router.post('/send-otp', async (req, res) => {
+  res.status(503).json({ 
+    error: 'Password reset feature is temporarily unavailable. Please contact administrator.' 
+  });
+});
+
+/* ORIGINAL IMPLEMENTATION - Re-enable after adding RESEND_API_KEY to Vercel
 router.post('/send-otp', [
   body('email').isEmail().withMessage('Valid email is required'),
   body('staffId').notEmpty().withMessage('Staff ID is required'),
@@ -410,8 +418,17 @@ router.post('/send-otp', [
     res.status(500).json({ error: 'Server error during verification. Please try again.' });
   }
 });
+*/
 
 // POST /api/auth/reset-password - Step 2: Verify OTP and reset password
+// Temporarily disabled until RESEND_API_KEY is configured
+router.post('/reset-password', async (req, res) => {
+  res.status(503).json({ 
+    error: 'Password reset feature is temporarily unavailable. Please contact administrator.' 
+  });
+});
+
+/* ORIGINAL IMPLEMENTATION - Re-enable after adding RESEND_API_KEY to Vercel
 router.post('/reset-password', [
   body('email').isEmail().withMessage('Valid email is required'),
   body('otp').isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits'),
@@ -537,5 +554,6 @@ router.post('/reset-password', [
     res.status(500).json({ error: 'Server error during password reset. Please try again.' });
   }
 });
+*/
 
 module.exports = router;
