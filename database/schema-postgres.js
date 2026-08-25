@@ -95,7 +95,6 @@ async function initializeDatabase() {
         staff_number VARCHAR(50) UNIQUE NOT NULL,
         email VARCHAR(255) UNIQUE NOT NULL,
         password TEXT NOT NULL,
-        role VARCHAR(20) NOT NULL DEFAULT 'staff' CHECK(role IN ('staff','admin')),
         is_active INTEGER NOT NULL DEFAULT 1,
         must_change_password INTEGER NOT NULL DEFAULT 0,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -288,9 +287,24 @@ async function initializeDatabase() {
     `);
 
     await query(`
+      CREATE TABLE IF NOT EXISTS admins (
+        id SERIAL PRIMARY KEY,
+        username VARCHAR(50) UNIQUE NOT NULL,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        full_name VARCHAR(255) NOT NULL,
+        linked_staff_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        must_change_password INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
       CREATE TABLE IF NOT EXISTS admin_audit_log (
         id SERIAL PRIMARY KEY,
-        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        admin_id INTEGER NOT NULL REFERENCES admins(id) ON DELETE CASCADE,
         action VARCHAR(20) NOT NULL,
         login_time TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         logout_time TIMESTAMP,
@@ -344,10 +358,12 @@ async function initializeDatabase() {
     // Create indexes for better performance
     await query('CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)');
     await query('CREATE INDEX IF NOT EXISTS idx_users_staff_number ON users(staff_number)');
+    await query('CREATE INDEX IF NOT EXISTS idx_admins_username ON admins(username)');
+    await query('CREATE INDEX IF NOT EXISTS idx_admins_email ON admins(email)');
     await query('CREATE INDEX IF NOT EXISTS idx_loans_user_id ON loans(user_id)');
     await query('CREATE INDEX IF NOT EXISTS idx_loans_status ON loans(status)');
     await query('CREATE INDEX IF NOT EXISTS idx_monthly_contributions_user_id ON monthly_contributions(user_id)');
-    await query('CREATE INDEX IF NOT EXISTS idx_admin_audit_log_user_id ON admin_audit_log(user_id)');
+    await query('CREATE INDEX IF NOT EXISTS idx_admin_audit_log_admin_id ON admin_audit_log(admin_id)');
     await query('CREATE INDEX IF NOT EXISTS idx_admin_audit_log_login_time ON admin_audit_log(login_time DESC)');
     await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_email ON membership_applications(email)');
     await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_employee_id ON membership_applications(employee_id)');
@@ -355,20 +371,15 @@ async function initializeDatabase() {
     await query('CREATE INDEX IF NOT EXISTS idx_membership_applications_reference ON membership_applications(reference_number)');
 
     // Seed default admin
-    const adminExists = await getQuery("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
+    const adminExists = await getQuery("SELECT id FROM admins WHERE username = 'admin' LIMIT 1");
     if (!adminExists) {
       const hash = bcrypt.hashSync('Admin@1234', 12);
-      const adminResult = await query(`
-        INSERT INTO users (staff_number, email, password, role)
-        VALUES ($1, $2, $3, $4) RETURNING id
-      `, ['ADMIN001', 'admin@welfare.org', hash, 'admin']);
-
       await query(`
-        INSERT INTO profiles (user_id, first_name, surname)
-        VALUES ($1, $2, $3)
-      `, [adminResult.rows[0].id, 'System', 'Administrator']);
+        INSERT INTO admins (username, email, password, full_name)
+        VALUES ($1, $2, $3, $4)
+      `, ['admin', 'admin@welfare.org', hash, 'System Administrator']);
 
-      console.log('✅ Default admin created: admin@welfare.org / Admin@1234');
+      console.log('✅ Default admin created: admin / Admin@1234');
     }
 
     // Seed default landing page content

@@ -53,16 +53,15 @@ router.get('/audit-log', async (req, res) => {
       query = `
         SELECT 
           a.id,
-          a.user_id,
+          a.admin_id,
           a.action,
           a.login_time,
           a.logout_time,
           a.ip_address,
           a.user_agent,
-          u.email,
-          u.staff_number,
-          p.first_name,
-          p.surname,
+          ad.username,
+          ad.email,
+          ad.full_name,
           CASE 
             WHEN a.logout_time IS NULL THEN 
               EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - a.login_time))/60
@@ -70,9 +69,7 @@ router.get('/audit-log', async (req, res) => {
               EXTRACT(EPOCH FROM (a.logout_time - a.login_time))/60
           END as session_duration_minutes
         FROM admin_audit_log a
-        JOIN users u ON u.id = a.user_id
-        LEFT JOIN profiles p ON p.user_id = a.user_id
-        WHERE u.role = 'admin'
+        JOIN admins ad ON ad.id = a.admin_id
         ORDER BY a.login_time DESC
         LIMIT 500
       `;
@@ -81,16 +78,15 @@ router.get('/audit-log', async (req, res) => {
       query = `
         SELECT 
           a.id,
-          a.user_id,
+          a.admin_id,
           a.action,
           a.login_time,
           a.logout_time,
           a.ip_address,
           a.user_agent,
-          u.email,
-          u.staff_number,
-          p.first_name,
-          p.surname,
+          ad.username,
+          ad.email,
+          ad.full_name,
           CASE 
             WHEN a.logout_time IS NULL THEN 
               CAST((julianday('now') - julianday(a.login_time)) * 24 * 60 AS INTEGER)
@@ -98,9 +94,7 @@ router.get('/audit-log', async (req, res) => {
               CAST((julianday(a.logout_time) - julianday(a.login_time)) * 24 * 60 AS INTEGER)
           END as session_duration_minutes
         FROM admin_audit_log a
-        JOIN users u ON u.id = a.user_id
-        LEFT JOIN profiles p ON p.user_id = a.user_id
-        WHERE u.role = 'admin'
+        JOIN admins ad ON ad.id = a.admin_id
         ORDER BY a.login_time DESC
         LIMIT 500
       `;
@@ -130,6 +124,196 @@ router.delete('/audit-log', async (req, res) => {
   }
 });
 
+// ── Admin Management ─────────────────────────────────────────────────────────
+
+// GET /api/admin/admins - List all admin accounts
+router.get('/admins', async (req, res) => {
+  const db = getDb();
+  try {
+    const adminsQuery = adaptQuery(`
+      SELECT a.id, a.username, a.email, a.full_name, a.is_active, a.created_at,
+             a.linked_staff_id,
+             u.staff_number as linked_staff_number,
+             p.first_name || ' ' || p.surname as linked_staff_name
+      FROM admins a
+      LEFT JOIN users u ON u.id = a.linked_staff_id
+      LEFT JOIN profiles p ON p.user_id = a.linked_staff_id
+      ORDER BY a.created_at DESC
+    `, []);
+    
+    const admins = await db.all(adminsQuery.sql, adminsQuery.params);
+    res.json(admins || []);
+  } catch (err) {
+    console.error('Error fetching admins:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// POST /api/admin/admins - Create new admin account
+router.post('/admins', [
+  body('username').notEmpty().trim().isLength({ min: 3 }),
+  body('email').isEmail().normalizeEmail(),
+  body('full_name').notEmpty().trim(),
+  body('password').notEmpty().isLength({ min: 6 }),
+  body('linked_staff_id').optional().isInt()
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const db = getDb();
+  const { username, email, full_name, password, linked_staff_id } = req.body;
+
+  try {
+    // Check username uniqueness
+    const usernameQuery = adaptQuery('SELECT id FROM admins WHERE LOWER(username) = LOWER(?)', [username]);
+    const existingUsername = await db.get(usernameQuery.sql, usernameQuery.params);
+    if (existingUsername) {
+      return res.status(400).json({ error: 'Username already exists' });
+    }
+
+    // Check email uniqueness
+    const emailQuery = adaptQuery('SELECT id FROM admins WHERE LOWER(email) = LOWER(?)', [email]);
+    const existingEmail = await db.get(emailQuery.sql, emailQuery.params);
+    if (existingEmail) {
+      return res.status(400).json({ error: 'Email already exists' });
+    }
+
+    // If linked_staff_id provided, verify it exists
+    if (linked_staff_id) {
+      const staffQuery = adaptQuery('SELECT id FROM users WHERE id = ?', [linked_staff_id]);
+      const staff = await db.get(staffQuery.sql, staffQuery.params);
+      if (!staff) {
+        return res.status(400).json({ error: 'Linked staff member not found' });
+      }
+    }
+
+    // Hash password
+    const hash = bcrypt.hashSync(password, 12);
+
+    // Insert admin
+    const insertQuery = adaptQuery(
+      `INSERT INTO admins (username, email, full_name, password, linked_staff_id)
+       VALUES (?, ?, ?, ?, ?)`,
+      [username, email, full_name, hash, linked_staff_id || null]
+    );
+    const result = await db.run(insertQuery.sql, insertQuery.params);
+
+    res.status(201).json({
+      message: 'Admin account created successfully',
+      admin: {
+        id: result.lastID,
+        username,
+        email,
+        full_name
+      }
+    });
+  } catch (err) {
+    console.error('Error creating admin:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// POST /api/admin/admins/from-staff/:staffId - Create admin account from existing staff
+router.post('/admins/from-staff/:staffId', [
+  body('username').notEmpty().trim().isLength({ min: 3 }),
+  body('password').notEmpty().isLength({ min: 6 })
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const { staffId } = req.params;
+  const { username, password } = req.body;
+  const db = getDb();
+
+  try {
+    // Get staff details
+    const staffQuery = adaptQuery(`
+      SELECT u.id, u.email, p.first_name, p.surname
+      FROM users u
+      LEFT JOIN profiles p ON p.user_id = u.id
+      WHERE u.id = ?
+    `, [staffId]);
+    const staff = await db.get(staffQuery.sql, staffQuery.params);
+
+    if (!staff) {
+      return res.status(404).json({ error: 'Staff member not found' });
+    }
+
+    // Check username uniqueness
+    const usernameQuery = adaptQuery('SELECT id FROM admins WHERE LOWER(username) = LOWER(?)', [username]);
+    const existingUsername = await db.get(usernameQuery.sql, usernameQuery.params);
+    if (existingUsername) {
+      return res.status(400).json({ error: 'Username already exists' });
+    }
+
+    // Check if staff already has admin account
+    const linkedQuery = adaptQuery('SELECT id FROM admins WHERE linked_staff_id = ?', [staffId]);
+    const existingAdmin = await db.get(linkedQuery.sql, linkedQuery.params);
+    if (existingAdmin) {
+      return res.status(400).json({ error: 'This staff member already has an admin account' });
+    }
+
+    const full_name = `${staff.first_name} ${staff.surname}`.trim();
+    const admin_email = `admin.${staff.email}`; // Different email for admin account
+
+    // Hash password
+    const hash = bcrypt.hashSync(password, 12);
+
+    // Insert admin linked to staff
+    const insertQuery = adaptQuery(
+      `INSERT INTO admins (username, email, full_name, password, linked_staff_id)
+       VALUES (?, ?, ?, ?, ?)`,
+      [username, admin_email, full_name, hash, staffId]
+    );
+    const result = await db.run(insertQuery.sql, insertQuery.params);
+
+    res.status(201).json({
+      message: 'Admin account created successfully. Staff can now login with both accounts.',
+      admin: {
+        id: result.lastID,
+        username,
+        email: admin_email,
+        full_name,
+        linked_staff_id: staffId
+      },
+      info: {
+        staff_login: `Uses their welfare ID/email and staff password`,
+        admin_login: `Uses username "${username}" and the new admin password`
+      }
+    });
+  } catch (err) {
+    console.error('Error creating admin from staff:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// DELETE /api/admin/admins/:id - Deactivate admin account
+router.delete('/admins/:id', async (req, res) => {
+  const { id } = req.params;
+  const db = getDb();
+
+  try {
+    // Prevent deleting last admin
+    const countQuery = adaptQuery('SELECT COUNT(*) as count FROM admins WHERE is_active = 1', []);
+    const count = await db.get(countQuery.sql, countQuery.params);
+    
+    if (parseInt(count.count) <= 1) {
+      return res.status(400).json({ error: 'Cannot deactivate the last active admin account' });
+    }
+
+    const updateQuery = adaptQuery(
+      'UPDATE admins SET is_active = 0, updated_at = datetime(\'now\') WHERE id = ?',
+      [id]
+    );
+    await db.run(updateQuery.sql, updateQuery.params);
+
+    res.json({ message: 'Admin account deactivated successfully' });
+  } catch (err) {
+    console.error('Error deactivating admin:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // ── User Management ──────────────────────────────────────────────────────────
 
 // GET /api/admin/staff  – list all staff
@@ -137,7 +321,7 @@ router.get('/staff', async (req, res) => {
   const db = getDb();
   try {
     const staff = await db.all(`
-      SELECT u.id, u.staff_number, u.email, u.role, u.is_active, u.created_at,
+      SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at,
              p.first_name, p.surname, p.other_names, p.phone, 
              p.staff_school_id, p.next_of_kin, p.next_of_kin_contact
       FROM users u
@@ -176,8 +360,8 @@ router.post('/staff', [
 
     // Create user with must_change_password flag
     const userResult = await db.run(`
-      INSERT INTO users (staff_number, email, password, role, must_change_password) 
-      VALUES (?, ?, ?, 'staff', 1)
+      INSERT INTO users (staff_number, email, password, must_change_password) 
+      VALUES (?, ?, ?, 1)
     `, [staff_number, email, hash]);
 
     const userId = userResult.lastInsertRowid;

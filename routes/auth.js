@@ -5,9 +5,9 @@ const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const { getDb, adaptQuery } = require('../database/db-adapter');
 
-// POST /api/auth/login
+// POST /api/auth/login - Staff login (uses email/welfare ID)
 router.post('/login', [
-  body('email').isEmail(),
+  body('email').notEmpty(),
   body('password').notEmpty()
 ], async (req, res) => {
   const errors = validationResult(req);
@@ -19,12 +19,15 @@ router.post('/login', [
   const db = getDb();
 
   try {
-    // Find user by email (case-insensitive)
-    const query = adaptQuery('SELECT * FROM users WHERE LOWER(email) = LOWER(?)', [email]);
+    // Find user by email or staff_number (case-insensitive)
+    const query = adaptQuery(
+      'SELECT * FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(staff_number) = LOWER(?)', 
+      [email, email]
+    );
     const user = await db.get(query.sql, query.params);
 
     if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(401).json({ error: 'Invalid credentials' });
     }
 
     if (!user.is_active) {
@@ -39,28 +42,17 @@ router.post('/login', [
 
     const passwordMatch = bcrypt.compareSync(password, user.password);
     if (!passwordMatch) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(401).json({ error: 'Invalid credentials' });
     }
 
     const profileQuery = adaptQuery('SELECT first_name, surname FROM profiles WHERE user_id = ?', [user.id]);
     const profile = await db.get(profileQuery.sql, profileQuery.params);
 
     const token = jwt.sign(
-      { id: user.id, role: user.role, staff_number: user.staff_number },
+      { id: user.id, type: 'staff', staff_number: user.staff_number },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
     );
-
-    // Log admin login to audit log
-    if (user.role === 'admin') {
-      const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress || req.ip;
-      const userAgent = req.headers['user-agent'] || 'Unknown';
-      
-      await db.run(`
-        INSERT INTO admin_audit_log (user_id, action, login_time, ip_address, user_agent, session_token)
-        VALUES (?, ?, datetime('now'), ?, ?, ?)
-      `, [user.id, 'login', ipAddress, userAgent, token.substring(0, 20)]);
-    }
 
     res.json({
       token,
@@ -69,12 +61,82 @@ router.post('/login', [
         id: user.id,
         staff_number: user.staff_number,
         email: user.email,
-        role: user.role,
+        type: 'staff',
         name: profile ? `${profile.first_name} ${profile.surname}` : user.staff_number
       }
     });
   } catch (err) {
     console.error('Login error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// POST /api/auth/admin-login - Admin login (uses username)
+router.post('/admin-login', [
+  body('username').notEmpty(),
+  body('password').notEmpty()
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
+  const { username, password } = req.body;
+  const db = getDb();
+
+  try {
+    // Find admin by username (case-insensitive)
+    const query = adaptQuery('SELECT * FROM admins WHERE LOWER(username) = LOWER(?)', [username]);
+    const admin = await db.get(query.sql, query.params);
+
+    if (!admin) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    if (!admin.is_active) {
+      return res.status(403).json({ error: 'Account is deactivated. Contact system administrator.' });
+    }
+
+    if (!admin.password) {
+      console.error('Admin has NULL password:', admin.username);
+      return res.status(500).json({ error: 'Account setup incomplete.' });
+    }
+
+    const passwordMatch = bcrypt.compareSync(password, admin.password);
+    if (!passwordMatch) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    const token = jwt.sign(
+      { id: admin.id, type: 'admin', username: admin.username },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
+    );
+
+    // Log admin login to audit log
+    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress || req.ip;
+    const userAgent = req.headers['user-agent'] || 'Unknown';
+    
+    const auditQuery = adaptQuery(
+      `INSERT INTO admin_audit_log (admin_id, action, login_time, ip_address, user_agent, session_token)
+       VALUES (?, ?, datetime('now'), ?, ?, ?)`,
+      [admin.id, 'login', ipAddress, userAgent, token.substring(0, 20)]
+    );
+    await db.run(auditQuery.sql, auditQuery.params);
+
+    res.json({
+      token,
+      must_change_password: Boolean(admin.must_change_password),
+      user: {
+        id: admin.id,
+        username: admin.username,
+        email: admin.email,
+        type: 'admin',
+        name: admin.full_name
+      }
+    });
+  } catch (err) {
+    console.error('Admin login error:', err);
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
@@ -118,7 +180,7 @@ router.post('/logout', authenticateToken, async (req, res) => {
   
   try {
     // Only log logout for admins
-    if (req.user.role === 'admin') {
+    if (req.user.type === 'admin') {
       // Try to find by session token first
       const token = req.headers.authorization?.split(' ')[1];
       const sessionToken = token ? token.substring(0, 20) : '';
@@ -127,25 +189,27 @@ router.post('/logout', authenticateToken, async (req, res) => {
       
       // First try: match by session token
       if (sessionToken) {
-        recentLogin = await db.get(`
+        const sessionQuery = adaptQuery(`
           SELECT id FROM admin_audit_log 
-          WHERE user_id = ? 
+          WHERE admin_id = ? 
             AND logout_time IS NULL 
             AND session_token = ?
           ORDER BY login_time DESC 
           LIMIT 1
         `, [req.user.id, sessionToken]);
+        recentLogin = await db.get(sessionQuery.sql, sessionQuery.params);
       }
       
-      // Fallback: if no match, get the most recent active session for this user
+      // Fallback: if no match, get the most recent active session for this admin
       if (!recentLogin) {
-        recentLogin = await db.get(`
+        const fallbackQuery = adaptQuery(`
           SELECT id FROM admin_audit_log 
-          WHERE user_id = ? 
+          WHERE admin_id = ? 
             AND logout_time IS NULL
           ORDER BY login_time DESC 
           LIMIT 1
         `, [req.user.id]);
+        recentLogin = await db.get(fallbackQuery.sql, fallbackQuery.params);
       }
       
       if (recentLogin) {
@@ -157,9 +221,9 @@ router.post('/logout', authenticateToken, async (req, res) => {
           [recentLogin.id]
         );
         await db.run(updateQuery.sql, updateQuery.params);
-        console.log(`✅ Admin logout recorded for user ${req.user.id}, session ${recentLogin.id}`);
+        console.log(`✅ Admin logout recorded for admin ${req.user.id}, session ${recentLogin.id}`);
       } else {
-        console.log(`⚠️  No active login session found for user ${req.user.id}`);
+        console.log(`⚠️  No active login session found for admin ${req.user.id}`);
       }
     }
     

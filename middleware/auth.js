@@ -11,43 +11,69 @@ function authenticateToken(req, res, next) {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    // Verify user still exists and is active
-    const query = adaptQuery(
-      'SELECT id, staff_number, email, role, is_active, must_change_password FROM users WHERE id = ?',
-      [decoded.id]
-    );
-    getDb().get(query.sql, query.params).then(user => {
-      if (!user || !user.is_active) {
-        return res.status(401).json({ error: 'Account not found or deactivated' });
-      }
-      
-      // Check if staff needs to change password (except for change-password endpoint)
-      if (user.role === 'staff' && user.must_change_password === 1 && !req.path.includes('/change-password')) {
-        return res.status(403).json({ 
-          error: 'Password change required',
-          must_change_password: true 
-        });
-      }
-      
-      req.user = user;
-      next();
-    }).catch(err => {
-      return res.status(500).json({ error: 'Server error' });
-    });
+    
+    // Check if it's a staff or admin token
+    if (decoded.type === 'admin') {
+      // Verify admin still exists and is active
+      const query = adaptQuery(
+        'SELECT id, username, email, is_active, must_change_password, linked_staff_id FROM admins WHERE id = ?',
+        [decoded.id]
+      );
+      getDb().get(query.sql, query.params).then(admin => {
+        if (!admin || !admin.is_active) {
+          return res.status(401).json({ error: 'Account not found or deactivated' });
+        }
+        
+        req.user = {
+          ...admin,
+          type: 'admin'
+        };
+        next();
+      }).catch(err => {
+        return res.status(500).json({ error: 'Server error' });
+      });
+    } else {
+      // Staff token - verify user still exists and is active
+      const query = adaptQuery(
+        'SELECT id, staff_number, email, is_active, must_change_password FROM users WHERE id = ?',
+        [decoded.id]
+      );
+      getDb().get(query.sql, query.params).then(user => {
+        if (!user || !user.is_active) {
+          return res.status(401).json({ error: 'Account not found or deactivated' });
+        }
+        
+        // Check if staff needs to change password (except for change-password endpoint)
+        if (user.must_change_password === 1 && !req.path.includes('/change-password')) {
+          return res.status(403).json({ 
+            error: 'Password change required',
+            must_change_password: true 
+          });
+        }
+        
+        req.user = {
+          ...user,
+          type: 'staff'
+        };
+        next();
+      }).catch(err => {
+        return res.status(500).json({ error: 'Server error' });
+      });
+    }
   } catch (err) {
     return res.status(403).json({ error: 'Invalid or expired token' });
   }
 }
 
 function requireAdmin(req, res, next) {
-  if (req.user.role !== 'admin') {
+  if (req.user.type !== 'admin') {
     return res.status(403).json({ error: 'Admin access required' });
   }
   next();
 }
 
 function requireStaff(req, res, next) {
-  if (req.user.role !== 'staff' && req.user.role !== 'admin') {
+  if (req.user.type !== 'staff' && req.user.type !== 'admin') {
     return res.status(403).json({ error: 'Staff access required' });
   }
   next();
