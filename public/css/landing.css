@@ -1196,7 +1196,12 @@ textarea.form-control { resize: vertical; min-height: 120px; line-height: 1.6; }
 }
 
 .form-card[data-step] {
+  display: none;
   animation: fadeSlideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.form-card[data-step].active {
+  display: block;
 }
 
 @keyframes fadeSlideIn {
