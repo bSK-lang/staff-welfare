@@ -874,13 +874,13 @@
 <script>
 // -- Auth Guard --------------------------------------------------------------
 const currentUser = getUser();
-if (!currentUser || currentUser.role !== 'admin') {
+if (!currentUser || (currentUser.type !== 'admin' && currentUser.role !== 'admin')) {
   // Only save redirect if not from browser back/forward navigation
   if (performance.navigation.type !== 2) {
     // Removed: No longer saving redirect URL - always go to dashboard after login
     // sessionStorage.setItem('redirect_after_login', window.location.pathname);
   }
-  window.location.replace('/login'); // Use replace to avoid back button issues
+  window.location.replace('/admin/login'); // Redirect to admin login, not staff login
 } else {
   // Show app shell after authentication verified
   document.querySelector('.app-shell').classList.add('authenticated');
@@ -914,7 +914,7 @@ function logout() {
   // Call logout API to record logout time for admins
   api.post('/auth/logout').catch(err => console.error('Logout tracking error:', err));
   clearSession();
-  window.location.href = '/login';
+  window.location.href = '/admin/login';
 }
 
 // Toggle sidebar open/close
@@ -1326,7 +1326,7 @@ async function handleBulkUpload(event) {
     const token = localStorage.getItem('wf_token');
     if (!token) {
       toast('Session expired. Please log in again.', 'error');
-      window.location.href = '/login';
+      window.location.href = '/admin/login';
       return;
     }
     
@@ -1346,7 +1346,7 @@ async function handleBulkUpload(event) {
       localStorage.removeItem('wf_token');
       localStorage.removeItem('wf_user');
       toast('Session expired. Please log in again.', 'error');
-      window.location.href = '/login';
+      window.location.href = '/admin/login';
       return;
     }
 
@@ -1564,7 +1564,7 @@ async function handleContributionsBulkUpload(event) {
     const token = localStorage.getItem('wf_token');
     if (!token) {
       toast('Session expired. Please log in again.', 'error');
-      window.location.href = '/login';
+      window.location.href = '/admin/login';
       return;
     }
     
@@ -1583,7 +1583,7 @@ async function handleContributionsBulkUpload(event) {
       localStorage.removeItem('wf_token');
       localStorage.removeItem('wf_user');
       toast('Session expired. Please log in again.', 'error');
-      window.location.href = '/login';
+      window.location.href = '/admin/login';
       return;
     }
 
@@ -1933,7 +1933,7 @@ async function updateAdminProfile(e) {
     // If email or password changed, logout after 2 seconds
     setTimeout(() => {
       clearSession();
-      window.location.href = '/login';
+      window.location.href = '/admin/login';
     }, 2000);
     
   } catch(e) { 
@@ -2053,7 +2053,7 @@ async function handleHistoricalUpload(event, endpoint, dataType) {
     const token = localStorage.getItem('wf_token');
     if (!token) {
       toast('Session expired. Please log in again.', 'error');
-      window.location.href = '/login';
+      window.location.href = '/admin/login';
       return;
     }
     
@@ -2072,7 +2072,7 @@ async function handleHistoricalUpload(event, endpoint, dataType) {
       localStorage.removeItem('wf_token');
       localStorage.removeItem('wf_user');
       toast('Session expired. Please log in again.', 'error');
-      window.location.href = '/login';
+      window.location.href = '/admin/login';
       return;
     }
 
