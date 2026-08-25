@@ -1601,3 +1601,12 @@ textarea.form-control { resize: vertical; min-height: 120px; line-height: 1.6; }
   .footer-bottom { flex-direction: column; text-align: center; }
   .tabs { flex-wrap: wrap; width: 100%; }
 }
+
+/* Text transformation helpers */
+.text-capitalize {
+  text-transform: capitalize;
+}
+
+.text-uppercase {
+  text-transform: uppercase;
+}

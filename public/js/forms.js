@@ -390,6 +390,29 @@ document.addEventListener('input', e => {
   }
 })();
 
+/* ---- TEXT FORMATTING ---- */
+(function initTextFormatting() {
+  // Capitalize each word in name fields
+  document.querySelectorAll('.text-capitalize').forEach(input => {
+    input.addEventListener('input', function() {
+      // Capitalize first letter of each word
+      const words = this.value.split(' ');
+      const capitalized = words.map(word => {
+        if (word.length === 0) return word;
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      });
+      this.value = capitalized.join(' ');
+    });
+  });
+  
+  // Convert to uppercase for staff ID fields
+  document.querySelectorAll('.text-uppercase').forEach(input => {
+    input.addEventListener('input', function() {
+      this.value = this.value.toUpperCase();
+    });
+  });
+})();
+
 /* ---- PHONE NUMBER PREFIX ---- */
 (function initPhonePrefix() {
   // Handle phone number fields with Ghana prefix
