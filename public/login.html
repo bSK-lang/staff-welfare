@@ -40,7 +40,7 @@
   
   <div style="margin-top:20px;text-align:center;font-size:13px;color:var(--text-muted);">
     <p>Enter your staff credentials to access the portal</p>
-    <a href="/forgot-password" style="color:var(--primary);text-decoration:underline;">
+    <a href="#" onclick="showForgotPasswordModal(); return false;" style="color:var(--primary);text-decoration:underline;">
       Forgot Password?
     </a>
   </div>
@@ -128,6 +128,148 @@
   } else {
     console.error('Login form not found!');
   }
+
+  // Forgot Password Modal Functions
+  function showForgotPasswordModal() {
+    const modal = document.getElementById('forgotPasswordModal');
+    if (modal) {
+      modal.style.display = 'flex';
+      document.getElementById('forgotPasswordForm').reset();
+      document.getElementById('fpError').style.display = 'none';
+      document.getElementById('fpSuccess').style.display = 'none';
+    }
+  }
+
+  function closeForgotPasswordModal() {
+    const modal = document.getElementById('forgotPasswordModal');
+    if (modal) {
+      modal.style.display = 'none';
+    }
+  }
+
+  // Close modal when clicking outside
+  window.addEventListener('click', function(e) {
+    const modal = document.getElementById('forgotPasswordModal');
+    if (e.target === modal) {
+      closeForgotPasswordModal();
+    }
+  });
+
+  // Handle forgot password form submission
+  document.addEventListener('DOMContentLoaded', function() {
+    const fpForm = document.getElementById('forgotPasswordForm');
+    if (fpForm) {
+      fpForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const btn = e.target.querySelector('button[type=submit]');
+        const errEl = document.getElementById('fpError');
+        const successEl = document.getElementById('fpSuccess');
+        
+        errEl.style.display = 'none';
+        successEl.style.display = 'none';
+
+        const origText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner"></span> Verifying...';
+        btn.disabled = true;
+
+        try {
+          const email = document.getElementById('fpEmail').value.trim();
+          const staffId = document.getElementById('fpStaffId').value.trim();
+          const welfareId = document.getElementById('fpWelfareId').value.trim();
+          
+          console.log('Verifying identity:', { email, staffId, welfareId });
+          
+          const data = await api.post('/auth/verify-identity', { 
+            email, 
+            staff_id: staffId, 
+            welfare_id: welfareId 
+          });
+          
+          console.log('Identity verification response:', data);
+          
+          if (data.verified && data.full_name) {
+            successEl.innerHTML = `
+              <div style="text-align:center;">
+                <i class="fa-solid fa-circle-check" style="font-size:48px;color:#15803d;margin-bottom:12px;"></i>
+                <h3 style="margin:0 0 8px 0;color:#15803d;">Identity Verified</h3>
+                <p style="margin:0 0 16px 0;font-size:15px;">Account found for:</p>
+                <div style="background:#dcfce7;padding:16px;border-radius:8px;margin-bottom:16px;">
+                  <div style="font-size:20px;font-weight:700;color:#15803d;">${data.full_name}</div>
+                  <div style="font-size:13px;color:#15803d;margin-top:4px;">${data.welfare_id} • ${data.email}</div>
+                </div>
+                <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px;">
+                  Please contact the system administrator to reset your password.
+                </p>
+                <button onclick="closeForgotPasswordModal()" class="btn btn-primary" style="width:100%;">
+                  Close
+                </button>
+              </div>
+            `;
+            successEl.style.display = 'block';
+            
+            // Hide the form
+            document.getElementById('fpFormFields').style.display = 'none';
+          } else {
+            throw new Error('Unable to verify identity');
+          }
+        } catch (err) {
+          console.error('Forgot password error:', err);
+          errEl.textContent = err.message || 'The provided information does not match our records. Please verify your details and try again.';
+          errEl.style.display = 'block';
+        } finally {
+          btn.innerHTML = origText;
+          btn.disabled = false;
+        }
+      });
+    }
+  });
 </script>
+
+<!-- Forgot Password Modal -->
+<div id="forgotPasswordModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;justify-content:center;align-items:center;padding:20px;">
+  <div style="background:white;border-radius:12px;width:100%;max-width:480px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+      <h2 style="margin:0;font-size:24px;color:var(--text);">Forgot Password?</h2>
+      <button onclick="closeForgotPasswordModal()" style="background:none;border:none;font-size:24px;color:var(--text-muted);cursor:pointer;padding:0;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:4px;">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    
+    <p style="color:var(--text-muted);font-size:14px;margin-bottom:24px;">
+      Please provide your information below to verify your identity. If all details match, we'll display your account information.
+    </p>
+
+    <div id="fpSuccess" style="display:none;"></div>
+
+    <form id="forgotPasswordForm">
+      <div id="fpFormFields">
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label">Email Address <span style="color:#dc2626;">*</span></label>
+          <input type="email" id="fpEmail" class="form-control" placeholder="your.email@example.com" required/>
+        </div>
+        
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label">Staff ID <span style="color:#dc2626;">*</span></label>
+          <input type="text" id="fpStaffId" class="form-control" placeholder="e.g., RMU12345" required/>
+          <p class="form-hint">Your RMU staff identification number</p>
+        </div>
+        
+        <div class="form-group" style="margin-bottom:24px;">
+          <label class="form-label">Welfare ID <span style="color:#dc2626;">*</span></label>
+          <input type="text" id="fpWelfareId" class="form-control" placeholder="e.g., RMUSWF001" required/>
+          <p class="form-hint">Your Staff Welfare Fund membership ID</p>
+        </div>
+
+        <div id="fpError" style="display:none;margin-bottom:16px;padding:12px 14px;background:#fee2e2;border-radius:8px;color:#dc2626;font-size:13px;"></div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;">
+          <i class="fa-solid fa-shield-check" style="margin-right:8px;"></i> Verify Identity
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
 </body>
 </html>
