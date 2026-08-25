@@ -213,21 +213,70 @@ document.addEventListener('input', e => {
   // Submit
   const submitBtn = document.getElementById('form-submit');
   if (submitBtn) {
-    submitBtn.addEventListener('click', () => {
+    submitBtn.addEventListener('click', async () => {
+      if (!validateCurrentStep()) {
+        if (window.RSWF) RSWF.toast.show('Please fix the errors', 'Fill in all required fields before submitting.', 'error');
+        return;
+      }
+
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<span class="spinner spinner-sm"></span> Submitting...';
-      setTimeout(() => {
-        const ref = 'RSWF-2026-' + Math.floor(10000 + Math.random() * 90000);
+
+      try {
+        // Collect form data
+        const formData = new FormData(form);
+        const data = {};
+        
+        // Convert FormData to JSON object
+        formData.forEach((value, key) => {
+          if (key !== 'passportPhoto' && key !== 'termsAgreed') {
+            data[key] = value;
+          }
+        });
+
+        // Submit to API
+        const response = await fetch('/api/applications', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Failed to submit application');
+        }
+
+        // Show success with real reference number
         const successEl = document.getElementById('form-success');
         const formEl = document.getElementById('form-card');
+        
         if (successEl) {
           successEl.classList.remove('hidden');
           const refEl = successEl.querySelector('.success-ref');
-          if (refEl) refEl.textContent = ref;
+          if (refEl) refEl.textContent = result.referenceNumber;
         }
         if (formEl) formEl.classList.add('hidden');
+        
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 2000);
+        
+        if (window.RSWF) {
+          RSWF.toast.show('Application Submitted!', 'Your application has been received successfully.', 'success');
+        }
+
+      } catch (error) {
+        console.error('Submission error:', error);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit Application';
+        
+        if (window.RSWF) {
+          RSWF.toast.show('Submission Failed', error.message || 'Please try again later.', 'error');
+        } else {
+          alert('Failed to submit application: ' + error.message);
+        }
+      }
     });
   }
 
