@@ -62,6 +62,7 @@ router.get('/audit-log', async (req, res) => {
           ad.username,
           ad.email,
           ad.full_name,
+          u.staff_number as welfare_id,
           CASE 
             WHEN a.logout_time IS NULL THEN 
               EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - a.login_time))/60
@@ -70,6 +71,7 @@ router.get('/audit-log', async (req, res) => {
           END as session_duration_minutes
         FROM admin_audit_log a
         JOIN admins ad ON ad.id = a.admin_id
+        LEFT JOIN users u ON u.id = ad.linked_staff_id
         ORDER BY a.login_time DESC
         LIMIT 500
       `;
@@ -87,6 +89,7 @@ router.get('/audit-log', async (req, res) => {
           ad.username,
           ad.email,
           ad.full_name,
+          u.staff_number as welfare_id,
           CASE 
             WHEN a.logout_time IS NULL THEN 
               CAST((julianday('now') - julianday(a.login_time)) * 24 * 60 AS INTEGER)
@@ -95,6 +98,7 @@ router.get('/audit-log', async (req, res) => {
           END as session_duration_minutes
         FROM admin_audit_log a
         JOIN admins ad ON ad.id = a.admin_id
+        LEFT JOIN users u ON u.id = ad.linked_staff_id
         ORDER BY a.login_time DESC
         LIMIT 500
       `;

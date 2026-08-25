@@ -526,6 +526,7 @@
               <thead>
                 <tr>
                   <th>Admin Name</th>
+                  <th>Welfare ID</th>
                   <th>Email</th>
                   <th>Login Time</th>
                   <th>Logout Time</th>
@@ -534,7 +535,7 @@
                   <th>Status</th>
                 </tr>
               </thead>
-              <tbody id="audit-log-table"><tr><td colspan="7" class="table-empty">Loading�</td></tr></tbody>
+              <tbody id="audit-log-table"><tr><td colspan="8" class="table-empty">Loading…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1764,7 +1765,7 @@ async function loadStaffLedger() {
 // -- Audit Log / Timestamp ----------------------------------------------------
 async function loadAuditLog() {
   const tbody = document.getElementById('audit-log-table');
-  tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Loading...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="8" class="table-empty">Loading...</td></tr>';
   
   try {
     console.log('Fetching audit log...');
@@ -1772,7 +1773,7 @@ async function loadAuditLog() {
     console.log('Audit log response:', logs);
     
     if (!logs || logs.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="table-empty">No login records found. Login records will appear here after you log out and log back in.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="table-empty">No login records found. Login records will appear here after you log out and log back in.</td></tr>';
       return;
     }
     
@@ -1807,10 +1808,12 @@ async function loadAuditLog() {
         ? '<span class="badge badge-gray">Logged Out</span>'
         : '<span class="badge badge-success">Active</span>';
       
-      const ipAddress = log.ip_address || '�';
+      const ipAddress = log.ip_address || '—';
+      const welfareId = log.welfare_id || '<span class="text-muted">—</span>';
       
       return `<tr>
         <td>${adminName}</td>
+        <td>${welfareId}</td>
         <td>${log.email}</td>
         <td>${loginTime}</td>
         <td>${logoutTime}</td>
