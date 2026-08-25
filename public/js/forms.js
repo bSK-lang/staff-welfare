@@ -405,7 +405,7 @@ document.addEventListener('input', e => {
     btn.innerHTML = '<span class="spinner spinner-sm"></span> Logging in...';
     setTimeout(() => {
       // Simulate login - redirect to dashboard
-      window.location.href = 'dashboard.html';
+      window.location.href = '/staff';
     }, 1500);
   });
 

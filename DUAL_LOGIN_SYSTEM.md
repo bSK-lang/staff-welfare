@@ -156,12 +156,12 @@ POST /api/auth/admin-login
 | Admin | `john.admin` | `AdminPass456!` | Admin Dashboard |
 
 **To access staff functions**:
-- Goes to login page
+- Goes to login page at `/login`
 - Enters: `RMUSWF015` / `MyStaffPass123`
 - Accesses staff dashboard (view own contributions, loans, benefits)
 
 **To access admin functions**:
-- Goes to admin login page
+- Goes to admin login page at `/admin/login`
 - Enters: `john.admin` / `AdminPass456!`
 - Accesses admin dashboard (manage all staff, approve applications, system settings)
 
@@ -219,16 +219,16 @@ This will:
 
 ### Login Page Updates
 
-**Staff Login** (`/login.html`):
+**Staff Login** (`/login`):
 ```javascript
 // POST to /api/auth/login
-// On success: redirect to /staff/dashboard.html
+// On success: redirect to /staff
 ```
 
-**Admin Login** (`/admin/login.html` - create if doesn't exist):
+**Admin Login** (`/admin/login`):
 ```javascript
 // POST to /api/auth/admin-login
-// On success: redirect to /admin/dashboard.html
+// On success: redirect to /admin
 ```
 
 ### Token Storage
@@ -239,8 +239,8 @@ localStorage.setItem('authToken', token);
 localStorage.setItem('accountType', user.type); // 'staff' or 'admin'
 
 // Route protection
-if (accountType === 'admin' && !window.location.pathname.startsWith('/admin/')) {
-  window.location.href = '/admin/dashboard.html';
+if (accountType === 'admin' && !window.location.pathname.startsWith('/admin')) {
+  window.location.href = '/admin';
 }
 ```
 
