@@ -71,6 +71,17 @@ app.use('/api/applications',  require('./routes/applications'));
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Health check endpoint for debugging
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    database: usePostgres ? 'PostgreSQL' : 'SQLite',
+    dbInitialized: dbInitialized,
+    environment: process.env.NODE_ENV || 'development',
+    timestamp: new Date().toISOString()
+  });
+});
+
 // ── Clean URL Routes (without .html) ──────────────────────────────────────────
 // Portal routes
 app.get('/login', (req, res) => {
@@ -164,8 +175,16 @@ app.get('*', (req, res) => {
 
 // ── Global error handler ──────────────────────────────────────────────────────
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Internal server error' });
+  console.error('Global error handler:', {
+    error: err.message,
+    stack: err.stack,
+    url: req.url,
+    method: req.method
+  });
+  res.status(500).json({ 
+    error: 'Internal server error',
+    message: process.env.NODE_ENV === 'development' ? err.message : undefined
+  });
 });
 
 // Export for Vercel serverless
