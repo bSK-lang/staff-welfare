@@ -9,6 +9,18 @@ const { initializeDatabase, usePostgres } = require('./database/db-adapter.js');
 
 console.log(`\n📊 Using database: ${usePostgres ? 'PostgreSQL' : 'SQLite'}`);
 
+// Pre-load all route modules so Vercel bundles them
+// This ensures they're included in the serverless function
+const authRoutes = require('./routes/auth.js');
+const profileRoutes = require('./routes/profile.js');
+const contributionsRoutes = require('./routes/contributions.js');
+const loansRoutes = require('./routes/loans.js');
+const benefitsRoutes = require('./routes/benefits.js');
+const overheadsRoutes = require('./routes/overheads.js');
+const ledgerRoutes = require('./routes/ledger.js');
+const adminRoutes = require('./routes/admin.js');
+const historicalRoutes = require('./routes/historical-import.js');
+const applicationsRoutes = require('./routes/applications.js');
 // ── Init DB (async) ───────────────────────────────────────────────────────────
 let dbInitialized = false;
 let dbInitPromise = null;
@@ -151,40 +163,16 @@ const authLimiter = rateLimit({
 });
 
 // ── API Routes ────────────────────────────────────────────────────────────────
-// Helper function to safely load routes
-function safeLoadRoute(path) {
-  try {
-    const route = require(path);
-    console.log(`✅ Loaded route: ${path}`);
-    return route;
-  } catch (error) {
-    console.error(`❌ Failed to load route ${path}:`);
-    console.error(`   Error: ${error.message}`);
-    console.error(`   Stack: ${error.stack}`);
-    // Return a minimal error-handling router
-    const express = require('express');
-    const router = express.Router();
-    router.all('*', (req, res) => {
-      res.status(503).json({ 
-        error: 'Service temporarily unavailable',
-        detail: `Route ${path} failed to load: ${error.message}`,
-        path: path
-      });
-    });
-    return router;
-  }
-}
-
-app.use('/api/auth',          authLimiter, safeLoadRoute('./routes/auth.js'));
-app.use('/api/profile',       safeLoadRoute('./routes/profile.js'));
-app.use('/api/contributions', safeLoadRoute('./routes/contributions.js'));
-app.use('/api/loans',         safeLoadRoute('./routes/loans.js'));
-app.use('/api/benefits',      safeLoadRoute('./routes/benefits.js'));
-app.use('/api/overheads',     safeLoadRoute('./routes/overheads.js'));
-app.use('/api/ledger',        safeLoadRoute('./routes/ledger.js'));
-app.use('/api/admin',         safeLoadRoute('./routes/admin.js'));
-app.use('/api/historical',    safeLoadRoute('./routes/historical-import.js'));
-app.use('/api/applications',  safeLoadRoute('./routes/applications.js'));
+app.use('/api/auth',          authLimiter, authRoutes);
+app.use('/api/profile',       profileRoutes);
+app.use('/api/contributions', contributionsRoutes);
+app.use('/api/loans',         loansRoutes);
+app.use('/api/benefits',      benefitsRoutes);
+app.use('/api/overheads',     overheadsRoutes);
+app.use('/api/ledger',        ledgerRoutes);
+app.use('/api/admin',         adminRoutes);
+app.use('/api/historical',    historicalRoutes);
+app.use('/api/applications',  applicationsRoutes);
 
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));
