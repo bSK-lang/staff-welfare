@@ -175,16 +175,16 @@ function safeLoadRoute(path) {
   }
 }
 
-app.use('/api/auth',          authLimiter, safeLoadRoute('./routes/auth'));
-app.use('/api/profile',       safeLoadRoute('./routes/profile'));
-app.use('/api/contributions', safeLoadRoute('./routes/contributions'));
-app.use('/api/loans',         safeLoadRoute('./routes/loans'));
-app.use('/api/benefits',      safeLoadRoute('./routes/benefits'));
-app.use('/api/overheads',     safeLoadRoute('./routes/overheads'));
-app.use('/api/ledger',        safeLoadRoute('./routes/ledger'));
-app.use('/api/admin',         safeLoadRoute('./routes/admin'));
-app.use('/api/historical',    safeLoadRoute('./routes/historical-import'));
-app.use('/api/applications',  safeLoadRoute('./routes/applications'));
+app.use('/api/auth',          authLimiter, safeLoadRoute('./routes/auth.js'));
+app.use('/api/profile',       safeLoadRoute('./routes/profile.js'));
+app.use('/api/contributions', safeLoadRoute('./routes/contributions.js'));
+app.use('/api/loans',         safeLoadRoute('./routes/loans.js'));
+app.use('/api/benefits',      safeLoadRoute('./routes/benefits.js'));
+app.use('/api/overheads',     safeLoadRoute('./routes/overheads.js'));
+app.use('/api/ledger',        safeLoadRoute('./routes/ledger.js'));
+app.use('/api/admin',         safeLoadRoute('./routes/admin.js'));
+app.use('/api/historical',    safeLoadRoute('./routes/historical-import.js'));
+app.use('/api/applications',  safeLoadRoute('./routes/applications.js'));
 
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));
