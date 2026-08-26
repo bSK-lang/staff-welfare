@@ -237,80 +237,7 @@ router.post('/logout', authenticateToken, async (req, res) => {
   }
 });
 
-// POST /api/auth/verify-identity - Verify user identity for password reset
-// DEPRECATED - Replaced by send-otp flow. Disabled temporarily.
-router.post('/verify-identity', async (req, res) => {
-  res.status(503).json({ 
-    error: 'This endpoint has been replaced. Please use the password reset feature.' 
-  });
-});
-
-/* OLD IMPLEMENTATION - DEPRECATED
-router.post('/verify-identity', [
-  body('email').isEmail().withMessage('Valid email is required'),
-  body('staff_id').notEmpty().withMessage('Staff ID is required'),
-  body('welfare_id').notEmpty().withMessage('Welfare ID is required')
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ error: 'All fields are required and must be valid' });
-  }
-
-  const { email, staff_id, welfare_id } = req.body;
-  const db = getDb();
-
-  try {
-    // Query to find user where ALL three fields match (case-insensitive)
-    const query = adaptQuery(`
-      SELECT u.id, u.email, u.staff_number, p.first_name, p.surname, p.employee_id
-      FROM users u
-      LEFT JOIN profiles p ON p.user_id = u.id
-      WHERE LOWER(u.email) = LOWER(?)
-        AND LOWER(u.staff_number) = LOWER(?)
-        AND LOWER(p.employee_id) = LOWER(?)
-    `, [email, welfare_id, staff_id]);
-    
-    const user = await db.get(query.sql, query.params);
-
-    if (!user) {
-      // Don't reveal which field(s) didn't match for security
-      return res.status(404).json({ 
-        verified: false,
-        error: 'The provided information does not match our records' 
-      });
-    }
-
-    // All fields matched - return verified with user info
-    const fullName = user.first_name && user.surname 
-      ? `${user.first_name} ${user.surname}` 
-      : 'Unknown User';
-
-    res.json({
-      verified: true,
-      full_name: fullName,
-      email: user.email,
-      welfare_id: user.staff_number,
-      staff_id: user.employee_id
-    });
-  } catch (err) {
-    console.error('Identity verification error:', err);
-    res.status(500).json({ error: 'Server error during verification' });
-  }
-});
-
-  }
-});
-*/
-
 // POST /api/auth/send-otp - Step 1: Verify user identity and send OTP
-// Temporarily disabled until RESEND_API_KEY is configured
-router.post('/send-otp', async (req, res) => {
-  res.status(503).json({ 
-    error: 'Password reset feature is temporarily unavailable. Please contact administrator.' 
-  });
-});
-
-/* ORIGINAL IMPLEMENTATION - Re-enable after adding RESEND_API_KEY to Vercel
 router.post('/send-otp', [
   body('email').isEmail().withMessage('Valid email is required'),
   body('staffId').notEmpty().withMessage('Staff ID is required'),
@@ -427,17 +354,8 @@ router.post('/send-otp', [
     res.status(500).json({ error: 'Server error during verification. Please try again.' });
   }
 });
-*/
 
 // POST /api/auth/reset-password - Step 2: Verify OTP and reset password
-// Temporarily disabled until RESEND_API_KEY is configured
-router.post('/reset-password', async (req, res) => {
-  res.status(503).json({ 
-    error: 'Password reset feature is temporarily unavailable. Please contact administrator.' 
-  });
-});
-
-/* ORIGINAL IMPLEMENTATION - Re-enable after adding RESEND_API_KEY to Vercel
 router.post('/reset-password', [
   body('email').isEmail().withMessage('Valid email is required'),
   body('otp').isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits'),
@@ -563,6 +481,5 @@ router.post('/reset-password', [
     res.status(500).json({ error: 'Server error during password reset. Please try again.' });
   }
 });
-*/
 
 module.exports = router;
