@@ -318,6 +318,25 @@ router.delete('/admins/:id', async (req, res) => {
   }
 });
 
+// PUT /api/admin/admins/:id/activate - Activate admin account
+router.put('/admins/:id/activate', async (req, res) => {
+  const { id } = req.params;
+  const db = getDb();
+
+  try {
+    const updateQuery = adaptQuery(
+      'UPDATE admins SET is_active = 1, updated_at = datetime(\'now\') WHERE id = ?',
+      [id]
+    );
+    await db.run(updateQuery.sql, updateQuery.params);
+
+    res.json({ message: 'Admin account activated successfully' });
+  } catch (err) {
+    console.error('Error activating admin:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // ── User Management ──────────────────────────────────────────────────────────
 
 // GET /api/admin/staff  – list all staff

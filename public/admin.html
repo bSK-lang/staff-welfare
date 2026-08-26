@@ -2376,7 +2376,10 @@ async function loadAdminMgmt() {
         <td><span class="badge ${admin.is_active ? 'badge-success' : 'badge-error'}">${admin.is_active ? 'Active' : 'Inactive'}</span></td>
         <td>${admin.created_at ? new Date(admin.created_at).toLocaleDateString() : '�'}</td>
         <td>
-          ${admin.is_active ? `<button class="btn btn-sm btn-ghost" onclick="deactivateAdmin(${admin.id}, '${admin.username}')" style="color:#dc2626">Deactivate</button>` : ''}
+          ${admin.is_active 
+            ? `<button class="btn btn-sm btn-ghost" onclick="toggleAdmin(${admin.id}, '${admin.username}', false)" style="color:#dc2626">Deactivate</button>` 
+            : `<button class="btn btn-sm btn-ghost" onclick="toggleAdmin(${admin.id}, '${admin.username}', true)" style="color:#16a34a">Activate</button>`
+          }
         </td>
       </tr>
     `).join('');
@@ -2437,18 +2440,35 @@ document.getElementById('createAdminForm')?.addEventListener('submit', async fun
   }
 });
 
-async function deactivateAdmin(adminId, username) {
-  if (!confirm(`Are you sure you want to deactivate admin account "${username}"?\n\nThis will prevent them from logging into the admin dashboard.`)) {
+async function toggleAdmin(adminId, username, activate) {
+  const action = activate ? 'activate' : 'deactivate';
+  const message = activate 
+    ? `Are you sure you want to activate admin account "${username}"?\n\nThis will allow them to log into the admin dashboard.`
+    : `Are you sure you want to deactivate admin account "${username}"?\n\nThis will prevent them from logging into the admin dashboard.`;
+  
+  if (!confirm(message)) {
     return;
   }
   
   try {
-    await api.delete(`/admin/admins/${adminId}`);
-    toast('Admin account deactivated successfully');
+    if (activate) {
+      // Call activate endpoint
+      await api.put(`/admin/admins/${adminId}/activate`);
+      toast(`Admin account "${username}" activated successfully`, 'success');
+    } else {
+      // Call deactivate endpoint
+      await api.delete(`/admin/admins/${adminId}`);
+      toast('Admin account deactivated successfully');
+    }
     loadAdminMgmt(); // Reload list
   } catch(e) {
     toast(e.message, 'error');
   }
+}
+
+// Keep old function for backwards compatibility
+async function deactivateAdmin(adminId, username) {
+  return toggleAdmin(adminId, username, false);
 }
 </script>
 </body>
