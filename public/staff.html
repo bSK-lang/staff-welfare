@@ -1336,8 +1336,50 @@
         
         let html = `
           <div class="modal-section">
+            <!-- Current Profile Information (Read-Only) -->
+            <div style="background:#f8f9fa;padding:20px;border-radius:8px;margin-bottom:32px;">
+              <h3 class="subsection-title" style="margin-top:0;">Current Profile Information</h3>
+              
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:16px;">
+                <div>
+                  <div style="font-size:12px;color:#6c757d;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Full Name</div>
+                  <div style="font-size:15px;font-weight:600;color:#1a5276;">${[profile.first_name, profile.other_names, profile.surname].filter(Boolean).join(' ') || 'Not set'}</div>
+                </div>
+                
+                <div>
+                  <div style="font-size:12px;color:#6c757d;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Staff ID</div>
+                  <div style="font-size:15px;font-weight:600;color:#1a5276;">${currentUser.employee_id || 'Not set'}</div>
+                </div>
+                
+                <div>
+                  <div style="font-size:12px;color:#6c757d;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Welfare ID</div>
+                  <div style="font-size:15px;font-weight:600;color:#1a5276;">${currentUser.staff_number || 'Not set'}</div>
+                </div>
+              </div>
+              
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;">
+                <div>
+                  <div style="font-size:12px;color:#6c757d;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Email</div>
+                  <div style="font-size:15px;font-weight:600;color:#1a5276;">${currentUser.email || 'Not set'}</div>
+                </div>
+                
+                <div>
+                  <div style="font-size:12px;color:#6c757d;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Mobile Number</div>
+                  <div style="font-size:15px;font-weight:600;color:#1a5276;">${profile.phone || 'Not set'}</div>
+                </div>
+                
+                <div>
+                  <div style="font-size:12px;color:#6c757d;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Membership Status</div>
+                  <div style="font-size:15px;font-weight:600;color:#28a745;">${currentUser.membership_status || 'Active'}</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Edit Profile Form -->
             <form id="profile-form" onsubmit="submitProfile(event)">
-              <h3 class="subsection-title">Profile Picture</h3>
+              <h3 class="subsection-title">Edit Profile Information</h3>
+              
+              <h4 style="font-size:14px;font-weight:600;color:#495057;margin:20px 0 12px;">Profile Picture</h4>
               
               <div style="text-align:center;margin-bottom:24px;">
                 <div style="display:inline-block;position:relative;">
@@ -1352,7 +1394,7 @@
                 <div id="picture-error" style="color:#ff6b6b;font-size:12px;margin-top:8px;display:none;"></div>
               </div>
               
-              <h3 class="subsection-title">Personal Information</h3>
+              <h4 style="font-size:14px;font-weight:600;color:#495057;margin:20px 0 12px;">Personal Information</h4>
               
               <div class="form-row">
                 <div class="form-group">
@@ -1396,7 +1438,7 @@
                 </div>
               </div>
               
-              <h3 class="subsection-title">Beneficiaries</h3>
+              <h4 style="font-size:14px;font-weight:600;color:#495057;margin:20px 0 12px;">Beneficiaries</h4>
               <p class="description">Add up to 4 beneficiaries. Total shares must equal 100%.</p>
               
               <div id="beneficiaries-container">
