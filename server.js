@@ -9,10 +9,39 @@ const { initializeDatabase, usePostgres } = require('./database/db-adapter');
 
 console.log(`\n📊 Using database: ${usePostgres ? 'PostgreSQL' : 'SQLite'}`);
 
-// ── Init DB ───────────────────────────────────────────────────────────────────
-initializeDatabase();
-
 const app = express();
+
+// ── Init DB (async) ───────────────────────────────────────────────────────────
+let dbInitialized = false;
+let dbInitPromise = null;
+
+async function ensureDbInitialized() {
+  if (dbInitialized) return;
+  
+  if (!dbInitPromise) {
+    dbInitPromise = initializeDatabase().then(() => {
+      dbInitialized = true;
+      console.log('✅ Database ready');
+    }).catch(err => {
+      console.error('❌ Database initialization failed:', err);
+      dbInitPromise = null; // Allow retry
+      throw err;
+    });
+  }
+  
+  return dbInitPromise;
+}
+
+// Middleware to ensure DB is ready before handling requests
+app.use(async (req, res, next) => {
+  try {
+    await ensureDbInitialized();
+    next();
+  } catch (error) {
+    console.error('Database initialization error:', error);
+    res.status(503).json({ error: 'Service temporarily unavailable. Please try again.' });
+  }
+});
 
 // ── Security middleware ───────────────────────────────────────────────────────
 app.use(helmet({ contentSecurityPolicy: false }));
