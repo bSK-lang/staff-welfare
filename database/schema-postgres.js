@@ -13,6 +13,8 @@ function getPool() {
       throw new Error('DATABASE_URL environment variable is not set');
     }
     
+    console.log('🔄 Creating PostgreSQL connection pool...');
+    
     pool = new Pool({
       connectionString: connectionString,
       ssl: {
@@ -20,14 +22,16 @@ function getPool() {
       },
       max: 10, // Reduced from 20 for serverless
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 5000, // Reduced from 10000
-      statement_timeout: 5000 // Add query timeout
+      connectionTimeoutMillis: 10000, // Increased from 5000
+      statement_timeout: 10000 // Increased from 5000
     });
     
     // Handle pool errors
     pool.on('error', (err) => {
       console.error('Unexpected pool error:', err);
     });
+    
+    console.log('✅ PostgreSQL pool created');
   }
   return pool;
 }
@@ -97,16 +101,20 @@ async function initializeDatabase() {
 
   try {
     // Quick check: if users table exists, assume DB is already initialized
-    const tableCheck = await query(`
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_name = 'users'
-      );
-    `);
-    
-    if (tableCheck.rows[0].exists) {
-      console.log('✅ PostgreSQL database already initialized (tables exist)');
-      return getDb();
+    try {
+      const tableCheck = await query(`
+        SELECT EXISTS (
+          SELECT FROM information_schema.tables 
+          WHERE table_schema = 'public' AND table_name = 'users'
+        ) as exists;
+      `);
+      
+      if (tableCheck.rows[0].exists) {
+        console.log('✅ PostgreSQL database already initialized (tables exist)');
+        return getDb();
+      }
+    } catch (checkError) {
+      console.log('⚠️  Table check failed, proceeding with full initialization:', checkError.message);
     }
     
     console.log('📝 Creating database tables...');
