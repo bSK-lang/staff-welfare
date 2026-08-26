@@ -4,7 +4,7 @@ const { body, validationResult } = require('express-validator');
 const multer = require('multer');
 const xlsx = require('xlsx');
 const { getDb } = require('../database/db-adapter');
-const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth');
+const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
 
 // Configure multer for file uploads
 const upload = multer({ 

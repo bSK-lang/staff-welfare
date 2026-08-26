@@ -3,7 +3,7 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const multer = require('multer');
 const { getDb } = require('../database/db-adapter');
-const { authenticateToken, requireOwnerOrAdmin } = require('../middleware/auth');
+const { authenticateToken, requireOwnerOrAdmin } = require('../middleware/auth.js');
 
 // Configure multer for in-memory storage (base64)
 const upload = multer({

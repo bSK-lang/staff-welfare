@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const multer = require('multer');
 const xlsx = require('xlsx');
 const { getDb, adaptQuery } = require('../database/db-adapter');
-const { authenticateToken, requireAdmin } = require('../middleware/auth');
+const { authenticateToken, requireAdmin } = require('../middleware/auth.js');
 
 // Configure multer for file uploads
 const upload = multer({ 

@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const { getDb } = require('../database/db-adapter');
-const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth');
+const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
 
 // GET /api/loans/:userId - get all loans for a user
 router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {

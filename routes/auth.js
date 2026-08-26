@@ -142,7 +142,7 @@ router.post('/admin-login', [
 });
 
 // POST /api/auth/change-password
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken } = require('../middleware/auth.js');
 router.post('/change-password', authenticateToken, [
   body('current_password').notEmpty(),
   body('new_password').isLength({ min: 6 })
