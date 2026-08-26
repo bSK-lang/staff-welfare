@@ -3,16 +3,7 @@
   "builds": [
     {
       "src": "server.js",
-      "use": "@vercel/node",
-      "config": {
-        "includeFiles": [
-          "routes/**",
-          "database/**",
-          "services/**",
-          "middleware/**",
-          "public/**"
-        ]
-      }
+      "use": "@vercel/node"
     }
   ],
   "routes": [
@@ -20,6 +11,5 @@
       "src": "/(.*)",
       "dest": "server.js"
     }
-  ],
-  "installCommand": "npm install"
+  ]
 }
