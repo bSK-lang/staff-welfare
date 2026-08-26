@@ -30,9 +30,11 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const profile = await db.prepare(`
       SELECT u.id, u.staff_number, u.email, u.role, u.is_active,
              p.first_name, p.surname, p.other_names, p.phone,
-             p.profile_picture, p.next_of_kin, p.next_of_kin_contact, p.created_at
+             p.profile_picture, p.next_of_kin, p.next_of_kin_contact, p.created_at,
+             ma.employee_id
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
+      LEFT JOIN membership_applications ma ON ma.user_id = u.id AND ma.status = 'approved'
       WHERE u.id = ?
     `).get(userId);
 
