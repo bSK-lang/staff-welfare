@@ -49,11 +49,8 @@ async function ensureDbInitialized() {
   return dbInitPromise;
 }
 
-// Start database initialization immediately (don't wait for first request)
-// But don't block the module from loading
-ensureDbInitialized().catch(err => {
-  console.error('⚠️  Failed to initialize database on startup:', err.message);
-});
+// DON'T start database initialization at module load - let it happen on first request
+// This prevents blocking the serverless function from starting
 
 const app = express();
 
