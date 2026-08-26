@@ -11,6 +11,8 @@ function generateReferenceNumber() {
 
 // POST /api/applications - Submit new membership application
 router.post('/', async (req, res) => {
+  console.log('📝 Application submission received');
+  
   try {
     const {
       surname,
@@ -34,25 +36,32 @@ router.post('/', async (req, res) => {
       deductionStartMonth
     } = req.body;
 
+    console.log('📋 Application data:', { email, employeeId, surname, firstName });
+
     // Validation
     if (!surname || !firstName || !dob || !gender || !phone || !email ||
         !nokName || !nokPhone || !nokRelationship ||
         !employeeId || !department || !jobTitle || !employmentType || !employmentDate ||
         !monthlyContribution || !deductionStartMonth) {
+      console.log('❌ Validation failed: missing required fields');
       return res.status(400).json({ error: 'All required fields must be provided' });
     }
 
     // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
+      console.log('❌ Validation failed: invalid email');
       return res.status(400).json({ error: 'Invalid email address' });
     }
     
     // Validate supervisor email if provided
     if (supervisorEmail && !emailRegex.test(supervisorEmail)) {
+      console.log('❌ Validation failed: invalid supervisor email');
       return res.status(400).json({ error: 'Invalid supervisor email address' });
     }
 
+    console.log('🔍 Checking for existing application...');
+    
     // Check if email or employee ID already exists
     const db = getDb();
     const existing = await db.get(
@@ -61,11 +70,14 @@ router.post('/', async (req, res) => {
     );
 
     if (existing) {
+      console.log('❌ Application already exists');
       return res.status(409).json({ 
         error: 'An application with this email or employee ID already exists' 
       });
     }
 
+    console.log('🎲 Generating reference number...');
+    
     // Generate unique reference number
     let referenceNumber;
     let attempts = 0;
@@ -80,12 +92,15 @@ router.post('/', async (req, res) => {
     } while (attempts < 10);
 
     if (attempts === 10) {
+      console.log('❌ Failed to generate unique reference number');
       return res.status(500).json({ error: 'Failed to generate unique reference number' });
     }
 
     // Construct full name
     const fullName = `${surname} ${firstName}${otherNames ? ' ' + otherNames : ''}`;
 
+    console.log('💾 Inserting application into database...');
+    
     // Insert application
     const result = await db.run(`
       INSERT INTO membership_applications (
@@ -130,6 +145,8 @@ router.post('/', async (req, res) => {
       deductionStartMonth
     ]);
 
+    console.log('✅ Application inserted successfully');
+
     // Send confirmation email (don't fail if email sending fails)
     try {
       const { sendApplicationConfirmation } = require('../services/emailService');
@@ -139,6 +156,8 @@ router.post('/', async (req, res) => {
       console.error('⚠️  Failed to send confirmation email (non-critical):', emailError.message);
       // Continue anyway - application was saved successfully
     }
+
+    console.log('🎉 Application submission completed successfully');
 
     res.status(201).json({
       success: true,
