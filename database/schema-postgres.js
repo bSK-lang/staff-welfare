@@ -100,13 +100,19 @@ async function initializeDatabase() {
   console.log('🔄 Initializing PostgreSQL database...');
 
   try {
-    // Quick connection test
+    // In Vercel, just verify connection and return immediately
+    // Don't do ANY queries - just get the pool
+    if (process.env.VERCEL) {
+      console.log('✅ Vercel environment: returning pool without verification');
+      return getDb();
+    }
+    
+    // Quick connection test for other environments
     const testQuery = await query('SELECT NOW() as time');
     console.log('✅ PostgreSQL connection verified at', testQuery.rows[0].time);
     
     // ALWAYS skip table creation in serverless/cloud environments
-    // Tables should be created manually or via migrations
-    const isServerless = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NODE_ENV === 'production';
+    const isServerless = process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NODE_ENV === 'production';
     
     if (isServerless) {
       console.log('✅ Serverless environment detected: skipping table creation');

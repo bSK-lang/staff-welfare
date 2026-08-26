@@ -34,7 +34,7 @@ async function ensureDbInitialized() {
     dbInitPromise = Promise.race([
       initializeDatabase(),
       new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Database initialization timeout after 15s')), 15000)
+        setTimeout(() => reject(new Error('Database initialization timeout after 5s')), 5000)
       )
     ]).then(() => {
       dbInitialized = true;
