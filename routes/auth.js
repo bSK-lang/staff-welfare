@@ -260,12 +260,15 @@ router.post('/send-otp', [
         AND LOWER(u.staff_number) = LOWER(?)
     `, [email, welfareId]);
     
+    console.log('📝 User query:', userQuery.sql, userQuery.params);
     const user = await db.get(userQuery.sql, userQuery.params);
+    console.log('📝 User found:', user ? 'Yes' : 'No');
 
     if (!user) {
       console.log('❌ No matching user found for email and welfare ID');
       return res.status(400).json({ 
-        error: 'Invalid details provided. Please check your information and try again.' 
+        error: 'Invalid details provided. Please check your information and try again.',
+        debug: 'User not found by email and welfare ID'
       });
     }
 
@@ -277,12 +280,15 @@ router.post('/send-otp', [
         AND status = 'approved'
     `, [email]);
     
+    console.log('📝 Application query:', appQuery.sql, appQuery.params);
     const application = await db.get(appQuery.sql, appQuery.params);
+    console.log('📝 Application found:', application ? 'Yes' : 'No', application);
 
     if (!application || !application.employee_id || application.employee_id.toLowerCase() !== staffId.toLowerCase()) {
       console.log('❌ Staff ID does not match approved application');
       return res.status(400).json({ 
-        error: 'Invalid details provided. Please check your information and try again.' 
+        error: 'Invalid details provided. Please check your information and try again.',
+        debug: `Staff ID mismatch. Expected: ${application?.employee_id}, Got: ${staffId}`
       });
     }
 
@@ -364,7 +370,12 @@ router.post('/send-otp', [
     }
   } catch (err) {
     console.error('❌ Send OTP error:', err);
-    res.status(500).json({ error: 'Server error during verification. Please try again.' });
+    console.error('Error stack:', err.stack);
+    res.status(500).json({ 
+      error: 'Server error during verification. Please try again.',
+      debug: err.message,
+      stack: process.env.NODE_ENV === 'production' ? undefined : err.stack
+    });
   }
 });
 
