@@ -234,9 +234,6 @@ router.post('/logout', authenticateToken, async (req, res) => {
   }
 });
 
-  }
-});
-
 // POST /api/auth/send-otp - Step 1: Verify user identity and send OTP
 router.post('/send-otp', [
   body('email').isEmail().withMessage('Valid email is required'),
