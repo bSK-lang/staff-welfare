@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const xlsx = require('xlsx');
-const { getDb } = require('../database/db-adapter');
+const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin } = require('../middleware/auth.js');
 
 // Configure multer for file uploads

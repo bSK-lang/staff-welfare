@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { getDb, adaptQuery } = require('../database/db-adapter');
+const { getDb, adaptQuery } = require('../database/db-adapter.js');
 
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];

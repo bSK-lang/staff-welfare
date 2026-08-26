@@ -3,7 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
-const { getDb, adaptQuery } = require('../database/db-adapter');
+const { getDb, adaptQuery } = require('../database/db-adapter.js');
 
 // POST /api/auth/login - Staff login (uses email/welfare ID)
 router.post('/login', [
@@ -291,7 +291,7 @@ router.post('/send-otp', [
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     // Store OTP hash and expiration in database
-    const { usePostgres } = require('../database/db-adapter');
+    const { usePostgres } = require('../database/db-adapter.js');
     let updateQuery;
     
     if (usePostgres) {
@@ -429,7 +429,7 @@ router.post('/reset-password', [
     const newPasswordHash = bcrypt.hashSync(newPassword, 12);
 
     // Update password and clear OTP fields
-    const { usePostgres } = require('../database/db-adapter');
+    const { usePostgres } = require('../database/db-adapter.js');
     let updateQuery;
     
     if (usePostgres) {

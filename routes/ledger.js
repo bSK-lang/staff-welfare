@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getDb } = require('../database/db-adapter');
+const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireOwnerOrAdmin } = require('../middleware/auth.js');
 
 // GET /api/ledger/:userId  – full financial ledger for one staff member

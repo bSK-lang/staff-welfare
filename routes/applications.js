@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getDb } = require('../database/db-adapter');
+const { getDb } = require('../database/db-adapter.js');
 
 // Generate unique reference number
 function generateReferenceNumber() {

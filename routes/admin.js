@@ -5,7 +5,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const multer = require('multer');
 const xlsx = require('xlsx');
-const { getDb, adaptQuery } = require('../database/db-adapter');
+const { getDb, adaptQuery } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin } = require('../middleware/auth.js');
 
 // Configure multer for file uploads
@@ -45,7 +45,7 @@ router.use(authenticateToken, requireAdmin);
 router.get('/audit-log', async (req, res) => {
   const db = getDb();
   try {
-    const { usePostgres } = require('../database/db-adapter');
+    const { usePostgres } = require('../database/db-adapter.js');
     
     let query;
     if (usePostgres) {
