@@ -100,18 +100,22 @@ async function initializeDatabase() {
   console.log('🔄 Initializing PostgreSQL database...');
 
   try {
-    // Simplified: Just verify connection works, skip table checks
-    // Tables should already exist in production
+    // Quick connection test
     const testQuery = await query('SELECT NOW() as time');
     console.log('✅ PostgreSQL connection verified at', testQuery.rows[0].time);
     
-    // In production, assume tables exist and return immediately
-    if (process.env.NODE_ENV === 'production') {
-      console.log('✅ Production mode: skipping table creation (assuming tables exist)');
+    // ALWAYS skip table creation in serverless/cloud environments
+    // Tables should be created manually or via migrations
+    const isServerless = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NODE_ENV === 'production';
+    
+    if (isServerless) {
+      console.log('✅ Serverless environment detected: skipping table creation');
       return getDb();
     }
     
-    // Only in development: check if tables exist
+    // Only check/create tables in local development
+    console.log('📝 Development mode: checking if tables exist...');
+    
     const tableCheck = await query(`
       SELECT EXISTS (
         SELECT FROM information_schema.tables 
@@ -124,7 +128,7 @@ async function initializeDatabase() {
       return getDb();
     }
     
-    console.log('📝 Creating database tables (development mode)...');
+    console.log('📝 Creating database tables (first-time setup)...');
     
     // Create tables
     await query(`

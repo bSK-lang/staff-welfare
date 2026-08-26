@@ -18,12 +18,13 @@ async function ensureDbInitialized() {
   if (dbInitialized) return;
   
   if (dbInitError) {
-    // If initialization failed, allow retry after 5 seconds
+    // If initialization failed, allow retry after 2 seconds (reduced from 5)
     const now = Date.now();
-    if (now - dbInitError.timestamp < 5000) {
+    if (now - dbInitError.timestamp < 2000) {
       throw new Error('Database initialization failed. Please try again in a moment.');
     }
     // Reset error and allow retry
+    console.log('⚠️  Retrying database initialization after previous failure');
     dbInitError = null;
     dbInitPromise = null;
   }
