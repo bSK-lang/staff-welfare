@@ -34,7 +34,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
              ma.employee_id
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
-      LEFT JOIN membership_applications ma ON ma.user_id = u.id AND ma.status = 'approved'
+      LEFT JOIN membership_applications ma ON ma.email = u.email AND ma.status = 'approved'
       WHERE u.id = ?
     `).get(userId);
 
