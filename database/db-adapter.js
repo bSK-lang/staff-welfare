@@ -4,10 +4,28 @@ require('dotenv').config();
 const usePostgres = !!process.env.DATABASE_URL;
 
 let dbModule;
-if (usePostgres) {
-  dbModule = require('./schema-postgres');
+
+// In production or when DATABASE_URL is set, only load PostgreSQL
+// This prevents SQLite dependencies from being loaded in Vercel
+if (usePostgres || process.env.NODE_ENV === 'production') {
+  try {
+    dbModule = require('./schema-postgres');
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('📊 Using PostgreSQL database');
+    }
+  } catch (error) {
+    console.error('❌ Failed to load PostgreSQL schema:', error.message);
+    throw new Error('PostgreSQL database module failed to load. Check DATABASE_URL configuration.');
+  }
 } else {
-  dbModule = require('./schema');
+  // Only load SQLite in development when DATABASE_URL is not set
+  try {
+    dbModule = require('./schema');
+    console.log('📊 Using SQLite database (development mode)');
+  } catch (error) {
+    console.error('❌ Failed to load SQLite schema:', error.message);
+    throw new Error('SQLite database module failed to load. Install sqlite3 or set DATABASE_URL for PostgreSQL.');
+  }
 }
 
 // Convert SQLite-style query (?) to PostgreSQL ($1, $2, etc.)

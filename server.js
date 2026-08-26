@@ -104,16 +104,35 @@ const authLimiter = rateLimit({
 });
 
 // ── API Routes ────────────────────────────────────────────────────────────────
-app.use('/api/auth',          authLimiter, require('./routes/auth'));
-app.use('/api/profile',       require('./routes/profile'));
-app.use('/api/contributions', require('./routes/contributions'));
-app.use('/api/loans',         require('./routes/loans'));
-app.use('/api/benefits',      require('./routes/benefits'));
-app.use('/api/overheads',     require('./routes/overheads'));
-app.use('/api/ledger',        require('./routes/ledger'));
-app.use('/api/admin',         require('./routes/admin'));
-app.use('/api/historical',    require('./routes/historical-import'));
-app.use('/api/applications',  require('./routes/applications'));
+// Helper function to safely load routes
+function safeLoadRoute(path) {
+  try {
+    return require(path);
+  } catch (error) {
+    console.error(`❌ Failed to load route ${path}:`, error.message);
+    // Return a minimal error-handling router
+    const express = require('express');
+    const router = express.Router();
+    router.all('*', (req, res) => {
+      res.status(503).json({ 
+        error: 'Service temporarily unavailable',
+        detail: 'This API endpoint failed to initialize. Please contact support.'
+      });
+    });
+    return router;
+  }
+}
+
+app.use('/api/auth',          authLimiter, safeLoadRoute('./routes/auth'));
+app.use('/api/profile',       safeLoadRoute('./routes/profile'));
+app.use('/api/contributions', safeLoadRoute('./routes/contributions'));
+app.use('/api/loans',         safeLoadRoute('./routes/loans'));
+app.use('/api/benefits',      safeLoadRoute('./routes/benefits'));
+app.use('/api/overheads',     safeLoadRoute('./routes/overheads'));
+app.use('/api/ledger',        safeLoadRoute('./routes/ledger'));
+app.use('/api/admin',         safeLoadRoute('./routes/admin'));
+app.use('/api/historical',    safeLoadRoute('./routes/historical-import'));
+app.use('/api/applications',  safeLoadRoute('./routes/applications'));
 
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));
@@ -225,16 +244,43 @@ app.get('*', (req, res) => {
 
 // ── Global error handler ──────────────────────────────────────────────────────
 app.use((err, req, res, next) => {
-  console.error('Global error handler:', {
+  // Log error details for debugging
+  console.error('Global error handler caught:', {
     error: err.message,
-    stack: err.stack,
+    stack: process.env.NODE_ENV !== 'production' ? err.stack : undefined,
     url: req.url,
-    method: req.method
+    method: req.method,
+    timestamp: new Date().toISOString()
   });
-  res.status(500).json({ 
-    error: 'Internal server error',
-    message: process.env.NODE_ENV === 'development' ? err.message : undefined
+  
+  // Send safe error response
+  if (!res.headersSent) {
+    res.status(err.status || 500).json({ 
+      error: 'Internal server error',
+      message: process.env.NODE_ENV === 'development' ? err.message : 'An unexpected error occurred. Please try again later.',
+      requestId: req.headers['x-vercel-id'] || 'unknown'
+    });
+  }
+});
+
+// Handle 404s
+app.use((req, res) => {
+  res.status(404).json({ 
+    error: 'Not found',
+    path: req.path
   });
+});
+
+// Process-level error handlers for uncaught errors
+process.on('uncaughtException', (error) => {
+  console.error('❌ UNCAUGHT EXCEPTION:', error);
+  // In serverless, the function will be terminated anyway
+  // Just log it for debugging
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('❌ UNHANDLED REJECTION at:', promise, 'reason:', reason);
+  // Log but don't exit in serverless environment
 });
 
 // Export for Vercel serverless

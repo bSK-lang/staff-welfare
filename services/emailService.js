@@ -1,12 +1,24 @@
-const { Resend } = require('resend');
+// Safely import and initialize Resend
+let resend = null;
 
-// Initialize Resend with API key from environment
-// Validate API key exists before initializing
-if (!process.env.RESEND_API_KEY) {
-  console.warn('⚠️  RESEND_API_KEY not set. Email functionality will be disabled.');
+try {
+  const { Resend } = require('resend');
+  
+  // Initialize Resend with API key from environment
+  if (!process.env.RESEND_API_KEY) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('⚠️  RESEND_API_KEY not set. Email functionality will be disabled.');
+    }
+  } else {
+    resend = new Resend(process.env.RESEND_API_KEY);
+    console.log('✅ Email service initialized successfully');
+  }
+} catch (error) {
+  console.error('❌ Failed to initialize email service:', error.message);
+  if (process.env.NODE_ENV !== 'production') {
+    console.error('Stack:', error.stack);
+  }
 }
-
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 // Email sender addresses using custom domain
 // TODO: Verify rmustaffwelfarefund.com domain in Resend dashboard first
