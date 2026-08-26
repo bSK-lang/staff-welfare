@@ -88,6 +88,21 @@ async function initializeDatabase() {
   console.log('🔄 Initializing PostgreSQL database...');
 
   try {
+    // Quick check: if users table exists, assume DB is already initialized
+    const tableCheck = await query(`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_name = 'users'
+      );
+    `);
+    
+    if (tableCheck.rows[0].exists) {
+      console.log('✅ PostgreSQL database already initialized (tables exist)');
+      return getDb();
+    }
+    
+    console.log('📝 Creating database tables...');
+    
     // Create tables
     await query(`
       CREATE TABLE IF NOT EXISTS users (
