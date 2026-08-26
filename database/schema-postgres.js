@@ -9,16 +9,24 @@ function getPool() {
     // Parse connection string and extract sslmode
     const connectionString = process.env.DATABASE_URL;
     
+    if (!connectionString) {
+      throw new Error('DATABASE_URL environment variable is not set');
+    }
+    
     pool = new Pool({
       connectionString: connectionString,
       ssl: {
-        rejectUnauthorized: false,
-        // Remove channel_binding from connection string if present
-        // as it's not supported by node-postgres
+        rejectUnauthorized: false
       },
-      max: 20,
+      max: 10, // Reduced from 20 for serverless
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      connectionTimeoutMillis: 5000, // Reduced from 10000
+      statement_timeout: 5000 // Add query timeout
+    });
+    
+    // Handle pool errors
+    pool.on('error', (err) => {
+      console.error('Unexpected pool error:', err);
     });
   }
   return pool;

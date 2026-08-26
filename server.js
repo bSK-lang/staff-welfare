@@ -33,13 +33,13 @@ async function ensureDbInitialized() {
     dbInitPromise = Promise.race([
       initializeDatabase(),
       new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Database initialization timeout')), 25000)
+        setTimeout(() => reject(new Error('Database initialization timeout after 10s')), 10000)
       )
     ]).then(() => {
       dbInitialized = true;
       console.log('✅ Database ready');
     }).catch(err => {
-      console.error('❌ Database initialization failed:', err);
+      console.error('❌ Database initialization failed:', err.message);
       dbInitError = { message: err.message, timestamp: Date.now() };
       dbInitPromise = null;
       throw err;
@@ -66,8 +66,15 @@ app.get('/api/ping', (req, res) => {
 
 // Middleware to ensure DB is ready before handling requests
 app.use(async (req, res, next) => {
-  // Skip DB check for ping endpoint
-  if (req.path === '/api/ping') {
+  // Skip DB check for static assets and ping endpoint
+  if (
+    req.path === '/api/ping' ||
+    req.path === '/favicon.ico' ||
+    req.path.startsWith('/css/') ||
+    req.path.startsWith('/js/') ||
+    req.path.startsWith('/images/') ||
+    req.path.startsWith('/uploads/')
+  ) {
     return next();
   }
   
