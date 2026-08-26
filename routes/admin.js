@@ -1265,7 +1265,7 @@ router.put('/applications/:id/approve', async (req, res) => {
     
     // Send approval email with credentials (don't fail if email sending fails)
     try {
-      const { sendApplicationApproval } = require('../services/emailService');
+      const { sendApplicationApproval } = require('../services/emailService.js');
       const loginUrl = `${req.protocol}://${req.get('host')}/login`;
       await sendApplicationApproval(
         application.email,

@@ -149,7 +149,7 @@ router.post('/', async (req, res) => {
 
     // Send confirmation email (don't fail if email sending fails)
     try {
-      const { sendApplicationConfirmation } = require('../services/emailService');
+      const { sendApplicationConfirmation } = require('../services/emailService.js');
       await sendApplicationConfirmation(email, fullName, referenceNumber);
       console.log('✅ Confirmation email sent to:', email);
     } catch (emailError) {

@@ -315,7 +315,7 @@ router.post('/send-otp', [
     // Send OTP via email
     let emailSent = false;
     try {
-      const { sendPasswordResetOTP } = require('../services/emailService');
+      const { sendPasswordResetOTP } = require('../services/emailService.js');
       const fullName = user.first_name && user.surname 
         ? `${user.first_name} ${user.surname}` 
         : 'User';
@@ -462,7 +462,7 @@ router.post('/reset-password', [
         ? `${profile.first_name} ${profile.surname}`
         : 'User';
 
-      const { sendPasswordResetConfirmation } = require('../services/emailService');
+      const { sendPasswordResetConfirmation } = require('../services/emailService.js');
       await sendPasswordResetConfirmation(user.email, fullName);
       console.log('✅ Password reset confirmation email sent');
     } catch (emailError) {
