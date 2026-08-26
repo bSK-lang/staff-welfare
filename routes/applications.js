@@ -130,6 +130,16 @@ router.post('/', async (req, res) => {
       deductionStartMonth
     ]);
 
+    // Send confirmation email (don't fail if email sending fails)
+    try {
+      const { sendApplicationConfirmation } = require('../services/emailService');
+      await sendApplicationConfirmation(email, fullName, referenceNumber);
+      console.log('✅ Confirmation email sent to:', email);
+    } catch (emailError) {
+      console.error('⚠️  Failed to send confirmation email (non-critical):', emailError.message);
+      // Continue anyway - application was saved successfully
+    }
+
     res.status(201).json({
       success: true,
       message: 'Application submitted successfully',

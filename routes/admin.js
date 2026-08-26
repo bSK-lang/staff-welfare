@@ -1263,6 +1263,22 @@ router.put('/applications/:id/approve', async (req, res) => {
       WHERE id = ?
     `, [req.user.id, req.params.id]);
     
+    // Send approval email with credentials (don't fail if email sending fails)
+    try {
+      const { sendApplicationApproval } = require('../services/emailService');
+      const loginUrl = `${req.protocol}://${req.get('host')}/login`;
+      await sendApplicationApproval(
+        application.email,
+        application.full_name,
+        defaultPassword,
+        loginUrl
+      );
+      console.log('✅ Approval email sent to:', application.email);
+    } catch (emailError) {
+      console.error('⚠️  Failed to send approval email (non-critical):', emailError.message);
+      // Continue anyway - user account was created successfully
+    }
+    
     res.json({ 
       message: 'Application approved successfully. User account created with sequential welfare ID.',
       email: application.email,

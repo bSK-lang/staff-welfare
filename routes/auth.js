@@ -318,12 +318,12 @@ router.post('/send-otp', [
     // Send OTP via email
     let emailSent = false;
     try {
-      const { sendOTPEmail } = require('../services/emailService');
+      const { sendPasswordResetOTP } = require('../services/emailService');
       const fullName = user.first_name && user.surname 
         ? `${user.first_name} ${user.surname}` 
         : 'User';
 
-      await sendOTPEmail(user.email, fullName, otpCode);
+      await sendPasswordResetOTP(user.email, fullName, otpCode);
       console.log('✅ OTP email sent successfully');
       emailSent = true;
     } catch (emailError) {
