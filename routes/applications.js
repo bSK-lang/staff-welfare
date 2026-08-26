@@ -171,12 +171,12 @@ router.post('/', async (req, res) => {
     console.error('Error message:', error.message);
     console.error('Error stack:', error.stack);
     
-    // Send more detailed error in development
-    const errorMessage = process.env.NODE_ENV === 'production' 
-      ? 'Failed to submit application. Please try again.'
-      : `Failed to submit application: ${error.message}`;
-    
-    res.status(500).json({ error: errorMessage });
+    // Send detailed error for debugging
+    res.status(500).json({ 
+      error: 'Failed to submit application. Please try again.',
+      debug: error.message,
+      code: error.code
+    });
   }
 });
 
