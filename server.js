@@ -154,16 +154,21 @@ const authLimiter = rateLimit({
 // Helper function to safely load routes
 function safeLoadRoute(path) {
   try {
-    return require(path);
+    const route = require(path);
+    console.log(`✅ Loaded route: ${path}`);
+    return route;
   } catch (error) {
-    console.error(`❌ Failed to load route ${path}:`, error.message);
+    console.error(`❌ Failed to load route ${path}:`);
+    console.error(`   Error: ${error.message}`);
+    console.error(`   Stack: ${error.stack}`);
     // Return a minimal error-handling router
     const express = require('express');
     const router = express.Router();
     router.all('*', (req, res) => {
       res.status(503).json({ 
         error: 'Service temporarily unavailable',
-        detail: 'This API endpoint failed to initialize. Please contact support.'
+        detail: `Route ${path} failed to load: ${error.message}`,
+        path: path
       });
     });
     return router;
