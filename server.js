@@ -64,16 +64,54 @@ app.get('/api/ping', (req, res) => {
   });
 });
 
+// Test DB connection endpoint
+app.get('/api/test-db', async (req, res) => {
+  try {
+    if (!process.env.DATABASE_URL) {
+      return res.json({ 
+        error: 'DATABASE_URL not set',
+        hasDbUrl: false
+      });
+    }
+    
+    const { Pool } = require('pg');
+    const testPool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 5000
+    });
+    
+    const result = await testPool.query('SELECT NOW() as time, version() as version');
+    await testPool.end();
+    
+    res.json({
+      success: true,
+      time: result.rows[0].time,
+      version: result.rows[0].version.substring(0, 50)
+    });
+  } catch (error) {
+    res.json({
+      error: error.message,
+      code: error.code,
+      hasDbUrl: !!process.env.DATABASE_URL
+    });
+  }
+});
+
 // Middleware to ensure DB is ready before handling requests
 app.use(async (req, res, next) => {
   // Skip DB check for static assets and ping endpoint
   if (
     req.path === '/api/ping' ||
+    req.path === '/api/health' ||
     req.path === '/favicon.ico' ||
     req.path.startsWith('/css/') ||
     req.path.startsWith('/js/') ||
     req.path.startsWith('/images/') ||
-    req.path.startsWith('/uploads/')
+    req.path.startsWith('/uploads/') ||
+    req.path.endsWith('.html') ||
+    req.path === '/' ||
+    !req.path.startsWith('/api/')
   ) {
     return next();
   }
@@ -82,10 +120,14 @@ app.use(async (req, res, next) => {
     await ensureDbInitialized();
     next();
   } catch (error) {
-    console.error('Database initialization error:', error);
+    console.error('Database initialization error:', {
+      message: error.message,
+      path: req.path,
+      timestamp: new Date().toISOString()
+    });
     res.status(503).json({ 
       error: 'Service temporarily unavailable. Database is initializing.',
-      detail: error.message
+      detail: process.env.NODE_ENV === 'development' ? error.message : 'Please try again in a moment.'
     });
   }
 });
@@ -138,8 +180,8 @@ app.use('/api/applications',  safeLoadRoute('./routes/applications'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Health check endpoint for debugging
-app.get('/api/health', (req, res) => {
-  res.json({
+app.get('/api/health', async (req, res) => {
+  const healthInfo = {
     status: 'ok',
     database: usePostgres ? 'PostgreSQL' : 'SQLite',
     dbInitialized: dbInitialized,
@@ -148,7 +190,22 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString(),
     hasDbUrl: !!process.env.DATABASE_URL,
     hasResendKey: !!process.env.RESEND_API_KEY
-  });
+  };
+  
+  // Try to test database connection
+  if (dbInitialized) {
+    try {
+      const { getDb } = require('./database/db-adapter');
+      const db = getDb();
+      await db.get('SELECT 1 as test');
+      healthInfo.dbConnection = 'working';
+    } catch (err) {
+      healthInfo.dbConnection = 'failed';
+      healthInfo.dbConnectionError = err.message;
+    }
+  }
+  
+  res.json(healthInfo);
 });
 
 // ── Clean URL Routes (without .html) ──────────────────────────────────────────
