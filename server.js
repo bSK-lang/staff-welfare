@@ -139,8 +139,14 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`\n🚀 RMU Staff Welfare Fund running at http://localhost:${PORT}`);
-  console.log(`   Login Portal → http://localhost:${PORT}/login\n`);
-});
+// Export for Vercel serverless
+module.exports = app;
+
+// Local development server
+if (require.main === module) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`\n🚀 RMU Staff Welfare Fund running at http://localhost:${PORT}`);
+    console.log(`   Login Portal → http://localhost:${PORT}/login\n`);
+  });
+}
