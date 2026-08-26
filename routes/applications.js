@@ -139,8 +139,8 @@ router.post('/', async (req, res) => {
       jobTitle,
       employmentType,
       employmentDate,
-      supervisorName || null,
-      supervisorEmail || null,
+      supervisorName || '',
+      supervisorEmail || '',
       monthlyContribution,
       deductionStartMonth
     ]);
