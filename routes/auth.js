@@ -251,21 +251,36 @@ router.post('/send-otp', [
   try {
     console.log('🔍 Verifying user identity for OTP:', { email, staffId, welfareId });
 
-    // Query to find user where ALL three fields match (case-insensitive)
-    const query = adaptQuery(`
-      SELECT u.id, u.email, u.staff_number, u.is_active, p.first_name, p.surname, ma.employee_id
+    // First, find the user by email and welfare ID
+    const userQuery = adaptQuery(`
+      SELECT u.id, u.email, u.staff_number, u.is_active, p.first_name, p.surname
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
-      LEFT JOIN membership_applications ma ON ma.email = u.email AND ma.status = 'approved'
       WHERE LOWER(u.email) = LOWER(?)
         AND LOWER(u.staff_number) = LOWER(?)
-        AND LOWER(ma.employee_id) = LOWER(?)
-    `, [email, welfareId, staffId]);
+    `, [email, welfareId]);
     
-    const user = await db.get(query.sql, query.params);
+    const user = await db.get(userQuery.sql, userQuery.params);
 
     if (!user) {
-      console.log('❌ No matching user found for provided details');
+      console.log('❌ No matching user found for email and welfare ID');
+      return res.status(400).json({ 
+        error: 'Invalid details provided. Please check your information and try again.' 
+      });
+    }
+
+    // Now verify the staff ID from membership application
+    const appQuery = adaptQuery(`
+      SELECT employee_id
+      FROM membership_applications
+      WHERE LOWER(email) = LOWER(?)
+        AND status = 'approved'
+    `, [email]);
+    
+    const application = await db.get(appQuery.sql, appQuery.params);
+
+    if (!application || !application.employee_id || application.employee_id.toLowerCase() !== staffId.toLowerCase()) {
+      console.log('❌ Staff ID does not match approved application');
       return res.status(400).json({ 
         error: 'Invalid details provided. Please check your information and try again.' 
       });
