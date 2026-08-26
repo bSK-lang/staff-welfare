@@ -253,12 +253,13 @@ router.post('/send-otp', [
 
     // Query to find user where ALL three fields match (case-insensitive)
     const query = adaptQuery(`
-      SELECT u.id, u.email, u.staff_number, u.is_active, p.first_name, p.surname, p.employee_id
+      SELECT u.id, u.email, u.staff_number, u.is_active, p.first_name, p.surname, ma.employee_id
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
+      LEFT JOIN membership_applications ma ON ma.email = u.email AND ma.status = 'approved'
       WHERE LOWER(u.email) = LOWER(?)
         AND LOWER(u.staff_number) = LOWER(?)
-        AND LOWER(p.employee_id) = LOWER(?)
+        AND LOWER(ma.employee_id) = LOWER(?)
     `, [email, welfareId, staffId]);
     
     const user = await db.get(query.sql, query.params);
