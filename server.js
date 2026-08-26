@@ -12,18 +12,36 @@ console.log(`\n📊 Using database: ${usePostgres ? 'PostgreSQL' : 'SQLite'}`);
 // ── Init DB (async) ───────────────────────────────────────────────────────────
 let dbInitialized = false;
 let dbInitPromise = null;
+let dbInitError = null;
 
 async function ensureDbInitialized() {
   if (dbInitialized) return;
   
+  if (dbInitError) {
+    // If initialization failed, allow retry after 5 seconds
+    const now = Date.now();
+    if (now - dbInitError.timestamp < 5000) {
+      throw new Error('Database initialization failed. Please try again in a moment.');
+    }
+    // Reset error and allow retry
+    dbInitError = null;
+    dbInitPromise = null;
+  }
+  
   if (!dbInitPromise) {
     console.log('🔄 Initializing database...');
-    dbInitPromise = initializeDatabase().then(() => {
+    dbInitPromise = Promise.race([
+      initializeDatabase(),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Database initialization timeout')), 25000)
+      )
+    ]).then(() => {
       dbInitialized = true;
       console.log('✅ Database ready');
     }).catch(err => {
       console.error('❌ Database initialization failed:', err);
-      dbInitPromise = null; // Allow retry
+      dbInitError = { message: err.message, timestamp: Date.now() };
+      dbInitPromise = null;
       throw err;
     });
   }
@@ -32,20 +50,39 @@ async function ensureDbInitialized() {
 }
 
 // Start database initialization immediately (don't wait for first request)
+// But don't block the module from loading
 ensureDbInitialized().catch(err => {
-  console.error('Failed to initialize database on startup:', err);
+  console.error('⚠️  Failed to initialize database on startup:', err.message);
 });
 
 const app = express();
 
+// Simple ping endpoint that bypasses DB check (must be before DB middleware)
+app.get('/api/ping', (req, res) => {
+  res.json({ 
+    pong: true, 
+    timestamp: Date.now(),
+    dbInitialized: dbInitialized,
+    dbError: dbInitError ? dbInitError.message : null
+  });
+});
+
 // Middleware to ensure DB is ready before handling requests
 app.use(async (req, res, next) => {
+  // Skip DB check for ping endpoint
+  if (req.path === '/api/ping') {
+    return next();
+  }
+  
   try {
     await ensureDbInitialized();
     next();
   } catch (error) {
     console.error('Database initialization error:', error);
-    res.status(503).json({ error: 'Service temporarily unavailable. Please try again.' });
+    res.status(503).json({ 
+      error: 'Service temporarily unavailable. Database is initializing.',
+      detail: error.message
+    });
   }
 });
 
@@ -83,8 +120,11 @@ app.get('/api/health', (req, res) => {
     status: 'ok',
     database: usePostgres ? 'PostgreSQL' : 'SQLite',
     dbInitialized: dbInitialized,
+    dbError: dbInitError ? dbInitError.message : null,
     environment: process.env.NODE_ENV || 'development',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    hasDbUrl: !!process.env.DATABASE_URL,
+    hasResendKey: !!process.env.RESEND_API_KEY
   });
 });
 
