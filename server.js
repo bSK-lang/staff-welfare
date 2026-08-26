@@ -5,7 +5,7 @@ const helmet    = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path      = require('path');
 
-const { initializeDatabase, usePostgres } = require('./database/db-adapter');
+const { initializeDatabase, usePostgres } = require('./database/db-adapter.js');
 
 console.log(`\n📊 Using database: ${usePostgres ? 'PostgreSQL' : 'SQLite'}`);
 
@@ -205,7 +205,7 @@ app.get('/api/health', async (req, res) => {
   // Try to test database connection
   if (dbInitialized) {
     try {
-      const { getDb } = require('./database/db-adapter');
+      const { getDb } = require('./database/db-adapter.js');
       const db = getDb();
       await db.get('SELECT 1 as test');
       healthInfo.dbConnection = 'working';
