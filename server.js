@@ -50,8 +50,12 @@ async function ensureDbInitialized() {
   return dbInitPromise;
 }
 
-// DON'T start database initialization at module load - let it happen on first request
-// This prevents blocking the serverless function from starting
+// Start initialization immediately when module loads
+// This runs once per container lifetime in serverless
+console.log('🚀 Pre-initializing database on module load...');
+ensureDbInitialized().catch(err => {
+  console.error('⚠️  Pre-initialization failed (will retry on first request):', err.message);
+});
 
 const app = express();
 
