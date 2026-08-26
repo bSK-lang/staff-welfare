@@ -9,7 +9,7 @@ let dbModule;
 // This prevents SQLite dependencies from being loaded in Vercel
 if (usePostgres || process.env.NODE_ENV === 'production') {
   try {
-    dbModule = require('./schema-postgres');
+    dbModule = require('./schema-postgres.js');
     if (process.env.NODE_ENV !== 'production') {
       console.log('📊 Using PostgreSQL database');
     }
@@ -20,7 +20,7 @@ if (usePostgres || process.env.NODE_ENV === 'production') {
 } else {
   // Only load SQLite in development when DATABASE_URL is not set
   try {
-    dbModule = require('./schema');
+    dbModule = require('./schema.js');
     console.log('📊 Using SQLite database (development mode)');
   } catch (error) {
     console.error('❌ Failed to load SQLite schema:', error.message);
