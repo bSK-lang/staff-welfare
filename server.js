@@ -9,8 +9,6 @@ const { initializeDatabase, usePostgres } = require('./database/db-adapter');
 
 console.log(`\n📊 Using database: ${usePostgres ? 'PostgreSQL' : 'SQLite'}`);
 
-const app = express();
-
 // ── Init DB (async) ───────────────────────────────────────────────────────────
 let dbInitialized = false;
 let dbInitPromise = null;
@@ -19,6 +17,7 @@ async function ensureDbInitialized() {
   if (dbInitialized) return;
   
   if (!dbInitPromise) {
+    console.log('🔄 Initializing database...');
     dbInitPromise = initializeDatabase().then(() => {
       dbInitialized = true;
       console.log('✅ Database ready');
@@ -31,6 +30,13 @@ async function ensureDbInitialized() {
   
   return dbInitPromise;
 }
+
+// Start database initialization immediately (don't wait for first request)
+ensureDbInitialized().catch(err => {
+  console.error('Failed to initialize database on startup:', err);
+});
+
+const app = express();
 
 // Middleware to ensure DB is ready before handling requests
 app.use(async (req, res, next) => {
