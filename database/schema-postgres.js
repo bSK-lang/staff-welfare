@@ -100,24 +100,31 @@ async function initializeDatabase() {
   console.log('🔄 Initializing PostgreSQL database...');
 
   try {
-    // Quick check: if users table exists, assume DB is already initialized
-    try {
-      const tableCheck = await query(`
-        SELECT EXISTS (
-          SELECT FROM information_schema.tables 
-          WHERE table_schema = 'public' AND table_name = 'users'
-        ) as exists;
-      `);
-      
-      if (tableCheck.rows[0].exists) {
-        console.log('✅ PostgreSQL database already initialized (tables exist)');
-        return getDb();
-      }
-    } catch (checkError) {
-      console.log('⚠️  Table check failed, proceeding with full initialization:', checkError.message);
+    // Simplified: Just verify connection works, skip table checks
+    // Tables should already exist in production
+    const testQuery = await query('SELECT NOW() as time');
+    console.log('✅ PostgreSQL connection verified at', testQuery.rows[0].time);
+    
+    // In production, assume tables exist and return immediately
+    if (process.env.NODE_ENV === 'production') {
+      console.log('✅ Production mode: skipping table creation (assuming tables exist)');
+      return getDb();
     }
     
-    console.log('📝 Creating database tables...');
+    // Only in development: check if tables exist
+    const tableCheck = await query(`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' AND table_name = 'users'
+      ) as exists;
+    `);
+    
+    if (tableCheck.rows[0].exists) {
+      console.log('✅ Database tables already exist');
+      return getDb();
+    }
+    
+    console.log('📝 Creating database tables (development mode)...');
     
     // Create tables
     await query(`
