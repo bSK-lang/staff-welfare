@@ -1312,6 +1312,7 @@ router.put('/applications/:id/approve', async (req, res) => {
     }
     
     // Send approval email with credentials (don't fail if email sending fails)
+    let emailSent = false;
     try {
       const { sendApplicationApproval } = require('../services/emailService.js');
       const loginUrl = `${req.protocol}://${req.get('host')}/login`;
@@ -1322,21 +1323,26 @@ router.put('/applications/:id/approve', async (req, res) => {
         loginUrl
       );
       console.log('✅ Approval email sent to:', application.email);
+      emailSent = true;
     } catch (emailError) {
       console.error('⚠️  Failed to send approval email (non-critical):', emailError.message);
       // Continue anyway - user account was created successfully
     }
     
     res.json({ 
-      message: 'Application approved successfully. User account created with sequential welfare ID.',
+      success: true,
+      message: emailSent 
+        ? 'Application approved successfully. User account created and approval email sent.' 
+        : 'Application approved successfully. User account created. (Note: Approval email could not be sent)',
       email: application.email,
       welfareId: welfareId,
       institutionalStaffId: application.employee_id,
-      defaultPassword: defaultPassword
+      defaultPassword: defaultPassword,
+      emailSent: emailSent
     });
   } catch (err) {
     console.error('Error approving application:', err);
-    res.status(500).json({ error: 'Server error: ' + err.message });
+    res.status(500).json({ success: false, error: 'Server error: ' + err.message });
   }
 });
 

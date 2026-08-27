@@ -2361,10 +2361,21 @@ async function approveApplication(id) {
     const response = await api.put(`/admin/applications/${id}/approve`, {});
     
     // Show success message with credentials
-    const message = `✓ Application approved successfully!\n\n📋 Account Details:\n══════════════════════\nWelfare ID: ${response.welfareId}\nRMU Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\n🔐 Login Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n⚠️ User must change password on first login`;
+    let message = `✓ Application approved successfully!\n\n📋 Account Details:\n══════════════════════\nWelfare ID: ${response.welfareId}\nRMU Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\n🔐 Login Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n⚠️ User must change password on first login`;
+    
+    // Add warning if email wasn't sent
+    if (!response.emailSent) {
+      message += '\n\n⚠️ NOTE: Approval email could not be sent.\nPlease manually inform the user of their credentials.';
+    }
     
     alert(message);
-    toast('Application approved - Account created with Welfare ID: ' + response.welfareId, 'success');
+    
+    if (response.emailSent) {
+      toast('Application approved - Account created and email sent to: ' + response.email, 'success');
+    } else {
+      toast('Application approved - Account created (Email failed - please notify user manually)', 'warning');
+    }
+    
     loadApplications();
   } catch (err) {
     console.error('Error approving application:', err);
