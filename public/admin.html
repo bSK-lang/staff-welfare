@@ -2298,14 +2298,14 @@ async function approveApplication(id) {
     const response = await api.put(`/admin/applications/${id}/approve`, {});
     
     // Show success message with credentials
-    const message = `? Application approved successfully!\n\n?? Account Details:\n??????????????????????\nWelfare ID: ${response.welfareId}\nRMU Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\n?? Login Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n?? User must change password on first login`;
+    const message = `✓ Application approved successfully!\n\n📋 Account Details:\n══════════════════════\nWelfare ID: ${response.welfareId}\nRMU Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\n🔐 Login Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n⚠️ User must change password on first login`;
     
     alert(message);
-    ui.toast.success('Application approved - Account created with Welfare ID: ' + response.welfareId);
+    toast('Application approved - Account created with Welfare ID: ' + response.welfareId, 'success');
     loadApplications();
   } catch (err) {
     console.error('Error approving application:', err);
-    ui.toast.error(err.message || 'Failed to approve application');
+    toast(err.message || 'Failed to approve application', 'error');
   }
 }
 
