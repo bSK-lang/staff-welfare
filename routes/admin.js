@@ -1198,6 +1198,18 @@ router.put('/applications/:id/approve', async (req, res) => {
       });
     }
     
+    // Check if RMU Staff ID (employee_id) already exists in profiles
+    const existingStaffId = await db.get(
+      'SELECT p.id, u.staff_number, u.email FROM profiles p JOIN users u ON u.id = p.user_id WHERE p.staff_school_id = ?',
+      [application.employee_id]
+    );
+    
+    if (existingStaffId) {
+      return res.status(400).json({ 
+        error: `A user with RMU Staff ID "${application.employee_id}" already exists (Welfare ID: ${existingStaffId.staff_number})` 
+      });
+    }
+    
     // Generate next sequential welfare ID (RMUSWF001, RMUSWF002, etc.)
     // Find the first available number starting from 001
     const existingIds = await db.all(
