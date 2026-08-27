@@ -2173,12 +2173,14 @@ async function loadApplications(status = null) {
           <td class="text-right">GH?${parseFloat(app.monthly_contribution).toFixed(2)}</td>
           <td><span class="badge ${statusBadge}">${statusText}</span></td>
           <td>
-            <button class="btn btn-ghost btn-sm" onclick="viewApplicationDetails(${app.id})">View</button>
-            ${app.status === 'pending' ? `
-              <button class="btn btn-success btn-sm" onclick="approveApplication(${app.id})">Approve</button>
-              <button class="btn btn-danger btn-sm" onclick="rejectApplication(${app.id})">Reject</button>
-            ` : ''}
-            <button class="btn btn-danger btn-sm" onclick="deleteApplication(${app.id}, '${app.reference_number}')" title="Delete application">Delete</button>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+              <button class="btn btn-ghost btn-sm" onclick="viewApplicationDetails(${app.id})" style="white-space:nowrap;">View</button>
+              ${app.status === 'pending' ? `
+                <button class="btn btn-success btn-sm" onclick="approveApplication(${app.id})" style="white-space:nowrap;">Approve</button>
+                <button class="btn btn-danger btn-sm" onclick="rejectApplication(${app.id})" style="white-space:nowrap;">Reject</button>
+              ` : ''}
+              <button class="btn btn-danger btn-sm" onclick="deleteApplication(${app.id}, '${app.reference_number}')" title="Delete application" style="white-space:nowrap;">Delete</button>
+            </div>
           </td>
         </tr>
       `;
