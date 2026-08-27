@@ -284,7 +284,7 @@
               <div class="form-group">
                 <label>Staff Member *</label>
                 <select class="form-control" id="mc-staff" required>
-                  <option value="">Select staff�</option>
+                  <option value="">Select staff</option>
                 </select>
               </div>
               <div class="form-group">
@@ -333,7 +333,7 @@
               <div class="form-group">
                 <label>Staff Member *</label>
                 <select class="form-control" id="loan-staff" required>
-                  <option value="">Select staff�</option>
+                  <option value="">Select staff</option>
                 </select>
               </div>
               <div class="form-group">
@@ -370,13 +370,13 @@
               <div class="form-group">
                 <label>Staff Member *</label>
                 <select class="form-control" id="repay-staff" onchange="loadStaffLoans()" required>
-                  <option value="">Select staff�</option>
+                  <option value="">Select staff</option>
                 </select>
               </div>
               <div class="form-group">
                 <label>Active Loan *</label>
                 <select class="form-control" id="repay-loan" required>
-                  <option value="">Select loan�</option>
+                  <option value="">Select loan</option>
                 </select>
               </div>
               <div class="form-group">
@@ -413,7 +413,7 @@
               <div class="form-group">
                 <label>Staff Member *</label>
                 <select class="form-control" id="ben-staff" required>
-                  <option value="">Select staff�</option>
+                  <option value="">Select staff</option>
                 </select>
               </div>
               <div class="form-group">
@@ -447,7 +447,7 @@
               <div class="form-group">
                 <label>Staff Member *</label>
                 <select class="form-control" id="oh-staff" required>
-                  <option value="">Select staff�</option>
+                  <option value="">Select staff</option>
                 </select>
               </div>
               <div class="form-group">
@@ -1017,12 +1017,12 @@ async function loadStaffOptions() {
       return;
     }
     allStaff = staffData;
-    const opts = allStaff.map(s => `<option value="${s.id}">${s.staff_number} � ${s.first_name} ${s.surname}</option>`).join('');
+    const opts = allStaff.map(s => `<option value="${s.id}">${s.staff_number} - ${s.first_name} ${s.surname}</option>`).join('');
     ['mc-staff','loan-staff','repay-staff','ben-staff','oh-staff','mc-filter'].forEach(id => {
       const el = document.getElementById(id);
       if (el && el.tagName === 'SELECT') {
         const hasBlank = el.querySelector('option[value=""]');
-        el.innerHTML = (hasBlank ? '<option value="">Select staff�</option>' : '') + opts;
+        el.innerHTML = (hasBlank ? '<option value="">Select staff</option>' : '') + opts;
       }
     });
   } catch(e) { 
@@ -1038,7 +1038,7 @@ async function loadLoanCategories() {
   try {
     loanCategories = await api.get('/loans/categories/all');
     const opts = loanCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-    document.getElementById('loan-cat').innerHTML = '<option value="">Select category�</option>' + opts;
+    document.getElementById('loan-cat').innerHTML = '<option value="">Select category</option>' + opts;
   } catch(e) { toast(e.message,'error'); }
 }
 
@@ -1695,14 +1695,14 @@ async function disburseLoan(e) {
 async function loadStaffLoans() {
   const staffId = document.getElementById('repay-staff').value;
   const sel = document.getElementById('repay-loan');
-  sel.innerHTML = '<option value="">Loading�</option>';
+  sel.innerHTML = '<option value="">Loading</option>';
   if (!staffId) return;
   try {
     const data = await api.get(`/loans/${staffId}`);
     const active = data.loans.filter(l => l.status === 'active');
     sel.innerHTML = active.length
-      ? '<option value="">Select loan�</option>' + active.map(l => 
-          `<option value="${l.id}">${l.category_name} � Disbursed: ${fmtCurrency(l.amount_disbursed)} � Balance: ${fmtCurrency(l.loan_balance)}</option>`
+      ? '<option value="">Select loan</option>' + active.map(l => 
+          `<option value="${l.id}">${l.category_name} - Disbursed: ${fmtCurrency(l.amount_disbursed)} - Balance: ${fmtCurrency(l.loan_balance)}</option>`
         ).join('')
       : '<option value="">No active loans</option>';
   } catch(e) {
@@ -1726,7 +1726,7 @@ async function recordRepayment(e) {
     await api.post(`/loans/${loanId}/repayment`, data);
     toast('Repayment recorded');
     document.getElementById('repayForm').reset();
-    document.getElementById('repay-loan').innerHTML = '<option value="">Select loan�</option>';
+    document.getElementById('repay-loan').innerHTML = '<option value="">Select loan</option>';
     loadDashboard();
   } catch(e) { toast(e.message,'error'); }
 }
