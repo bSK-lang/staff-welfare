@@ -1161,6 +1161,10 @@ router.get('/applications/:id', async (req, res) => {
       return res.status(404).json({ error: 'Application not found' });
     }
     
+    // Debug log to see what fields are being returned
+    console.log('Application fields:', Object.keys(application));
+    console.log('Deduction start month value:', application.deduction_start_month);
+    
     res.json(application);
   } catch (err) {
     console.error('Error fetching application:', err);
