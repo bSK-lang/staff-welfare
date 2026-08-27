@@ -2235,48 +2235,57 @@ async function viewApplicationDetails(id) {
     const app = await api.get(`/admin/applications/${id}`);
     
     const details = `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
-        <div><strong>Reference Number:</strong><br/>${app.reference_number}</div>
-        <div><strong>Status:</strong><br/>${app.status.toUpperCase()}</div>
-        <div><strong>Full Name:</strong><br/>${app.full_name}</div>
-        <div><strong>Date of Birth:</strong><br/>${app.date_of_birth}</div>
-        <div><strong>Gender:</strong><br/>${app.gender}</div>
-        <div><strong>Phone:</strong><br/>${app.phone}</div>
-        <div><strong>Email:</strong><br/>${app.email}</div>
-        <div><strong>RMU Staff ID:</strong><br/>${app.employee_id}</div>
-        <div><strong>Department/Unit:</strong><br/>${app.department}</div>
-        <div><strong>Job Title:</strong><br/>${app.job_title}</div>
-        <div><strong>Employment Type:</strong><br/>${app.employment_type}</div>
-        <div><strong>Employment Date:</strong><br/>${app.employment_date}</div>
-        <div><strong>Monthly Contribution:</strong><br/>GH?${parseFloat(app.monthly_contribution).toFixed(2)}</div>
-        <div><strong>Deduction Start:</strong><br/>${app.deduction_start_month}</div>
-      </div>
-      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
-        <strong>Next of Kin Details:</strong><br/>
-        <div style="margin-top:8px;">
-          Name: ${app.nok_name}<br/>
-          Phone: ${app.nok_phone}<br/>
-          Relationship: ${app.nok_relationship}
-        </div>
-      </div>
-      ${app.rejection_reason ? `
-        <div style="margin-top:16px;padding:12px;background:var(--error-bg);border-left:4px solid var(--error);border-radius:4px;">
-          <strong>Rejection Reason:</strong><br/>
-          ${app.rejection_reason}
-        </div>
-      ` : ''}
-      <div style="margin-top:16px;font-size:0.875rem;color:var(--text-light);">
-        Submitted: ${new Date(app.created_at).toLocaleString()}
-      </div>
+APPLICATION DETAILS
+═══════════════════════════════════
+
+Reference Number: ${app.reference_number}
+Status: ${app.status.toUpperCase()}
+
+PERSONAL INFORMATION
+─────────────────────
+Full Name: ${app.full_name}
+Date of Birth: ${app.date_of_birth}
+Gender: ${app.gender}
+Phone: ${app.phone}
+Email: ${app.email}
+
+EMPLOYMENT INFORMATION
+─────────────────────
+RMU Staff ID: ${app.employee_id}
+Department/Unit: ${app.department}
+Job Title: ${app.job_title}
+Employment Type: ${app.employment_type}
+Employment Date: ${app.employment_date}
+
+CONTRIBUTION DETAILS
+─────────────────────
+Monthly Contribution: GH₵ ${parseFloat(app.monthly_contribution).toFixed(2)}
+Deduction Start: ${app.deduction_start_month}
+
+NEXT OF KIN
+─────────────────────
+Name: ${app.nok_name}
+Phone: ${app.nok_phone}
+Relationship: ${app.nok_relationship}
+
+${app.supervisor_name ? `SUPERVISOR DETAILS
+─────────────────────
+Name: ${app.supervisor_name}
+Email: ${app.supervisor_email || 'N/A'}
+
+` : ''}${app.rejection_reason ? `REJECTION REASON
+─────────────────────
+${app.rejection_reason}
+
+` : ''}Submitted: ${new Date(app.created_at).toLocaleString()}
+${app.reviewed_at ? `Reviewed: ${new Date(app.reviewed_at).toLocaleString()}` : ''}
     `;
     
-    ui.modal.show('Application Details', details, [
-      { text: 'Close', className: 'btn-ghost', action: () => ui.modal.hide() }
-    ]);
+    alert(details);
     
   } catch (err) {
     console.error('Error loading application details:', err);
-    ui.toast.error('Failed to load application details');
+    toast('Failed to load application details', 'error');
   }
 }
 
