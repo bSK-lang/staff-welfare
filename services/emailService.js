@@ -157,7 +157,7 @@ function generateApplicationConfirmationHTML(fullName, referenceNumber) {
               <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Dear <strong>${fullName}</strong>,</p>
               
               <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                Thank you for applying for membership with the RMU Staff Welfare Fund. We have successfully received your application and it is currently under review.
+                Thank you for your interest in joining the RMU Staff Welfare Fund. Your membership application has been successfully submitted and is currently under review by our administration team.
               </p>
               
               <!-- Reference Box -->
@@ -172,13 +172,13 @@ function generateApplicationConfirmationHTML(fullName, referenceNumber) {
               
               <div style="background-color:#dbeafe;border-left:4px solid#3b82f6;padding:16px;margin-bottom:24px;border-radius:4px;">
                 <p style="margin:0;color:#1e40af;font-size:13px;line-height:1.5;">
-                  <strong>📋 What's Next?</strong><br>
-                  Our team will review your application within 3-5 business days. You will receive an email notification once your application has been processed.
+                  <strong>📋 Next Steps</strong><br>
+                  Your application will be reviewed within 3-5 business days. Once processed, you will receive a confirmation email with your account credentials and further instructions. Please keep this reference number for tracking purposes.
                 </p>
               </div>
               
               <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-                If you have any questions about your application, please keep your reference number handy and contact our support team.
+                Should you have any inquiries regarding your application status, please contact the welfare office with your reference number.
               </p>
             </td>
           </tr>
@@ -212,14 +212,14 @@ RMU Staff Welfare Fund - Application Received
 
 Dear ${fullName},
 
-Thank you for applying for membership with the RMU Staff Welfare Fund. We have successfully received your application and it is currently under review.
+Thank you for your interest in joining the RMU Staff Welfare Fund. Your membership application has been successfully submitted and is currently under review by our administration team.
 
 Reference Number: ${referenceNumber}
 
-WHAT'S NEXT?
-Our team will review your application within 3-5 business days. You will receive an email notification once your application has been processed.
+NEXT STEPS:
+Your application will be reviewed within 3-5 business days. Once processed, you will receive a confirmation email with your account credentials and further instructions. Please keep this reference number for tracking purposes.
 
-If you have any questions about your application, please keep your reference number handy and contact our support team.
+Should you have any inquiries regarding your application status, please contact the welfare office with your reference number.
 
 ---
 RMU Staff Welfare Fund
@@ -259,10 +259,10 @@ function generateApprovalEmailHTML(fullName, userEmail, tempPassword, loginUrl) 
               <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Dear <strong>${fullName}</strong>,</p>
               
               <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                We are pleased to inform you that your application for membership with the RMU Staff Welfare Fund has been <strong>approved</strong>! Welcome to our community.
+                We are delighted to inform you that your membership application to the RMU Staff Welfare Fund has been <strong>approved</strong>. Welcome to the RMU Staff Welfare Fund family! Your account has been successfully created, and you can now access member services and benefits.
               </p>
 
-              <h3 style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Your Login Credentials</h3>
+              <h3 style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Your Account Credentials</h3>
               
               <!-- Credentials Box -->
               <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">
@@ -295,39 +295,39 @@ function generateApprovalEmailHTML(fullName, userEmail, tempPassword, loginUrl) 
               <!-- Important Notice -->
               <div style="background-color:#fef3c7;border-left:4px solid #f59e0b;padding:16px;margin-bottom:24px;border-radius:4px;">
                 <p style="margin:0 0 8px 0;color:#92400e;font-size:13px;font-weight:700;">
-                  🔒 IMPORTANT: First Login Requirements
+                  🔒 IMPORTANT: Password Security
                 </p>
                 <p style="margin:0;color:#92400e;font-size:13px;line-height:1.5;">
-                  You <strong>must change this temporary password</strong> when you first log in. For your security, you will be prompted to create a new password immediately upon your first login.
+                  For security purposes, you <strong>must change your temporary password</strong> upon your first login. The system will automatically prompt you to create a new secure password.
                 </p>
               </div>
 
               <!-- Deduction Notice -->
               <div style="background-color:#dbeafe;border-left:4px solid #3b82f6;padding:16px;margin-bottom:24px;border-radius:4px;">
                 <p style="margin:0 0 8px 0;color:#1e40af;font-size:13px;font-weight:700;">
-                  💰 Monthly Contribution Deduction
+                  💰 Monthly Contribution Information
                 </p>
                 <p style="margin:0;color:#1e40af;font-size:13px;line-height:1.5;">
-                  Please note that your monthly welfare contributions will be automatically deducted from your salary on the <strong>25th of every month</strong>.
+                  Your monthly welfare contribution will be automatically deducted from your salary on the <strong>25th of each month</strong>. You can view your contribution history and account balance through the member portal.
                 </p>
               </div>
 
-              <h3 style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Next Steps</h3>
+              <h3 style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Getting Started</h3>
               <ol style="margin:0 0 24px 0;padding-left:20px;color:#475569;font-size:14px;line-height:1.8;">
-                <li>Click the button above to access the Member Portal</li>
-                <li>Log in using your email and temporary password</li>
-                <li>Create a strong, secure password when prompted</li>
-                <li>Complete your profile information</li>
-                <li>Explore available benefits and services</li>
+                <li>Click the "Login to Member Portal" button above</li>
+                <li>Enter your email and temporary password provided</li>
+                <li>Create a new secure password when prompted</li>
+                <li>Update your profile with complete information</li>
+                <li>Familiarize yourself with available benefits and loan services</li>
               </ol>
 
               <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-                If you have any questions or need assistance, please don't hesitate to contact our support team.
+                For assistance or inquiries, please contact the Welfare Fund office during business hours. We are here to support you.
               </p>
 
               <p style="margin:16px 0 0 0;color:#475569;font-size:14px;">
-                Welcome aboard!<br>
-                <strong>RMU Staff Welfare Fund Team</strong>
+                Best regards,<br>
+                <strong>RMU Staff Welfare Fund Administration</strong>
               </p>
             </td>
           </tr>
@@ -361,31 +361,31 @@ RMU Staff Welfare Fund - Application Approved
 
 Congratulations ${fullName}!
 
-We are pleased to inform you that your application for membership with the RMU Staff Welfare Fund has been APPROVED! Welcome to our community.
+We are delighted to inform you that your membership application to the RMU Staff Welfare Fund has been APPROVED. Welcome to the RMU Staff Welfare Fund family! Your account has been successfully created, and you can now access member services and benefits.
 
-YOUR LOGIN CREDENTIALS:
+YOUR ACCOUNT CREDENTIALS:
 Email/Username: ${userEmail}
 Temporary Password: ${tempPassword}
 
 Login Here: ${loginUrl}
 
-IMPORTANT - FIRST LOGIN REQUIREMENTS:
-You MUST change this temporary password when you first log in. For your security, you will be prompted to create a new password immediately upon your first login.
+IMPORTANT - PASSWORD SECURITY:
+For security purposes, you MUST change your temporary password upon your first login. The system will automatically prompt you to create a new secure password.
 
-MONTHLY CONTRIBUTION DEDUCTION:
-Please note that your monthly welfare contributions will be automatically deducted from your salary on the 25th of every month.
+MONTHLY CONTRIBUTION INFORMATION:
+Your monthly welfare contribution will be automatically deducted from your salary on the 25th of each month. You can view your contribution history and account balance through the member portal.
 
-NEXT STEPS:
-1. Access the Member Portal using the link above
-2. Log in using your email and temporary password
-3. Create a strong, secure password when prompted
-4. Complete your profile information
-5. Explore available benefits and services
+GETTING STARTED:
+1. Click the login link above to access the Member Portal
+2. Enter your email and temporary password provided
+3. Create a new secure password when prompted
+4. Update your profile with complete information
+5. Familiarize yourself with available benefits and loan services
 
-If you have any questions or need assistance, please don't hesitate to contact our support team.
+For assistance or inquiries, please contact the Welfare Fund office during business hours. We are here to support you.
 
-Welcome aboard!
-RMU Staff Welfare Fund Team
+Best regards,
+RMU Staff Welfare Fund Administration
 
 ---
 RMU Staff Welfare Fund
@@ -425,7 +425,7 @@ function generatePasswordResetOTPHTML(fullName, otpCode) {
               <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Hello <strong>${fullName}</strong>,</p>
               
               <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                We received a request to reset your password. Use the verification code below to proceed with resetting your password:
+                A password reset request has been initiated for your account. To proceed with resetting your password, please use the verification code provided below:
               </p>
               
               <!-- OTP Code Box -->
@@ -445,12 +445,12 @@ function generatePasswordResetOTPHTML(fullName, otpCode) {
               <!-- Security Notice -->
               <div style="background-color:#fef3c7;border-left:4px solid #f59e0b;padding:16px;margin-bottom:24px;border-radius:4px;">
                 <p style="margin:0;color:#92400e;font-size:13px;line-height:1.5;">
-                  <strong>🔒 Security Notice:</strong> If you did not request a password reset, please ignore this email or contact your system administrator immediately. Your password will remain unchanged.
+                  <strong>🔒 Security Notice:</strong> If you did not request this password reset, please disregard this email. Your account remains secure, and no changes have been made. For security concerns, contact the welfare office immediately.
                 </p>
               </div>
               
               <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-                For security reasons, this code will expire in 10 minutes. If you need a new code, please submit another password reset request.
+                This verification code is valid for 10 minutes only. If the code expires, you will need to submit a new password reset request through the login page.
               </p>
             </td>
           </tr>
@@ -484,15 +484,15 @@ RMU Staff Welfare Fund - Password Reset Verification Code
 
 Hello ${fullName},
 
-We received a request to reset your password. Use the verification code below to proceed:
+A password reset request has been initiated for your account. To proceed with resetting your password, please use the verification code provided below:
 
 Your OTP Code: ${otpCode}
 
 This code expires in 10 minutes.
 
-SECURITY NOTICE: If you did not request a password reset, please ignore this email or contact your system administrator immediately. Your password will remain unchanged.
+SECURITY NOTICE: If you did not request this password reset, please disregard this email. Your account remains secure, and no changes have been made. For security concerns, contact the welfare office immediately.
 
-For security reasons, this code will expire in 10 minutes. If you need a new code, please submit another password reset request.
+This verification code is valid for 10 minutes only. If the code expires, you will need to submit a new password reset request through the login page.
 
 ---
 RMU Staff Welfare Fund - Security Team
