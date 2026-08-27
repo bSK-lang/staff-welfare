@@ -2212,13 +2212,37 @@ async function loadApplications(status = null) {
           <td class="text-right">${fmtCurrency(app.monthly_contribution)}</td>
           <td><span class="badge ${statusBadge}">${statusText}</span></td>
           <td>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
-              <button class="btn btn-ghost btn-sm" onclick="viewApplicationDetails(${app.id})" style="white-space:nowrap;">View</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;max-width:180px;">
+              <button class="btn" onclick="viewApplicationDetails(${app.id})" 
+                style="padding:4px 8px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#6366f1;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
+                onmouseover="this.style.background='#4f46e5';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
+                onmouseout="this.style.background='#6366f1';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
+                title="View application details">
+                View
+              </button>
               ${app.status === 'pending' ? `
-                <button class="btn btn-success btn-sm" onclick="approveApplication(${app.id})" style="white-space:nowrap;">Approve</button>
-                <button class="btn btn-danger btn-sm" onclick="rejectApplication(${app.id})" style="white-space:nowrap;">Reject</button>
-              ` : ''}
-              <button class="btn btn-danger btn-sm" onclick="deleteApplication(${app.id}, '${app.reference_number}')" title="Delete application" style="white-space:nowrap;">Delete</button>
+                <button class="btn" onclick="approveApplication(${app.id})" 
+                  style="padding:4px 8px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#10b981;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
+                  onmouseover="this.style.background='#059669';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
+                  onmouseout="this.style.background='#10b981';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
+                  title="Approve application">
+                  Approve
+                </button>
+                <button class="btn" onclick="rejectApplication(${app.id})" 
+                  style="padding:4px 8px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#f59e0b;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
+                  onmouseover="this.style.background='#d97706';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
+                  onmouseout="this.style.background='#f59e0b';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
+                  title="Reject application">
+                  Reject
+                </button>
+              ` : `<div></div>`}
+              <button class="btn" onclick="deleteApplication(${app.id}, '${app.reference_number}')" 
+                style="padding:4px 8px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#ef4444;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
+                onmouseover="this.style.background='#dc2626';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
+                onmouseout="this.style.background='#ef4444';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
+                title="Delete application permanently">
+                Delete
+              </button>
             </div>
           </td>
         </tr>
