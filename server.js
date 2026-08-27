@@ -251,10 +251,6 @@ app.get('/enquiries', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'enquiries.html'));
 });
 
-app.get('/resources', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'resources.html'));
-});
-
 // Legacy routes with .html extension (redirect to clean URLs)
 app.get('/login.html', (req, res) => {
   res.redirect(301, '/login');
