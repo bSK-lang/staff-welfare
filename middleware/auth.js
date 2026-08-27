@@ -82,7 +82,7 @@ function requireStaff(req, res, next) {
 // Staff can only access their own records; admins can access any
 function requireOwnerOrAdmin(req, res, next) {
   const targetUserId = parseInt(req.params.userId || req.params.id);
-  if (req.user.role === 'admin' || req.user.id === targetUserId) {
+  if (req.user.type === 'admin' || req.user.id === targetUserId) {
     return next();
   }
   return res.status(403).json({ error: 'Access denied' });

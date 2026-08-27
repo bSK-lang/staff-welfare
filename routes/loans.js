@@ -103,7 +103,7 @@ router.post('/', authenticateToken, [
   let { user_id, category_id, amount_disbursed, interest_rate, loan_term_months, notes } = req.body;
 
   // Staff can only apply for their own loans
-  if (req.user.role === 'staff' && req.user.id !== parseInt(user_id)) {
+  if (req.user.type === 'staff' && req.user.id !== parseInt(user_id)) {
     return res.status(403).json({ error: 'You can only apply for your own loans' });
   }
 
@@ -112,7 +112,7 @@ router.post('/', authenticateToken, [
     if (!user) return res.status(404).json({ error: 'Staff member not found' });
 
     // Staff cannot set interest rate - always use system default
-    if (req.user.role === 'staff') {
+    if (req.user.type === 'staff') {
       const defaultRate = await db.prepare("SELECT value FROM system_settings WHERE key = 'default_interest_rate'").get();
       interest_rate = defaultRate ? parseFloat(defaultRate.value) : 10;
     } else if (!interest_rate) {
@@ -124,7 +124,7 @@ router.post('/', authenticateToken, [
     // Calculate amount received
     const amount_received = parseFloat(amount_disbursed) * (1 + parseFloat(interest_rate) / 100);
 
-    const status = req.user.role === 'admin' ? 'active' : 'pending';
+    const status = req.user.type === 'admin' ? 'active' : 'pending';
 
     const result = await db.prepare(`
       INSERT INTO loans (user_id, category_id, amount_disbursed, interest_rate, loan_term_months, amount_received, status, notes, approved_by, disbursement_date)
@@ -138,8 +138,8 @@ router.post('/', authenticateToken, [
       amount_received,
       status,
       notes || null,
-      req.user.role === 'admin' ? req.user.id : null,
-      req.user.role === 'admin' ? new Date().toISOString().split('T')[0] : null
+      req.user.type === 'admin' ? req.user.id : null,
+      req.user.type === 'admin' ? new Date().toISOString().split('T')[0] : null
     );
 
     res.status(201).json({ id: result.lastInsertRowid, status, interest_rate, message: 'Loan created' });
