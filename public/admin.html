@@ -889,7 +889,16 @@ if (!currentUser || (currentUser.type !== 'admin' && currentUser.role !== 'admin
   // Restore last active section from sessionStorage
   const lastSection = sessionStorage.getItem('admin_active_section');
   if (lastSection && document.getElementById(lastSection)) {
-    showSection(lastSection);
+    // Use setTimeout to ensure DOM is ready and avoid blocking
+    setTimeout(() => {
+      try {
+        showSection(lastSection);
+      } catch (err) {
+        console.error('Error restoring section:', err);
+        // Fall back to dashboard if restore fails
+        showSection('sec-dashboard');
+      }
+    }, 100);
   }
 }
 
@@ -2170,7 +2179,7 @@ async function loadApplications(status = null) {
           <td>${app.phone}</td>
           <td>${app.employee_id}</td>
           <td>${app.department}</td>
-          <td class="text-right">GH?${parseFloat(app.monthly_contribution).toFixed(2)}</td>
+          <td class="text-right">${fmtCurrency(app.monthly_contribution)}</td>
           <td><span class="badge ${statusBadge}">${statusText}</span></td>
           <td>
             <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
