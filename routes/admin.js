@@ -1193,8 +1193,10 @@ router.put('/applications/:id/approve', async (req, res) => {
     );
     
     if (existingEmail) {
+      // Auto-delete duplicate application
+      await db.run('DELETE FROM membership_applications WHERE id = ?', [req.params.id]);
       return res.status(400).json({ 
-        error: 'A user with this email already exists' 
+        error: 'A user with this email already exists. Duplicate application has been automatically deleted.' 
       });
     }
     
@@ -1205,8 +1207,10 @@ router.put('/applications/:id/approve', async (req, res) => {
     );
     
     if (existingStaffId) {
+      // Auto-delete duplicate application
+      await db.run('DELETE FROM membership_applications WHERE id = ?', [req.params.id]);
       return res.status(400).json({ 
-        error: `A user with RMU Staff ID "${application.employee_id}" already exists (Welfare ID: ${existingStaffId.staff_number})` 
+        error: `A user with RMU Staff ID "${application.employee_id}" already exists (Welfare ID: ${existingStaffId.staff_number}). Duplicate application has been automatically deleted.` 
       });
     }
     
