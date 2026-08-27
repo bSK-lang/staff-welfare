@@ -1182,14 +1182,14 @@ async function loadStaffList() {
   tbody.innerHTML = allStaff.length
     ? allStaff.map(s => `<tr>
         <td>${s.staff_number}</td>
-        <td>${s.staff_school_id||'�'}</td>
-        <td>${s.email||'�'}</td>
-        <td>${s.first_name||'�'}</td>
-        <td>${s.surname||'�'}</td>
-        <td>${s.other_names||'�'}</td>
-        <td>${s.phone||'�'}</td>
-        <td>${s.next_of_kin||'�'}</td>
-        <td>${s.next_of_kin_contact||'�'}</td>
+        <td>${s.staff_school_id||''}</td>
+        <td>${s.email||''}</td>
+        <td>${s.first_name||''}</td>
+        <td>${s.surname||''}</td>
+        <td>${s.other_names||''}</td>
+        <td>${s.phone||''}</td>
+        <td>${s.next_of_kin||''}</td>
+        <td>${s.next_of_kin_contact||''}</td>
         <td>${s.role === 'admin' ? '<span class="badge badge-blue">Admin</span>' : '<span class="badge badge-green">Staff</span>'}</td>
         <td>${s.is_active ? '<span class="badge badge-green">Active</span>' : '<span class="badge badge-grey">Inactive</span>'}</td>
         <td>
@@ -1483,7 +1483,7 @@ async function loadContributionsMgmt() {
     tbody.innerHTML = data.contributions.length
       ? data.contributions.map(c => `<tr>
           <td>${fmtDate(c.created_at)}</td>
-          <td>${c.staff_school_id||'�'}</td>
+          <td>${c.staff_school_id||''}</td>
           <td>${fmtMonth(c.month)}</td>
           <td class="text-right fw-bold">${fmtCurrency(c.amount)}</td>
           <td><button class="btn btn-danger btn-sm" onclick="deleteContribution(${c.id})">Delete</button></td>
@@ -1811,14 +1811,14 @@ async function loadAuditLog() {
       
       const duration = log.session_duration_minutes
         ? formatDuration(log.session_duration_minutes)
-        : '�';
+        : '';
       
       const status = log.logout_time 
         ? '<span class="badge badge-gray">Logged Out</span>'
         : '<span class="badge badge-success">Active</span>';
       
-      const ipAddress = log.ip_address || '—';
-      const welfareId = log.welfare_id || '<span class="text-muted">—</span>';
+      const ipAddress = log.ip_address || '';
+      const welfareId = log.welfare_id || '<span class="text-muted"></span>';
       
       return `<tr>
         <td>${adminName}</td>
@@ -2406,11 +2406,11 @@ async function loadAdminMgmt() {
     tbody.innerHTML = admins.map(admin => `
       <tr>
         <td><strong>${admin.username}</strong></td>
-        <td>${admin.full_name || '�'}</td>
-        <td>${admin.email || '�'}</td>
-        <td>${admin.linked_staff_number ? `<span class="badge">${admin.linked_staff_number}</span> ${admin.linked_staff_name || ''}` : '�'}</td>
+        <td>${admin.full_name || ''}</td>
+        <td>${admin.email || ''}</td>
+        <td>${admin.linked_staff_number ? `<span class="badge">${admin.linked_staff_number}</span> ${admin.linked_staff_name || ''}` : ''}</td>
         <td><span class="badge ${admin.is_active ? 'badge-success' : 'badge-error'}">${admin.is_active ? 'Active' : 'Inactive'}</span></td>
-        <td>${admin.created_at ? new Date(admin.created_at).toLocaleDateString() : '�'}</td>
+        <td>${admin.created_at ? new Date(admin.created_at).toLocaleDateString() : ''}</td>
         <td>
           ${admin.is_active 
             ? `<button class="btn btn-sm btn-ghost" onclick="toggleAdmin(${admin.id}, '${admin.username}', false)" style="color:#dc2626">Deactivate</button>` 

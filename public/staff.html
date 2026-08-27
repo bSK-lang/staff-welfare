@@ -460,7 +460,7 @@
           });
           document.getElementById('last-login').textContent = formatted;
         } else {
-          document.getElementById('last-login').textContent = '�';
+          document.getElementById('last-login').textContent = '';
         }
 
       } catch (e) {
@@ -580,7 +580,7 @@
               <tr>
                 <td>${formatMonth(c.month)}</td>
                 <td class="amount">${fmtCurrency(c.amount)}</td>
-                <td>${c.notes || '�'}</td>
+                <td>${c.notes || ''}</td>
                 <td>${formatDate(c.created_at)}</td>
               </tr>
             `;
@@ -676,7 +676,7 @@
               <tr>
                 <td>${formatMonth(w.month)}</td>
                 <td class="amount">${fmtCurrency(w.amount)}</td>
-                <td>${w.notes || '�'}</td>
+                <td>${w.notes || ''}</td>
                 <td>${formatDate(w.created_at)}</td>
               </tr>
             `;
@@ -765,7 +765,7 @@
                 <td>${r.loan_category}</td>
                 <td><span class="badge badge-${r.type}">${r.type}</span></td>
                 <td class="amount">${fmtCurrency(r.amount)}</td>
-                <td>${r.notes || '�'}</td>
+                <td>${r.notes || ''}</td>
               </tr>
             `;
           });
@@ -1031,7 +1031,7 @@
                 <td>${formatMonth(r.month)}</td>
                 <td>${r.loan_category}</td>
                 <td class="amount primary">${fmtCurrency(r.amount)}</td>
-                <td>${r.notes || '�'}</td>
+                <td>${r.notes || ''}</td>
                 <td>${formatDate(r.created_at)}</td>
               </tr>
             `;
@@ -1843,14 +1843,14 @@
 
     // Utility functions
     function formatMonth(monthStr) {
-      if (!monthStr) return '�';
+      if (!monthStr) return '';
       const [year, month] = monthStr.split('-');
       const date = new Date(year, parseInt(month) - 1);
       return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     }
 
     function formatDate(dateStr) {
-      if (!dateStr) return '�';
+      if (!dateStr) return '';
       const date = new Date(dateStr);
       return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
     }

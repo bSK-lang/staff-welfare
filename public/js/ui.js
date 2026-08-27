@@ -98,12 +98,12 @@ function showSection(id) {
 
 // ── Formatting helpers ────────────────────────────────────────────────────
 function fmt(n, decimals = 2) {
-  if (n == null || isNaN(n)) return '—';
+  if (n == null || isNaN(n)) return '';
   return Number(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 function fmtCurrency(n) {
-  if (n == null || isNaN(n)) return '—';
+  if (n == null || isNaN(n)) return '';
   return 'GHC ' + fmt(n);
 }
 
