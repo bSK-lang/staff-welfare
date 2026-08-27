@@ -1502,6 +1502,13 @@ async function loadContributionsMgmt() {
   try {
     const data = await api.get(`/contributions/${filter}`);
     const tbody = document.getElementById('mc-mgmt-table');
+    
+    // Check if data and contributions property exist
+    if (!data || !data.contributions) {
+      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">Unable to load contributions</td></tr>';
+      return;
+    }
+    
     tbody.innerHTML = data.contributions.length
       ? data.contributions.map(c => `<tr>
           <td>${fmtDate(c.created_at)}</td>
@@ -1511,7 +1518,10 @@ async function loadContributionsMgmt() {
           <td><button class="btn btn-danger btn-sm" onclick="deleteContribution(${c.id})">Delete</button></td>
         </tr>`).join('')
       : '<tr><td colspan="5" class="table-empty">No contributions yet</td></tr>';
-  } catch(e) { toast(e.message,'error'); }
+  } catch(e) { 
+    console.error('Error loading contributions:', e);
+    toast(e.message,'error'); 
+  }
 }
 
 async function addContribution(e) {

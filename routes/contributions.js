@@ -26,7 +26,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
   const userId = parseInt(req.params.userId);
 
   try {
-    const contributions = await db.prepare(`
+    const contributions = await db.all(`
       SELECT mc.*, u.staff_school_id, 
              recorder.staff_number as recorded_by_staff
       FROM monthly_contributions mc
@@ -34,7 +34,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       LEFT JOIN users recorder ON recorder.id = mc.recorded_by
       WHERE mc.user_id = ?
       ORDER BY mc.month DESC
-    `).all(userId);
+    `, [userId]);
 
     const total = contributions.reduce((sum, c) => sum + c.amount, 0);
 
@@ -59,13 +59,13 @@ router.post('/', authenticateToken, requireAdmin, [
 
   try {
     // Check user exists
-    const user = await db.prepare('SELECT id FROM users WHERE id = ? AND role = \'staff\'').get(user_id);
+    const user = await db.get('SELECT id FROM users WHERE id = ? AND role = \'staff\'', [user_id]);
     if (!user) return res.status(404).json({ error: 'Staff member not found' });
 
-    const result = await db.prepare(`
+    const result = await db.run(`
       INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
       VALUES (?, ?, ?, ?, ?)
-    `).run(user_id, parseFloat(amount), month, notes || null, req.user.id);
+    `, [user_id, parseFloat(amount), month, notes || null, req.user.id]);
 
     res.status(201).json({ id: result.lastInsertRowid, message: 'Contribution recorded' });
   } catch (err) {
@@ -78,7 +78,7 @@ router.post('/', authenticateToken, requireAdmin, [
 router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();
   try {
-    const result = await db.prepare('DELETE FROM monthly_contributions WHERE id = ?').run(req.params.id);
+    const result = await db.run('DELETE FROM monthly_contributions WHERE id = ?', [req.params.id]);
     if (result.changes === 0) return res.status(404).json({ error: 'Record not found' });
     res.json({ message: 'Contribution deleted' });
   } catch (err) {
@@ -155,12 +155,12 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, upload.single('file
         }
 
         // Find user by staff_school_id (Staff ID) - join with profiles table
-        const user = await db.prepare(`
+        const user = await db.get(`
           SELECT u.id 
           FROM users u 
           JOIN profiles p ON p.user_id = u.id 
           WHERE p.staff_school_id = ? AND u.role = ?
-        `).get(staff_id, 'staff');
+        `, [staff_id, 'staff']);
         
         if (!user) {
           results.failed++;
@@ -172,7 +172,7 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, upload.single('file
         }
 
         // Check if contribution already exists for this user and month
-        const existing = await db.prepare('SELECT id FROM monthly_contributions WHERE user_id = ? AND month = ?').get(user.id, month);
+        const existing = await db.get('SELECT id FROM monthly_contributions WHERE user_id = ? AND month = ?', [user.id, month]);
         
         if (existing) {
           results.failed++;
@@ -184,10 +184,10 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, upload.single('file
         }
 
         // Insert contribution
-        await db.prepare(`
+        await db.run(`
           INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
           VALUES (?, ?, ?, ?, ?)
-        `).run(user.id, amount, month, notes || null, req.user.id);
+        `, [user.id, amount, month, notes || null, req.user.id]);
 
         results.successful++;
       } catch (err) {

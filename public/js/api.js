@@ -34,10 +34,15 @@ async function apiFetch(path, options = {}) {
   try {
     const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
 
-    // Unauthorised – kick back to login
+    // Unauthorised – kick back to appropriate login page
     if (res.status === 401) {
       clearSession();
-      window.location.href = '/login';
+      // Check if we're on admin page to redirect to admin login
+      if (window.location.pathname.includes('/admin')) {
+        window.location.href = '/admin/login';
+      } else {
+        window.location.href = '/login';
+      }
       return;
     }
 
@@ -52,7 +57,12 @@ async function apiFetch(path, options = {}) {
     // Other forbidden
     if (res.status === 403) {
       clearSession();
-      window.location.href = '/login';
+      // Check if we're on admin page to redirect to admin login
+      if (window.location.pathname.includes('/admin')) {
+        window.location.href = '/admin/login';
+      } else {
+        window.location.href = '/login';
+      }
       return;
     }
 
