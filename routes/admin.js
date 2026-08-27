@@ -337,6 +337,34 @@ router.put('/admins/:id/activate', async (req, res) => {
   }
 });
 
+// DELETE /api/admin/admins/:id/permanent - Permanently delete admin account
+router.delete('/admins/:id/permanent', async (req, res) => {
+  const { id } = req.params;
+  const db = getDb();
+
+  try {
+    // Check if admin exists
+    const admin = await db.get('SELECT * FROM admins WHERE id = ?', [id]);
+    
+    if (!admin) {
+      return res.status(404).json({ error: 'Admin account not found' });
+    }
+    
+    // Prevent deleting yourself (current logged in admin)
+    if (admin.id === req.user.id) {
+      return res.status(400).json({ error: 'You cannot delete your own admin account' });
+    }
+    
+    // Permanently delete the admin account
+    await db.run('DELETE FROM admins WHERE id = ?', [id]);
+    
+    res.json({ message: 'Admin account permanently deleted', username: admin.username });
+  } catch (err) {
+    console.error('Error deleting admin:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // ── User Management ──────────────────────────────────────────────────────────
 
 // GET /api/admin/staff  – list all staff

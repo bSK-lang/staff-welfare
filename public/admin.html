@@ -648,7 +648,7 @@
         
         <div class="card">
           <div class="card-header">
-            <span class="card-title">?? Admin Accounts</span>
+            <span class="card-title">Admin Accounts</span>
             <button class="btn btn-admin btn-sm" onclick="openModal('createAdminModal')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
               Add Admin
@@ -2459,7 +2459,7 @@ async function loadAdminMgmt() {
     const tbody = document.getElementById('adminsTableBody');
     
     if (!admins || admins.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">No admin accounts found</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">No admin accounts found</td></tr>';
       return;
     }
     
@@ -2472,10 +2472,34 @@ async function loadAdminMgmt() {
         <td><span class="badge ${admin.is_active ? 'badge-success' : 'badge-error'}">${admin.is_active ? 'Active' : 'Inactive'}</span></td>
         <td>${admin.created_at ? new Date(admin.created_at).toLocaleDateString() : ''}</td>
         <td>
-          ${admin.is_active 
-            ? `<button class="btn btn-sm btn-ghost" onclick="toggleAdmin(${admin.id}, '${admin.username}', false)" style="color:#dc2626">Deactivate</button>` 
-            : `<button class="btn btn-sm btn-ghost" onclick="toggleAdmin(${admin.id}, '${admin.username}', true)" style="color:#16a34a">Activate</button>`
-          }
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${admin.is_active 
+              ? `<button class="btn" 
+                  style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#f59e0b;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
+                  onmouseover="this.style.background='#d97706';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
+                  onmouseout="this.style.background='#f59e0b';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
+                  onclick="toggleAdmin(${admin.id}, '${admin.username}', false)"
+                  title="Deactivate admin account">
+                  Deactivate
+                </button>` 
+              : `<button class="btn" 
+                  style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#10b981;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
+                  onmouseover="this.style.background='#059669';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
+                  onmouseout="this.style.background='#10b981';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
+                  onclick="toggleAdmin(${admin.id}, '${admin.username}', true)"
+                  title="Activate admin account">
+                  Activate
+                </button>`
+            }
+            <button class="btn" 
+              style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#ef4444;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
+              onmouseover="this.style.background='#dc2626';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
+              onmouseout="this.style.background='#ef4444';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
+              onclick="deleteAdmin(${admin.id}, '${admin.username}')"
+              title="Delete admin account permanently">
+              Delete
+            </button>
+          </div>
         </td>
       </tr>
     `).join('');
@@ -2565,6 +2589,28 @@ async function toggleAdmin(adminId, username, activate) {
 // Keep old function for backwards compatibility
 async function deactivateAdmin(adminId, username) {
   return toggleAdmin(adminId, username, false);
+}
+
+// Delete admin account permanently
+async function deleteAdmin(adminId, username) {
+  const message = `⚠️ WARNING: Permanent Deletion\n\nAre you sure you want to permanently delete admin account "${username}"?\n\nThis action CANNOT be undone. The admin account will be completely removed from the system.\n\nType "DELETE" to confirm:`;
+  
+  const confirmation = prompt(message);
+  
+  if (confirmation !== 'DELETE') {
+    if (confirmation !== null) {
+      toast('Deletion cancelled - confirmation text did not match', 'info');
+    }
+    return;
+  }
+  
+  try {
+    await api.delete(`/admin/admins/${adminId}/permanent`);
+    toast(`Admin account "${username}" has been permanently deleted`, 'success');
+    loadAdminMgmt(); // Reload list
+  } catch(e) {
+    toast(e.message, 'error');
+  }
 }
 </script>
 </body>
