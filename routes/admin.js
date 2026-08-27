@@ -1273,14 +1273,27 @@ router.put('/applications/:id/approve', async (req, res) => {
     ]);
     
     // Update application status
-    await db.run(`
-      UPDATE membership_applications 
-      SET status = 'approved',
-          reviewed_by = ?,
-          reviewed_at = datetime('now'),
-          updated_at = datetime('now')
-      WHERE id = ?
-    `, [req.user.id, req.params.id]);
+    const { usePostgres } = require('../database/db-adapter.js');
+    
+    if (usePostgres) {
+      await db.run(`
+        UPDATE membership_applications 
+        SET status = 'approved',
+            reviewed_by = $1,
+            reviewed_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $2
+      `, [req.user.id, req.params.id]);
+    } else {
+      await db.run(`
+        UPDATE membership_applications 
+        SET status = 'approved',
+            reviewed_by = ?,
+            reviewed_at = datetime('now'),
+            updated_at = datetime('now')
+        WHERE id = ?
+      `, [req.user.id, req.params.id]);
+    }
     
     // Send approval email with credentials (don't fail if email sending fails)
     try {
