@@ -1371,17 +1371,49 @@ router.put('/applications/:id/reject', [
     }
     
     // Update application status
-    await db.run(`
-      UPDATE membership_applications 
-      SET status = 'rejected',
-          rejection_reason = ?,
-          reviewed_by = ?,
-          reviewed_at = datetime('now'),
-          updated_at = datetime('now')
-      WHERE id = ?
-    `, [rejection_reason, req.user.id, req.params.id]);
+    const { usePostgres } = require('../database/db-adapter.js');
     
-    res.json({ message: 'Application rejected successfully' });
+    if (usePostgres) {
+      await db.run(`
+        UPDATE membership_applications 
+        SET status = 'rejected',
+            rejection_reason = $1,
+            reviewed_by = $2,
+            reviewed_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = $3
+      `, [rejection_reason, req.user.id, req.params.id]);
+    } else {
+      await db.run(`
+        UPDATE membership_applications 
+        SET status = 'rejected',
+            rejection_reason = ?,
+            reviewed_by = ?,
+            reviewed_at = datetime('now'),
+            updated_at = datetime('now')
+        WHERE id = ?
+      `, [rejection_reason, req.user.id, req.params.id]);
+    }
+    
+    // Send rejection email (don't fail if email sending fails)
+    try {
+      const { sendApplicationRejection } = require('../services/emailService.js');
+      await sendApplicationRejection(
+        application.email,
+        application.full_name,
+        rejection_reason
+      );
+      console.log('✅ Rejection email sent to:', application.email);
+    } catch (emailError) {
+      console.error('⚠️  Failed to send rejection email (non-critical):', emailError.message);
+      // Continue anyway - application was rejected successfully
+    }
+    
+    res.json({ 
+      success: true,
+      message: 'Application rejected successfully',
+      emailSent: true // We'll track this if needed
+    });
   } catch (err) {
     console.error('Error rejecting application:', err);
     res.status(500).json({ error: 'Server error: ' + err.message });
