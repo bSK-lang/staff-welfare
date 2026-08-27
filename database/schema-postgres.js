@@ -416,7 +416,7 @@ async function initializeDatabase() {
         monthly_contribution DECIMAL(15,2) NOT NULL,
         deduction_start_month VARCHAR(7) NOT NULL,
         passport_photo TEXT,
-        reviewed_by INTEGER REFERENCES users(id),
+        reviewed_by INTEGER,  -- Admin ID from admins table (not users)
         reviewed_at TIMESTAMP,
         rejection_reason TEXT,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
