@@ -2301,35 +2301,35 @@ async function viewApplicationDetails(id) {
 APPLICATION DETAILS
 ═══════════════════════════════════
 
-Reference Number: ${app.reference_number}
-Status: ${app.status.toUpperCase()}
+Reference Number: ${app.reference_number || 'N/A'}
+Status: ${app.status ? app.status.toUpperCase() : 'N/A'}
 
 PERSONAL INFORMATION
 ─────────────────────
-Full Name: ${app.full_name}
-Date of Birth: ${app.date_of_birth}
-Gender: ${app.gender}
-Phone: ${app.phone}
-Email: ${app.email}
+Full Name: ${app.full_name || 'N/A'}
+Date of Birth: ${app.date_of_birth || 'N/A'}
+Gender: ${app.gender || 'N/A'}
+Phone: ${app.phone || 'N/A'}
+Email: ${app.email || 'N/A'}
 
 EMPLOYMENT INFORMATION
 ─────────────────────
-RMU Staff ID: ${app.employee_id}
-Department/Unit: ${app.department}
-Job Title: ${app.job_title}
-Employment Type: ${app.employment_type}
-Employment Date: ${app.employment_date}
+RMU Staff ID: ${app.employee_id || 'N/A'}
+Department/Unit: ${app.department || 'N/A'}
+Job Title: ${app.job_title || 'N/A'}
+Employment Type: ${app.employment_type || 'N/A'}
+Employment Date: ${app.employment_date || 'N/A'}
 
 CONTRIBUTION DETAILS
 ─────────────────────
-Monthly Contribution: GH₵ ${parseFloat(app.monthly_contribution).toFixed(2)}
-Deduction Start: ${app.deduction_start_month}
+Monthly Contribution: ${app.monthly_contribution ? fmtCurrency(app.monthly_contribution) : 'Not specified'}
+Deduction Start: ${app.deduction_start_month || 'Not specified'}
 
 NEXT OF KIN
 ─────────────────────
-Name: ${app.nok_name}
-Phone: ${app.nok_phone}
-Relationship: ${app.nok_relationship}
+Name: ${app.nok_name || 'N/A'}
+Phone: ${app.nok_phone || 'N/A'}
+Relationship: ${app.nok_relationship || 'N/A'}
 
 ${app.supervisor_name ? `SUPERVISOR DETAILS
 ─────────────────────
@@ -2340,7 +2340,7 @@ Email: ${app.supervisor_email || 'N/A'}
 ─────────────────────
 ${app.rejection_reason}
 
-` : ''}Submitted: ${new Date(app.created_at).toLocaleString()}
+` : ''}Submitted: ${app.created_at ? new Date(app.created_at).toLocaleString() : 'N/A'}
 ${app.reviewed_at ? `Reviewed: ${new Date(app.reviewed_at).toLocaleString()}` : ''}
     `;
     
