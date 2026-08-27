@@ -2178,6 +2178,7 @@ async function loadApplications(status = null) {
               <button class="btn btn-success btn-sm" onclick="approveApplication(${app.id})">Approve</button>
               <button class="btn btn-danger btn-sm" onclick="rejectApplication(${app.id})">Reject</button>
             ` : ''}
+            <button class="btn btn-danger btn-sm" onclick="deleteApplication(${app.id}, '${app.reference_number}')" title="Delete application">Delete</button>
           </td>
         </tr>
       `;
@@ -2303,11 +2304,26 @@ async function rejectApplication(id) {
   
   try {
     await api.put(`/admin/applications/${id}/reject`, { rejection_reason: reason });
-    ui.toast.success('Application rejected');
+    toast('Application rejected', 'success');
     loadApplications();
   } catch (err) {
     console.error('Error rejecting application:', err);
-    ui.toast.error(err.message || 'Failed to reject application');
+    toast(err.message || 'Failed to reject application', 'error');
+  }
+}
+
+async function deleteApplication(id, referenceNumber) {
+  if (!confirm(`Are you sure you want to permanently DELETE application ${referenceNumber}?\n\nThis action cannot be undone!`)) {
+    return;
+  }
+  
+  try {
+    await api.delete(`/admin/applications/${id}`);
+    toast('Application deleted successfully', 'success');
+    loadApplications();
+  } catch (err) {
+    console.error('Error deleting application:', err);
+    toast(err.message || 'Failed to delete application', 'error');
   }
 }
 
