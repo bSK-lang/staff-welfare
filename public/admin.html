@@ -2297,6 +2297,9 @@ async function viewApplicationDetails(id) {
   try {
     const app = await api.get(`/admin/applications/${id}`);
     
+    // Debug: log the application data
+    console.log('Application data:', app);
+    
     const details = `
 APPLICATION DETAILS
 ═══════════════════════════════════
@@ -2323,7 +2326,7 @@ Employment Date: ${app.employment_date || 'N/A'}
 CONTRIBUTION DETAILS
 ─────────────────────
 Monthly Contribution: ${app.monthly_contribution ? fmtCurrency(app.monthly_contribution) : 'Not specified'}
-Deduction Start: ${app.deduction_start_month || 'Not specified'}
+Deduction Start Month: ${app.deduction_start_month || 'Not specified'}
 
 NEXT OF KIN
 ─────────────────────
