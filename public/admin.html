@@ -1193,10 +1193,52 @@ async function loadStaffList() {
         <td>${s.role === 'admin' ? '<span class="badge badge-blue">Admin</span>' : '<span class="badge badge-green">Staff</span>'}</td>
         <td>${s.is_active ? '<span class="badge badge-green">Active</span>' : '<span class="badge badge-grey">Inactive</span>'}</td>
         <td>
-          <button class="btn btn-ghost btn-sm" onclick="changeRole(${s.id},'${s.role}','${s.first_name} ${s.surname}')">${s.role === 'admin' ? 'Make Staff' : 'Make Admin'}</button>
-          <button class="btn btn-ghost btn-sm" onclick="toggleStaff(${s.id},${s.is_active})">${s.is_active?'Deactivate':'Activate'}</button>
-          <button class="btn btn-ghost btn-sm" onclick="openResetPw(${s.id},'${s.first_name} ${s.surname}')">Reset Password</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteStaff(${s.id},'${s.first_name} ${s.surname}')">Delete</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <button class="btn btn-ghost" 
+              style="padding:4px 10px;font-size:12px;white-space:nowrap;border-radius:6px;transition:all 0.2s;"
+              onclick="changeRole(${s.id},'${s.role}','${s.first_name} ${s.surname}')"
+              title="${s.role === 'admin' ? 'Demote to Staff' : 'Promote to Admin'}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <polyline points="17 11 19 9 21 11"></polyline>
+                <line x1="19" y1="9" x2="19" y2="15"></line>
+              </svg>
+              ${s.role === 'admin' ? 'Make Staff' : 'Make Admin'}
+            </button>
+            <button class="btn ${s.is_active ? 'btn-warning' : 'btn-success'}" 
+              style="padding:4px 10px;font-size:12px;white-space:nowrap;border-radius:6px;transition:all 0.2s;"
+              onclick="toggleStaff(${s.id},${s.is_active})"
+              title="${s.is_active ? 'Deactivate account' : 'Activate account'}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;">
+                ${s.is_active 
+                  ? '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>'
+                  : '<polyline points="20 6 9 17 4 12"></polyline>'
+                }
+              </svg>
+              ${s.is_active ? 'Deactivate' : 'Activate'}
+            </button>
+            <button class="btn btn-ghost" 
+              style="padding:4px 10px;font-size:12px;white-space:nowrap;border-radius:6px;transition:all 0.2s;"
+              onclick="openResetPw(${s.id},'${s.first_name} ${s.surname}')"
+              title="Reset password to default">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              Reset
+            </button>
+            <button class="btn btn-danger" 
+              style="padding:4px 10px;font-size:12px;white-space:nowrap;border-radius:6px;transition:all 0.2s;"
+              onclick="deleteStaff(${s.id},'${s.first_name} ${s.surname}')"
+              title="Delete account permanently">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Delete
+            </button>
+          </div>
         </td>
       </tr>`).join('')
     : '<tr><td colspan="12" class="table-empty">No staff accounts</td></tr>';
