@@ -2553,7 +2553,7 @@ async function loadContactMessages(status = null) {
       const truncateMsg = msg.message.length > 100 ? msg.message.substring(0, 100) + '...' : msg.message;
       
       return `
-        <tr>
+        <tr style="cursor:pointer;" onclick="viewContactMessage(${msg.id})">
           <td>${new Date(msg.created_at).toLocaleString()}</td>
           <td>${escapeHtml(msg.full_name)}</td>
           <td>${escapeHtml(msg.email)}</td>
@@ -2561,7 +2561,7 @@ async function loadContactMessages(status = null) {
           <td>${escapeHtml(msg.subject)}</td>
           <td><span title="${escapeHtml(msg.message)}">${escapeHtml(truncateMsg)}</span></td>
           <td><span class="badge badge-${statusColors[msg.status]}">${msg.status}</span></td>
-          <td>
+          <td onclick="event.stopPropagation()">
             <button class="btn btn-ghost btn-sm" onclick="viewContactMessage(${msg.id})" title="View Details">
               <i class="fa-solid fa-eye"></i>
             </button>
