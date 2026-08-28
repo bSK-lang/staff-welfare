@@ -8,7 +8,7 @@
 
 ## 1. Introduction
 
-Welcome to the Regional Maritime University (RMU) Staff Welfare Fund Management System ("System", "Platform", "Service"). This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you use our web application at https://staff-welfare.vercel.app.
+Welcome to the Regional Maritime University (RMU) Staff Welfare Fund Management System ("System", "Platform", "Service"). This Privacy Policy explains how we collect, use, disclose, and safeguard your personal information when you use our web application at https://rmustaffwelfarefund.com.
 
 This System is operated by the RMU Staff Welfare Fund Secretariat for the exclusive use of RMU staff members and authorized administrators.
 
@@ -279,7 +279,7 @@ Regional Maritime University
 Nungua, Accra, Ghana
 
 **Email:** admin@welfare.org  
-**System URL:** https://staff-welfare.vercel.app
+**System URL:** https://rmustaffwelfarefund.com
 
 **Response Time:** We will respond to inquiries within 5 business days.
 

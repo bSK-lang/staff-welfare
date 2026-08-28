@@ -53,11 +53,11 @@
 ## 🔗 Current URL Structure
 
 ### Production URLs:
-- **Homepage**: https://staff-welfare.vercel.app
-- **Login Portal**: https://staff-welfare.vercel.app/login
-- **Staff Dashboard**: https://staff-welfare.vercel.app/staff (auto-redirect after login)
-- **Admin Dashboard**: https://staff-welfare.vercel.app/admin (auto-redirect after login)
-- **Change Password**: https://staff-welfare.vercel.app/change-password
+- **Homepage**: https://rmustaffwelfarefund.com
+- **Login Portal**: https://rmustaffwelfarefund.com/login
+- **Staff Dashboard**: https://rmustaffwelfarefund.com/staff (auto-redirect after login)
+- **Admin Dashboard**: https://rmustaffwelfarefund.com/admin (auto-redirect after login)
+- **Change Password**: https://rmustaffwelfarefund.com/change-password
 
 ### Local Development URLs:
 - **Homepage**: http://localhost:3000

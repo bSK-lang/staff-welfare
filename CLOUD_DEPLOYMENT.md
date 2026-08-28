@@ -241,7 +241,7 @@ vercel
 ```
 
 That's it! Your app will be live at:
-`https://staff-welfare.vercel.app`
+`https://rmustaffwelfarefund.com`
 
 ---
 

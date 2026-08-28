@@ -8,7 +8,7 @@
 
 ## 1. Agreement to Terms
 
-By accessing or using the RMU Staff Welfare Fund Management System (the "System", "Platform", "Service") at https://staff-welfare.vercel.app, you agree to be bound by these Terms and Conditions ("Terms"). If you do not agree to these Terms, you may not access or use the System.
+By accessing or using the RMU Staff Welfare Fund Management System (the "System", "Platform", "Service") at https://rmustaffwelfarefund.com, you agree to be bound by these Terms and Conditions ("Terms"). If you do not agree to these Terms, you may not access or use the System.
 
 These Terms constitute a legally binding agreement between you and the Regional Maritime University Staff Welfare Fund ("We", "Us", "Our", "Welfare Fund").
 
@@ -450,7 +450,7 @@ Regional Maritime University
 Nungua, Accra, Ghana
 
 **Email:** admin@welfare.org  
-**System URL:** https://staff-welfare.vercel.app
+**System URL:** https://rmustaffwelfarefund.com
 
 ---
 

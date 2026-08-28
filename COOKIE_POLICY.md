@@ -8,7 +8,7 @@
 
 ## 1. Introduction
 
-This Cookie Policy explains how the RMU Staff Welfare Fund Management System ("System", "Platform", "we", "us", "our") uses cookies and similar tracking technologies when you visit https://staff-welfare.vercel.app.
+This Cookie Policy explains how the RMU Staff Welfare Fund Management System ("System", "Platform", "we", "us", "our") uses cookies and similar tracking technologies when you visit https://rmustaffwelfarefund.com.
 
 This policy should be read together with our [Privacy Policy](PRIVACY_POLICY.md) and [Terms and Conditions](TERMS_AND_CONDITIONS.md).
 
@@ -447,7 +447,7 @@ Regional Maritime University
 Nungua, Accra, Ghana
 
 **Email:** admin@welfare.org  
-**System URL:** https://staff-welfare.vercel.app
+**System URL:** https://rmustaffwelfarefund.com
 
 **Response Time:** We will respond to cookie-related inquiries within 5 business days.
 

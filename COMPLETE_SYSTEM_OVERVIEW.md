@@ -4,7 +4,7 @@
 
 A **full-stack web application** for managing a staff welfare fund/scheme, featuring financial tracking, loan management, contributions, benefits, and comprehensive reporting. Built with **Node.js**, **Express**, **PostgreSQL** (production) / **SQLite** (development), and vanilla **JavaScript** frontend.
 
-**Live Production URL**: https://staff-welfare.vercel.app
+**Live Production URL**: https://rmustaffwelfarefund.com
 
 ---
 
@@ -694,9 +694,9 @@ Detailed deployment guide: `DEPLOYMENT_GUIDE.md`
 ## 📞 Support & Maintenance
 
 **GitHub Repository**: https://github.com/bSK-lang/staff-welfare
-**Live Application**: https://staff-welfare.vercel.app
+**Live Application**: https://rmustaffwelfarefund.com
 
-**Login Portal**: https://staff-welfare.vercel.app/login
+**Login Portal**: https://rmustaffwelfarefund.com/login
 
 ---
 

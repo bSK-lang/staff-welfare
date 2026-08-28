@@ -104,8 +104,8 @@ GET http://localhost:3000/admin.html   → 200 OK ✅
 
 ### 1. **Professional Appearance**
 ```
-❌ https://staff-welfare.vercel.app/login.html
-✅ https://staff-welfare.vercel.app/login
+❌ https://rmustaffwelfarefund.com/login.html
+✅ https://rmustaffwelfarefund.com/login
 ```
 Cleaner, more modern URLs
 
@@ -181,7 +181,7 @@ Clean URLs **do not change security**:
 
 ### Works on all platforms:
 - ✅ **Local:** http://localhost:3000/login
-- ✅ **Vercel:** https://staff-welfare.vercel.app/login
+- ✅ **Vercel:** https://rmustaffwelfarefund.com/login
 - ✅ **Render:** https://your-app.onrender.com/login
 - ✅ **Any Node.js host**
 
