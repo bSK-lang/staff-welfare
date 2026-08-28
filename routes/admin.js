@@ -816,8 +816,14 @@ router.get('/ledger', async (req, res) => {
   const db = getDb();
 
   try {
-    // Count all active users (both staff and admin) since admins are also staff members
-    const staffCountRow = await db.prepare("SELECT COUNT(*) as n FROM users WHERE is_active=1").get();
+    // Count only staff members (exclude pure admin accounts like ADMIN001)
+    // Staff members have role='staff' OR they're admins who also have a staff profile
+    const staffCountRow = await db.prepare(`
+      SELECT COUNT(*) as n 
+      FROM users 
+      WHERE is_active=1 
+        AND (role='staff' OR (role='admin' AND staff_number NOT LIKE 'ADMIN%'))
+    `).get();
     const staffCount = staffCountRow.n;
 
     const mc = await db.prepare('SELECT COALESCE(SUM(amount),0) as total FROM monthly_contributions').get();
