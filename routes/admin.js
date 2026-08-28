@@ -816,7 +816,8 @@ router.get('/ledger', async (req, res) => {
   const db = getDb();
 
   try {
-    const staffCountRow = await db.prepare("SELECT COUNT(*) as n FROM users WHERE role='staff' AND is_active=1").get();
+    // Count all active users (both staff and admin) since admins are also staff members
+    const staffCountRow = await db.prepare("SELECT COUNT(*) as n FROM users WHERE is_active=1").get();
     const staffCount = staffCountRow.n;
 
     const mc = await db.prepare('SELECT COALESCE(SUM(amount),0) as total FROM monthly_contributions').get();
