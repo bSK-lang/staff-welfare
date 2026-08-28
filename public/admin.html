@@ -927,6 +927,47 @@ function logout() {
   window.location.href = '/admin/login';
 }
 
+// -- Auto Logout on Inactivity ------------------------------------------------
+(function initAutoLogout() {
+  const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes in milliseconds
+  let inactivityTimer;
+  
+  function resetTimer() {
+    // Clear existing timer
+    if (inactivityTimer) {
+      clearTimeout(inactivityTimer);
+    }
+    
+    // Set new timer
+    inactivityTimer = setTimeout(() => {
+      toast('You have been logged out due to inactivity', 'warning');
+      setTimeout(() => {
+        logout();
+      }, 1500);
+    }, INACTIVITY_TIMEOUT);
+  }
+  
+  // Events that indicate user activity
+  const activityEvents = [
+    'mousedown',
+    'mousemove',
+    'keypress',
+    'scroll',
+    'touchstart',
+    'click'
+  ];
+  
+  // Attach event listeners
+  activityEvents.forEach(event => {
+    document.addEventListener(event, resetTimer, true);
+  });
+  
+  // Start the timer on page load
+  resetTimer();
+  
+  console.log('Auto-logout enabled: 5 minutes of inactivity');
+})();
+
 // Toggle sidebar open/close
 function toggleSidebar() {
   const sidebar = document.getElementById('sidebar');
