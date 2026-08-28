@@ -2608,7 +2608,11 @@ async function viewContactMessage(id) {
     
     // Mark as read if currently unread
     if (msg.status === 'unread') {
-      await api.patch(`/contact/messages/${id}/status`, { status: 'read' });
+      try {
+        await api.patch(`/contact/messages/${id}/status`, { status: 'read' });
+      } catch (err) {
+        console.error('Error marking as read:', err);
+      }
     }
     
     const modal = `
