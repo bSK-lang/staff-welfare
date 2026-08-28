@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getDb } = require('../database/db-adapter');
+const { getDb, adaptQuery, usePostgres } = require('../database/db-adapter');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
 
 // Submit contact form (public endpoint)
@@ -14,16 +14,20 @@ router.post('/submit', async (req, res) => {
     }
 
     const db = getDb();
-    const result = await db.run(
+    
+    // Use adapted query for cross-database compatibility
+    const query = adaptQuery(
       `INSERT INTO contact_messages (full_name, email, phone, subject, message, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'unread', datetime('now'), datetime('now'))`,
-      [fullName, email, phone || null, subject, message]
+       VALUES (?, ?, ?, ?, ?, 'unread', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       RETURNING id`
     );
+    
+    const result = await db.run(query, [fullName, email, phone || null, subject, message]);
 
     res.json({
       success: true,
       message: 'Your message has been received. We will respond within 2 working days.',
-      id: result.lastID
+      id: usePostgres ? result.rows[0].id : result.lastID
     });
   } catch (error) {
     console.error('❌ Contact form submission error:', error);
@@ -99,19 +103,19 @@ router.patch('/messages/:id/status', authenticateToken, requireAdmin, async (req
     const db = getDb();
     
     if (adminNotes !== undefined) {
-      await db.run(
+      const query = adaptQuery(
         `UPDATE contact_messages 
-         SET status = ?, admin_notes = ?, updated_at = datetime('now')
-         WHERE id = ?`,
-        [status, adminNotes, id]
+         SET status = ?, admin_notes = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`
       );
+      await db.run(query, [status, adminNotes, id]);
     } else {
-      await db.run(
+      const query = adaptQuery(
         `UPDATE contact_messages 
-         SET status = ?, updated_at = datetime('now')
-         WHERE id = ?`,
-        [status, id]
+         SET status = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`
       );
+      await db.run(query, [status, id]);
     }
 
     res.json({ success: true, message: 'Message updated successfully' });
