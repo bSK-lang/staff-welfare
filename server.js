@@ -179,6 +179,19 @@ app.use('/api/migrations',    migrationsRoutes);
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));
 
+// ── Clean URL Routes for Legal Pages ──────────────────────────────────────────
+app.get('/privacy-policy', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'privacy-policy.html'));
+});
+
+app.get('/terms-and-conditions', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'terms-and-conditions.html'));
+});
+
+app.get('/cookie-policy', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'cookie-policy.html'));
+});
+
 // Health check endpoint for debugging
 app.get('/api/health', async (req, res) => {
   const healthInfo = {
