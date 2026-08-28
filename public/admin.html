@@ -920,11 +920,18 @@ function toggleTheme() {
   document.documentElement.setAttribute('data-theme', savedTheme);
 })();
 
-function logout() {
-  // Call logout API to record logout time for admins
-  api.post('/auth/logout').catch(err => console.error('Logout tracking error:', err));
-  clearSession();
-  window.location.href = '/admin/login';
+async function logout() {
+  try {
+    // Call logout API to record logout time for admins (wait for it to complete)
+    await api.post('/auth/logout');
+    console.log('Logout recorded successfully');
+  } catch (err) {
+    console.error('Logout tracking error:', err);
+  } finally {
+    // Always clear session and redirect, even if API call fails
+    clearSession();
+    window.location.href = '/admin/login';
+  }
 }
 
 // -- Auto Logout on Inactivity ------------------------------------------------
