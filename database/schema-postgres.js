@@ -394,6 +394,21 @@ async function initializeDatabase() {
     `);
 
     await query(`
+      CREATE TABLE IF NOT EXISTS contact_messages (
+        id SERIAL PRIMARY KEY,
+        full_name VARCHAR(255) NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        phone VARCHAR(20),
+        subject VARCHAR(255) NOT NULL,
+        message TEXT NOT NULL,
+        status VARCHAR(20) DEFAULT 'unread' CHECK(status IN ('unread','read','replied','archived')),
+        admin_notes TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await query(`
       CREATE TABLE IF NOT EXISTS membership_applications (
         id SERIAL PRIMARY KEY,
         reference_number VARCHAR(50) UNIQUE NOT NULL,

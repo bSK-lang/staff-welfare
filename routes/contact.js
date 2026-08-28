@@ -1,0 +1,139 @@
+const express = require('express');
+const router = express.Router();
+const { getDb } = require('../database/db-adapter');
+const { authenticateToken, requireAdmin } = require('../middleware/auth');
+
+// Submit contact form (public endpoint)
+router.post('/submit', async (req, res) => {
+  try {
+    const { fullName, email, phone, subject, message } = req.body;
+
+    // Validation
+    if (!fullName || !email || !subject || !message) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    const db = getDb();
+    const result = await db.run(
+      `INSERT INTO contact_messages (full_name, email, phone, subject, message, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'unread', datetime('now'), datetime('now'))`,
+      [fullName, email, phone || null, subject, message]
+    );
+
+    res.json({
+      success: true,
+      message: 'Your message has been received. We will respond within 2 working days.',
+      id: result.lastID
+    });
+  } catch (error) {
+    console.error('❌ Contact form submission error:', error);
+    res.status(500).json({ error: 'Failed to submit message' });
+  }
+});
+
+// Get all contact messages (admin only)
+router.get('/messages', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const db = getDb();
+    const messages = await db.all(
+      `SELECT id, full_name, email, phone, subject, message, status, admin_notes, 
+              created_at, updated_at
+       FROM contact_messages
+       ORDER BY 
+         CASE status 
+           WHEN 'unread' THEN 1
+           WHEN 'read' THEN 2
+           WHEN 'replied' THEN 3
+           WHEN 'archived' THEN 4
+         END,
+         created_at DESC`
+    );
+
+    res.json({ messages });
+  } catch (error) {
+    console.error('❌ Error fetching contact messages:', error);
+    res.status(500).json({ error: 'Failed to fetch messages' });
+  }
+});
+
+// Get message counts by status (admin only)
+router.get('/messages/stats', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const db = getDb();
+    const stats = await db.all(
+      `SELECT status, COUNT(*) as count
+       FROM contact_messages
+       GROUP BY status`
+    );
+
+    const statsObj = {
+      unread: 0,
+      read: 0,
+      replied: 0,
+      archived: 0,
+      total: 0
+    };
+
+    stats.forEach(s => {
+      statsObj[s.status] = s.count;
+      statsObj.total += s.count;
+    });
+
+    res.json(statsObj);
+  } catch (error) {
+    console.error('❌ Error fetching message stats:', error);
+    res.status(500).json({ error: 'Failed to fetch stats' });
+  }
+});
+
+// Update message status (admin only)
+router.patch('/messages/:id/status', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, adminNotes } = req.body;
+
+    if (!['unread', 'read', 'replied', 'archived'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+
+    const db = getDb();
+    
+    if (adminNotes !== undefined) {
+      await db.run(
+        `UPDATE contact_messages 
+         SET status = ?, admin_notes = ?, updated_at = datetime('now')
+         WHERE id = ?`,
+        [status, adminNotes, id]
+      );
+    } else {
+      await db.run(
+        `UPDATE contact_messages 
+         SET status = ?, updated_at = datetime('now')
+         WHERE id = ?`,
+        [status, id]
+      );
+    }
+
+    res.json({ success: true, message: 'Message updated successfully' });
+  } catch (error) {
+    console.error('❌ Error updating message:', error);
+    res.status(500).json({ error: 'Failed to update message' });
+  }
+});
+
+// Delete message (admin only)
+router.delete('/messages/:id', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const db = getDb();
+    
+    await db.run('DELETE FROM contact_messages WHERE id = ?', [id]);
+
+    res.json({ success: true, message: 'Message deleted successfully' });
+  } catch (error) {
+    console.error('❌ Error deleting message:', error);
+    res.status(500).json({ error: 'Failed to delete message' });
+  }
+});
+
+module.exports = router;

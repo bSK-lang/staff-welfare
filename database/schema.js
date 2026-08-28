@@ -242,6 +242,19 @@ async function initializeDatabase() {
       updated_by  INTEGER,
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS contact_messages (
+      id              INTEGER PRIMARY KEY AUTOINCREMENT,
+      full_name       TEXT NOT NULL,
+      email           TEXT NOT NULL,
+      phone           TEXT,
+      subject         TEXT NOT NULL,
+      message         TEXT NOT NULL,
+      status          TEXT DEFAULT 'unread',
+      admin_notes     TEXT,
+      created_at      TEXT DEFAULT (datetime('now')),
+      updated_at      TEXT DEFAULT (datetime('now'))
+    );
   `);
 
   // Seed loan categories

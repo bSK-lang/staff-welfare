@@ -22,6 +22,7 @@ const adminRoutes = require('./routes/admin.js');
 const historicalRoutes = require('./routes/historical-import.js');
 const applicationsRoutes = require('./routes/applications.js');
 const migrationsRoutes = require('./routes/migrations.js');
+const contactRoutes = require('./routes/contact.js');
 // ── Init DB (async) ───────────────────────────────────────────────────────────
 let dbInitialized = false;
 let dbInitPromise = null;
@@ -175,6 +176,7 @@ app.use('/api/admin',         adminRoutes);
 app.use('/api/historical',    historicalRoutes);
 app.use('/api/applications',  applicationsRoutes);
 app.use('/api/migrations',    migrationsRoutes);
+app.use('/api/contact',       contactRoutes);
 
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 app.use(express.static(path.join(__dirname, 'public')));

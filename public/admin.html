@@ -45,6 +45,9 @@
       <button class="nav-item" data-section="sec-applications" onclick="showSection('sec-applications')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span> <span>Membership Applications</span> <span id="applications-badge" class="badge-count" style="display:none;margin-left:auto;background:#f59e0b;color:#fff;padding:2px 8px;border-radius:12px;font-size:0.75rem;font-weight:600;"></span>
       </button>
+      <button class="nav-item" data-section="sec-contact-messages" onclick="showSection('sec-contact-messages')">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg></span> <span>Contact Messages</span> <span id="contact-messages-badge" class="badge-count" style="display:none;margin-left:auto;background:#f59e0b;color:#fff;padding:2px 8px;border-radius:12px;font-size:0.75rem;font-weight:600;"></span>
+      </button>
       <div class="nav-section">Management</div>
       <button class="nav-item" data-section="sec-staff" onclick="showSection('sec-staff')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span> Staff Management
@@ -236,6 +239,39 @@
                 </tr>
               </thead>
               <tbody id="applications-table"><tr><td colspan="10" class="table-empty">Loading�</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- -- CONTACT MESSAGES -- -->
+      <div class="section" id="sec-contact-messages">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Contact Messages</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="filterContactMessages('all')" id="filter-msg-all">All</button>
+              <button class="btn btn-ghost btn-sm" onclick="filterContactMessages('unread')" id="filter-msg-unread">Unread</button>
+              <button class="btn btn-ghost btn-sm" onclick="filterContactMessages('read')" id="filter-msg-read">Read</button>
+              <button class="btn btn-ghost btn-sm" onclick="filterContactMessages('replied')" id="filter-msg-replied">Replied</button>
+              <button class="btn btn-ghost btn-sm" onclick="filterContactMessages('archived')" id="filter-msg-archived">Archived</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Subject</th>
+                  <th>Message</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="contact-messages-table"><tr><td colspan="8" class="table-empty">Loading...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1007,6 +1043,7 @@ const sectionTitles = {
   'sec-dashboard':'Dashboard Overview',
   'sec-pending-loans':'Pending Loan Applications',
   'sec-applications':'Membership Applications',
+  'sec-contact-messages':'Contact Messages',
   'sec-staff':'Staff Management',
   'sec-contributions-mgmt':'Contributions Management',
   'sec-loans-mgmt':'Loans Management',
@@ -1026,6 +1063,7 @@ window.showSection = function(id) {
   if (id === 'sec-dashboard')          loadDashboard();
   if (id === 'sec-pending-loans')      loadPendingLoans();
   if (id === 'sec-applications')       loadApplications();
+  if (id === 'sec-contact-messages')   loadContactMessages();
   if (id === 'sec-staff')              loadStaffList();
   if (id === 'sec-contributions-mgmt') loadContributionsMgmt();
   if (id === 'sec-loans-mgmt')         loadLoansMgmt();
@@ -1042,6 +1080,7 @@ window.showSection = function(id) {
   if (id === 'sec-dashboard')          loadDashboard();
   if (id === 'sec-pending-loans')      loadPendingLoans();
   if (id === 'sec-applications')       loadApplications();
+  if (id === 'sec-contact-messages')   loadContactMessages();
   if (id === 'sec-staff')              loadStaffList();
   if (id === 'sec-contributions-mgmt') loadContributionsMgmt();
   if (id === 'sec-loans-mgmt')         loadLoansMgmt();
@@ -2468,6 +2507,198 @@ async function deleteApplication(id, referenceNumber) {
 // Update badge on page load
 updateApplicationsBadge();
 setInterval(updateApplicationsBadge, 60000); // Update every minute
+
+// -- Contact Messages ------------------------------------------------------
+let currentContactFilter = 'all';
+
+async function loadContactMessages(status = null) {
+  const filter = status || currentContactFilter;
+  const tbody = document.getElementById('contact-messages-table');
+  
+  try {
+    const response = await api.get('/contact/messages');
+    let messages = response.messages || [];
+    
+    // Filter by status
+    if (filter !== 'all') {
+      messages = messages.filter(m => m.status === filter);
+    }
+    
+    if (messages.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="table-empty">No ${filter === 'all' ? '' : filter} messages found</td></tr>`;
+      return;
+    }
+    
+    tbody.innerHTML = messages.map(msg => {
+      const statusColors = {
+        'unread': 'warning',
+        'read': 'info',
+        'replied': 'success',
+        'archived': 'secondary'
+      };
+      
+      const truncateMsg = msg.message.length > 100 ? msg.message.substring(0, 100) + '...' : msg.message;
+      
+      return `
+        <tr>
+          <td>${new Date(msg.created_at).toLocaleString()}</td>
+          <td>${escapeHtml(msg.full_name)}</td>
+          <td>${escapeHtml(msg.email)}</td>
+          <td>${msg.phone || '-'}</td>
+          <td>${escapeHtml(msg.subject)}</td>
+          <td><span title="${escapeHtml(msg.message)}">${escapeHtml(truncateMsg)}</span></td>
+          <td><span class="badge badge-${statusColors[msg.status]}">${msg.status}</span></td>
+          <td>
+            <button class="btn btn-ghost btn-sm" onclick="viewContactMessage(${msg.id})" title="View Details">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="deleteContactMessage(${msg.id})" title="Delete">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    
+    // Update badge
+    updateContactMessagesBadge();
+  } catch (err) {
+    console.error('Error loading contact messages:', err);
+    tbody.innerHTML = `<tr><td colspan="8" class="table-empty">Failed to load messages</td></tr>`;
+  }
+}
+
+function filterContactMessages(status) {
+  currentContactFilter = status;
+  
+  // Update button states
+  ['all', 'unread', 'read', 'replied', 'archived'].forEach(s => {
+    const btn = document.getElementById(`filter-msg-${s}`);
+    if (btn) {
+      btn.classList.toggle('active', s === status);
+    }
+  });
+  
+  loadContactMessages(status);
+}
+
+async function viewContactMessage(id) {
+  try {
+    const response = await api.get('/contact/messages');
+    const msg = response.messages.find(m => m.id === id);
+    
+    if (!msg) {
+      toast('Message not found', 'error');
+      return;
+    }
+    
+    // Mark as read if currently unread
+    if (msg.status === 'unread') {
+      await api.patch(`/contact/messages/${id}/status`, { status: 'read' });
+    }
+    
+    const modal = `
+      <div class="modal-overlay" id="viewMessageModal" onclick="if(event.target===this) closeModal('viewMessageModal')">
+        <div class="modal" style="max-width:700px;">
+          <div class="modal-header">
+            <span class="modal-title">Contact Message</span>
+            <button onclick="closeModal('viewMessageModal')" class="modal-close">&times;</button>
+          </div>
+          <div class="modal-body">
+            <div style="display:grid;gap:16px;">
+              <div><strong>From:</strong> ${escapeHtml(msg.full_name)}</div>
+              <div><strong>Email:</strong> <a href="mailto:${escapeHtml(msg.email)}">${escapeHtml(msg.email)}</a></div>
+              <div><strong>Phone:</strong> ${msg.phone || '-'}</div>
+              <div><strong>Subject:</strong> ${escapeHtml(msg.subject)}</div>
+              <div><strong>Date:</strong> ${new Date(msg.created_at).toLocaleString()}</div>
+              <div><strong>Status:</strong> <span class="badge badge-info">${msg.status}</span></div>
+              <div style="border-top:1px solid var(--border);padding-top:16px;">
+                <strong>Message:</strong><br/>
+                <p style="margin-top:8px;white-space:pre-wrap;">${escapeHtml(msg.message)}</p>
+              </div>
+              ${msg.admin_notes ? `
+              <div style="border-top:1px solid var(--border);padding-top:16px;">
+                <strong>Admin Notes:</strong><br/>
+                <p style="margin-top:8px;white-space:pre-wrap;">${escapeHtml(msg.admin_notes)}</p>
+              </div>
+              ` : ''}
+              <div style="border-top:1px solid var(--border);padding-top:16px;">
+                <label><strong>Admin Notes:</strong></label>
+                <textarea id="adminNotes" class="form-control" rows="3" placeholder="Add notes...">${msg.admin_notes || ''}</textarea>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:16px;">
+                <label><strong>Update Status:</strong></label>
+                <select id="messageStatus" class="form-control">
+                  <option value="unread" ${msg.status === 'unread' ? 'selected' : ''}>Unread</option>
+                  <option value="read" ${msg.status === 'read' ? 'selected' : ''}>Read</option>
+                  <option value="replied" ${msg.status === 'replied' ? 'selected' : ''}>Replied</option>
+                  <option value="archived" ${msg.status === 'archived' ? 'selected' : ''}>Archived</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeModal('viewMessageModal')">Close</button>
+            <button class="btn btn-admin" onclick="updateContactMessage(${id})">Save Changes</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modal);
+  } catch (err) {
+    console.error('Error viewing message:', err);
+    toast('Failed to load message', 'error');
+  }
+}
+
+async function updateContactMessage(id) {
+  try {
+    const status = document.getElementById('messageStatus').value;
+    const adminNotes = document.getElementById('adminNotes').value;
+    
+    await api.patch(`/contact/messages/${id}/status`, { status, adminNotes });
+    
+    toast('Message updated successfully', 'success');
+    closeModal('viewMessageModal');
+    loadContactMessages();
+  } catch (err) {
+    console.error('Error updating message:', err);
+    toast('Failed to update message', 'error');
+  }
+}
+
+async function deleteContactMessage(id) {
+  if (!confirm('Are you sure you want to delete this message?')) return;
+  
+  try {
+    await api.delete(`/contact/messages/${id}`);
+    toast('Message deleted successfully', 'success');
+    loadContactMessages();
+  } catch (err) {
+    console.error('Error deleting message:', err);
+    toast(err.message || 'Failed to delete message', 'error');
+  }
+}
+
+async function updateContactMessagesBadge() {
+  try {
+    const response = await api.get('/contact/messages/stats');
+    const badge = document.getElementById('contact-messages-badge');
+    if (badge && response.unread > 0) {
+      badge.textContent = response.unread;
+      badge.style.display = 'block';
+    } else if (badge) {
+      badge.style.display = 'none';
+    }
+  } catch (err) {
+    console.error('Error updating contact messages badge:', err);
+  }
+}
+
+// Update badge on page load
+updateContactMessagesBadge();
+setInterval(updateContactMessagesBadge, 60000); // Update every minute
 
 // -- Phone Number Prefix Handler --------------------------------------------
 (function initPhonePrefix() {

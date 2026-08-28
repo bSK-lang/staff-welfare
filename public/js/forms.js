@@ -356,23 +356,48 @@ document.addEventListener('input', e => {
 (function initContactForm() {
   const form = document.getElementById('contact-form');
   if (!form) return;
-  form.addEventListener('submit', e => {
+  form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!validateForm(form)) {
       RSWF.toast.show('Please fix the errors', 'Fill in all required fields.', 'error');
       return;
     }
+    
     const btn = form.querySelector('[type=submit]');
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner spinner-sm"></span> Sending...';
-    setTimeout(() => {
+    
+    try {
+      const formData = {
+        fullName: form.querySelector('[name="fullName"]').value,
+        email: form.querySelector('[name="email"]').value,
+        phone: form.querySelector('[name="phone"]').value,
+        subject: form.querySelector('[name="subject"]').value,
+        message: form.querySelector('[name="message"]').value
+      };
+      
+      const response = await fetch('/api/contact/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok) {
+        form.reset();
+        form.querySelectorAll('.form-control').forEach(clearValidation);
+        RSWF.toast.show('Message Sent!', data.message || 'We will respond within 2 working days.', 'success');
+      } else {
+        throw new Error(data.error || 'Failed to send message');
+      }
+    } catch (error) {
+      console.error('Contact form error:', error);
+      RSWF.toast.show('Error', error.message || 'Failed to send message. Please try again.', 'error');
+    } finally {
       btn.disabled = false;
-      btn.innerHTML = 'Send Message';
-      form.reset();
-      form.querySelectorAll('.form-control').forEach(clearValidation);
-      document.getElementById('contact-success')?.classList.remove('hidden');
-      RSWF.toast.show('Message Sent!', 'We will respond within 2 working days.', 'success');
-    }, 1800);
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send Message';
+    }
   });
 })();
 
