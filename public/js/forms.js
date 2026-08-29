@@ -379,23 +379,6 @@ document.addEventListener('input', e => {
     });
   }
   
-  // Email validation with custom message
-  const emailInput = form.querySelector('[name="email"]');
-  if (emailInput) {
-    emailInput.addEventListener('invalid', function(e) {
-      e.preventDefault();
-      if (this.validity.typeMismatch || this.validity.patternMismatch) {
-        this.setCustomValidity('Please enter a valid email address (e.g., name@example.com)');
-      } else if (this.validity.valueMissing) {
-        this.setCustomValidity('Email address is required');
-      }
-    });
-    
-    emailInput.addEventListener('input', function() {
-      this.setCustomValidity(''); // Clear custom message on input
-    });
-  }
-  
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!validateForm(form)) {
