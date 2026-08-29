@@ -124,16 +124,18 @@ router.patch('/messages/:id/status', authenticateToken, requireAdmin, async (req
       const query = adaptQuery(
         `UPDATE contact_messages 
          SET status = ?, admin_notes = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`
+         WHERE id = ?`,
+        [status, adminNotes, id]
       );
-      await db.run(query, [status, adminNotes, id]);
+      await db.run(query.sql, query.params);
     } else {
       const query = adaptQuery(
         `UPDATE contact_messages 
          SET status = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`
+         WHERE id = ?`,
+        [status, id]
       );
-      await db.run(query, [status, id]);
+      await db.run(query.sql, query.params);
     }
 
     res.json({ success: true, message: 'Message updated successfully' });
@@ -149,7 +151,8 @@ router.delete('/messages/:id', authenticateToken, requireAdmin, async (req, res)
     const { id } = req.params;
     const db = getDb();
     
-    await db.run('DELETE FROM contact_messages WHERE id = ?', [id]);
+    const query = adaptQuery('DELETE FROM contact_messages WHERE id = ?', [id]);
+    await db.run(query.sql, query.params);
 
     res.json({ success: true, message: 'Message deleted successfully' });
   } catch (error) {
