@@ -356,10 +356,50 @@ document.addEventListener('input', e => {
 (function initContactForm() {
   const form = document.getElementById('contact-form');
   if (!form) return;
+  
+  // Auto-capitalize full name as user types
+  const fullNameInput = form.querySelector('[name="fullName"]');
+  if (fullNameInput) {
+    fullNameInput.addEventListener('input', function(e) {
+      // Capitalize first letter of each word
+      const words = this.value.split(' ');
+      const capitalized = words.map(word => {
+        if (word.length > 0) {
+          return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+        }
+        return word;
+      }).join(' ');
+      
+      // Only update if different to avoid cursor jump
+      if (this.value !== capitalized) {
+        const cursorPos = this.selectionStart;
+        this.value = capitalized;
+        this.setSelectionRange(cursorPos, cursorPos);
+      }
+    });
+  }
+  
+  // Email validation with custom message
+  const emailInput = form.querySelector('[name="email"]');
+  if (emailInput) {
+    emailInput.addEventListener('invalid', function(e) {
+      e.preventDefault();
+      if (this.validity.typeMismatch || this.validity.patternMismatch) {
+        this.setCustomValidity('Please enter a valid email address (e.g., name@example.com)');
+      } else if (this.validity.valueMissing) {
+        this.setCustomValidity('Email address is required');
+      }
+    });
+    
+    emailInput.addEventListener('input', function() {
+      this.setCustomValidity(''); // Clear custom message on input
+    });
+  }
+  
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!validateForm(form)) {
-      RSWF.toast.show('Please fix the errors', 'Fill in all required fields.', 'error');
+      RSWF.toast.show('Please fix the errors', 'Fill in all required fields correctly.', 'error');
       return;
     }
     
