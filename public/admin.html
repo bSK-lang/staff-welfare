@@ -952,6 +952,37 @@ function escapeHtml(text) {
   return text.replace(/[&<>"']/g, m => map[m]);
 }
 
+function closeModal(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) {
+    modal.remove();
+  }
+}
+
+function toast(message, type = 'info') {
+  // Simple toast notification
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.style.cssText = 'position:fixed;top:20px;right:20px;padding:16px 24px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:10000;min-width:250px;';
+  toast.textContent = message;
+  
+  if (type === 'success') {
+    toast.style.borderColor = 'var(--success)';
+    toast.style.background = 'var(--success-bg)';
+  } else if (type === 'error') {
+    toast.style.borderColor = 'var(--danger)';
+    toast.style.background = 'var(--danger-bg)';
+  }
+  
+  document.body.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.style.transition = 'opacity 0.3s';
+    toast.style.opacity = '0';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
 document.getElementById('sidebarName').textContent  = currentUser.name || 'Administrator';
 document.getElementById('sidebarEmail').textContent = currentUser.email;
 document.getElementById('topbarUser').textContent   = currentUser.email;
@@ -2599,12 +2630,18 @@ function filterContactMessages(status) {
 }
 
 async function viewContactMessage(id) {
+  console.log('viewContactMessage called with id:', id);
+  console.log('cachedContactMessages:', cachedContactMessages);
+  
   try {
     // Use cached messages instead of fetching again
     const msg = cachedContactMessages.find(m => m.id === id);
     
+    console.log('Found message:', msg);
+    
     if (!msg) {
       toast('Message not found', 'error');
+      console.error('Message not found in cache. ID:', id, 'Cache:', cachedContactMessages);
       return;
     }
     
