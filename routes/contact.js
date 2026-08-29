@@ -15,20 +15,38 @@ router.post('/submit', async (req, res) => {
 
     const db = getDb();
     
-    // Use adapted query for cross-database compatibility
-    const query = adaptQuery(
-      `INSERT INTO contact_messages (full_name, email, phone, subject, message, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'unread', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-       RETURNING id`
-    );
-    
-    const result = await db.run(query, [fullName, email, phone || null, subject, message]);
-
-    res.json({
-      success: true,
-      message: 'Your message has been received. We will respond within 2 working days.',
-      id: usePostgres ? result.rows[0].id : result.lastID
-    });
+    if (usePostgres) {
+      // PostgreSQL: use RETURNING to get the ID
+      const query = adaptQuery(
+        `INSERT INTO contact_messages (full_name, email, phone, subject, message, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'unread', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+         RETURNING id`,
+        [fullName, email, phone || null, subject, message]
+      );
+      
+      const result = await db.get(query.sql, query.params);
+      
+      res.json({
+        success: true,
+        message: 'Your message has been received. We will respond within 2 working days.',
+        id: result.id
+      });
+    } else {
+      // SQLite: use lastID
+      const query = adaptQuery(
+        `INSERT INTO contact_messages (full_name, email, phone, subject, message, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'unread', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+        [fullName, email, phone || null, subject, message]
+      );
+      
+      const result = await db.run(query.sql, query.params);
+      
+      res.json({
+        success: true,
+        message: 'Your message has been received. We will respond within 2 working days.',
+        id: result.lastInsertRowid
+      });
+    }
   } catch (error) {
     console.error('❌ Contact form submission error:', error);
     res.status(500).json({ error: 'Failed to submit message' });
