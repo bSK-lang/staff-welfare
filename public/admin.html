@@ -2524,6 +2524,7 @@ setInterval(updateApplicationsBadge, 60000); // Update every minute
 
 // -- Contact Messages ------------------------------------------------------
 let currentContactFilter = 'all';
+let cachedContactMessages = []; // Cache messages for modal viewing
 
 async function loadContactMessages(status = null) {
   const filter = status || currentContactFilter;
@@ -2532,6 +2533,7 @@ async function loadContactMessages(status = null) {
   try {
     const response = await api.get('/contact/messages');
     let messages = response.messages || [];
+    cachedContactMessages = messages; // Cache for modal
     
     // Filter by status
     if (filter !== 'all') {
@@ -2598,8 +2600,8 @@ function filterContactMessages(status) {
 
 async function viewContactMessage(id) {
   try {
-    const response = await api.get('/contact/messages');
-    const msg = response.messages.find(m => m.id === id);
+    // Use cached messages instead of fetching again
+    const msg = cachedContactMessages.find(m => m.id === id);
     
     if (!msg) {
       toast('Message not found', 'error');
