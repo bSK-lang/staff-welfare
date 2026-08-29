@@ -90,35 +90,6 @@ async function sendApplicationApproval(recipientEmail, fullName, tempPassword, l
 }
 
 /**
- * Send application rejection email with reason
- * @param {string} recipientEmail - Applicant's email address
- * @param {string} fullName - Applicant's full name
- * @param {string} rejectionReason - Reason for rejection provided by admin
- * @returns {Promise<Object>} Resend API response
- */
-async function sendApplicationRejection(recipientEmail, fullName, rejectionReason) {
-  if (!resend) {
-    throw new Error('Email service not configured. Please contact administrator.');
-  }
-
-  try {
-    const response = await resend.emails.send({
-      from: `${FROM_NAME} <${SENDER_EMAILS.support}>`,
-      to: recipientEmail,
-      subject: 'RMU Staff Welfare Fund - Application Status Update',
-      html: generateRejectionEmailHTML(fullName, rejectionReason),
-      text: generateRejectionEmailText(fullName, rejectionReason)
-    });
-
-    console.log('✅ Application rejection email sent:', response);
-    return response;
-  } catch (error) {
-    console.error('❌ Failed to send rejection email:', error);
-    throw new Error('Failed to send rejection email. Please contact support.');
-  }
-}
-
-/**
  * Send password reset OTP email
  * @param {string} recipientEmail - User's email address
  * @param {string} fullName - User's full name
@@ -249,116 +220,6 @@ NEXT STEPS:
 Your application will be reviewed within 3-5 business days. Once processed, you will receive a confirmation email with your account credentials and further instructions. Please keep this reference number for tracking purposes.
 
 Should you have any inquiries regarding your application status, please contact the welfare office with your reference number.
-
----
-RMU Staff Welfare Fund
-This is an automated message, please do not reply.
-  `.trim();
-}
-
-/**
- * Generate HTML email template for application rejection
- */
-function generateRejectionEmailHTML(fullName, rejectionReason) {
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Application Status Update</title>
-</head>
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background-color:#f8fafc;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;padding:40px 20px;">
-    <tr>
-      <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);">
-          <!-- Header -->
-          <tr>
-            <td style="background:linear-gradient(135deg,#7c2d12 0%,#dc2626 100%);padding:32px;text-align:center;border-radius:12px 12px 0 0;">
-              <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;">RMU Staff Welfare Fund</h1>
-              <p style="margin:8px 0 0 0;color:rgba(255,255,255,0.9);font-size:14px;">Application Status Update</p>
-            </td>
-          </tr>
-          
-          <!-- Body -->
-          <tr>
-            <td style="padding:40px 32px;">
-              <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Dear <strong>${fullName}</strong>,</p>
-              
-              <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                Thank you for your interest in joining the RMU Staff Welfare Fund. After careful review of your membership application, we regret to inform you that we are unable to approve your application at this time.
-              </p>
-              
-              <!-- Reason Box -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">
-                <tr>
-                  <td style="background-color:#fef2f2;border-left:4px solid #dc2626;padding:16px;border-radius:4px;">
-                    <p style="margin:0 0 8px 0;color:#7f1d1d;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Reason for Decision</p>
-                    <p style="margin:0;color:#991b1b;font-size:14px;line-height:1.6;">${rejectionReason}</p>
-                  </td>
-                </tr>
-              </table>
-              
-              <div style="background-color:#dbeafe;border-left:4px solid #3b82f6;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0;color:#1e40af;font-size:13px;line-height:1.5;">
-                  <strong>📋 What You Can Do</strong><br>
-                  If you believe this decision was made in error or if your circumstances have changed, you may contact the Welfare Fund office to discuss your application or inquire about reapplying in the future.
-                </p>
-              </div>
-              
-              <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-                We appreciate your understanding and wish you all the best in your future endeavors.
-              </p>
-
-              <p style="margin:16px 0 0 0;color:#475569;font-size:14px;">
-                Sincerely,<br>
-                <strong>RMU Staff Welfare Fund Administration</strong>
-              </p>
-            </td>
-          </tr>
-          
-          <!-- Footer -->
-          <tr>
-            <td style="background-color:#f8fafc;padding:24px 32px;text-align:center;border-radius:0 0 12px 12px;border-top:1px solid #e2e8f0;">
-              <p style="margin:0 0 8px 0;color:#64748b;font-size:12px;">
-                RMU Staff Welfare Fund
-              </p>
-              <p style="margin:0;color:#94a3b8;font-size:11px;">
-                This is an automated message, please do not reply to this email.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-  `;
-}
-
-/**
- * Generate plain text for rejection email
- */
-function generateRejectionEmailText(fullName, rejectionReason) {
-  return `
-RMU Staff Welfare Fund - Application Status Update
-
-Dear ${fullName},
-
-Thank you for your interest in joining the RMU Staff Welfare Fund. After careful review of your membership application, we regret to inform you that we are unable to approve your application at this time.
-
-REASON FOR DECISION:
-${rejectionReason}
-
-WHAT YOU CAN DO:
-If you believe this decision was made in error or if your circumstances have changed, you may contact the Welfare Fund office to discuss your application or inquire about reapplying in the future.
-
-We appreciate your understanding and wish you all the best in your future endeavors.
-
-Sincerely,
-RMU Staff Welfare Fund Administration
 
 ---
 RMU Staff Welfare Fund
@@ -759,7 +620,6 @@ This is an automated message, please do not reply.
 module.exports = {
   sendApplicationConfirmation,
   sendApplicationApproval,
-  sendApplicationRejection,
   sendPasswordResetOTP,
   sendOTPEmail: sendPasswordResetOTP, // Legacy alias
   sendPasswordResetConfirmation
