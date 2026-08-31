@@ -630,13 +630,42 @@ router.put('/staff/:id', [
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const db = getDb();
-  const { first_name, surname, other_names, phone, account_number, next_of_kin, email } = req.body;
+  const { 
+    first_name, 
+    surname, 
+    other_names, 
+    phone, 
+    account_number, 
+    next_of_kin, 
+    next_of_kin_contact,
+    email,
+    staff_number,
+    staff_school_id
+  } = req.body;
 
   try {
-    if (email) {
-      await db.prepare("UPDATE users SET email = ?, updated_at = datetime('now') WHERE id = ?")
-        .run(email, req.params.id);
+    // Update users table (email and staff_number)
+    if (email || staff_number) {
+      const updateFields = [];
+      const updateValues = [];
+      
+      if (email) {
+        updateFields.push('email = ?');
+        updateValues.push(email);
+      }
+      if (staff_number) {
+        updateFields.push('staff_number = ?');
+        updateValues.push(staff_number);
+      }
+      
+      updateFields.push("updated_at = datetime('now')");
+      updateValues.push(req.params.id);
+      
+      await db.prepare(`UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`)
+        .run(...updateValues);
     }
+    
+    // Update profiles table
     await db.prepare(`
       UPDATE profiles SET
         first_name    = COALESCE(?, first_name),
@@ -645,10 +674,13 @@ router.put('/staff/:id', [
         phone         = COALESCE(?, phone),
         account_number= COALESCE(?, account_number),
         next_of_kin   = COALESCE(?, next_of_kin),
+        next_of_kin_contact = COALESCE(?, next_of_kin_contact),
+        staff_school_id = COALESCE(?, staff_school_id),
         updated_at    = datetime('now')
       WHERE user_id = ?
     `).run(first_name||null, surname||null, other_names||null,
-           phone||null, account_number||null, next_of_kin||null, req.params.id);
+           phone||null, account_number||null, next_of_kin||null, 
+           next_of_kin_contact||null, staff_school_id||null, req.params.id);
 
     res.json({ message: 'Staff updated' });
   } catch (err) {
