@@ -301,14 +301,33 @@
                 <i class="fa-solid fa-search" style="margin-right: 6px; color: var(--text-muted);"></i>
                 Search Staff
               </label>
-              <input 
-                type="text" 
-                class="form-control" 
-                id="staff-search-input"
-                placeholder="Search by Welfare ID, Staff ID, or Name..."
-                onkeyup="filterStaffTable()"
-                style="max-width: 500px;"
-              />
+              <div style="display: flex; gap: 8px; align-items: center; max-width: 500px;">
+                <div style="position: relative; flex: 1;">
+                  <input 
+                    type="text" 
+                    class="form-control" 
+                    id="staff-search-input"
+                    placeholder="Search by Welfare ID, Staff ID, or Name..."
+                    onkeyup="filterStaffTable()"
+                    style="padding-right: 35px;"
+                  />
+                  <button
+                    id="clear-search-btn"
+                    onclick="clearStaffSearch()"
+                    style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px 8px; border-radius: 4px; display: none; transition: all 0.2s;"
+                    onmouseover="this.style.background='var(--bg)'; this.style.color='var(--text)';"
+                    onmouseout="this.style.background='none'; this.style.color='var(--text-muted)';"
+                    title="Clear search">
+                    <i class="fa-solid fa-times"></i>
+                  </button>
+                </div>
+                <button 
+                  class="btn btn-ghost btn-sm" 
+                  onclick="clearStaffSearch()"
+                  title="Clear search">
+                  Clear
+                </button>
+              </div>
               <small style="color: var(--text-muted); margin-top: 4px; display: block;">
                 Search across Welfare ID, Staff ID, First Name, Surname, and Other Names
               </small>
@@ -1449,9 +1468,17 @@ async function loadStaffList() {
 // Filter staff table based on search input
 function filterStaffTable() {
   const searchInput = document.getElementById('staff-search-input');
+  const clearBtn = document.getElementById('clear-search-btn');
   const filter = searchInput.value.toLowerCase().trim();
   const tbody = document.getElementById('staff-table');
   const rows = tbody.getElementsByTagName('tr');
+  
+  // Show/hide the inline clear button based on input content
+  if (filter !== '') {
+    clearBtn.style.display = 'block';
+  } else {
+    clearBtn.style.display = 'none';
+  }
   
   let visibleCount = 0;
   
@@ -1511,6 +1538,18 @@ function filterStaffTable() {
       existingNoResults.remove();
     }
   }
+}
+
+// Clear staff search
+function clearStaffSearch() {
+  const searchInput = document.getElementById('staff-search-input');
+  const clearBtn = document.getElementById('clear-search-btn');
+  
+  searchInput.value = '';
+  clearBtn.style.display = 'none';
+  
+  // Trigger filter to show all rows
+  filterStaffTable();
 }
 
 async function createStaff() {
