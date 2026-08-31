@@ -1741,11 +1741,11 @@ async function downloadStaffPDF() {
       return;
     }
 
-    // Filter to only include staff members (exclude admins)
-    const staffOnly = allStaff.filter(staff => staff.role === 'staff' || staff.role === 'Staff');
+    // Filter to exclude ADMIN001 specifically
+    const staffOnly = allStaff.filter(staff => staff.staff_number !== 'ADMIN001');
 
     if (staffOnly.length === 0) {
-      toast('No staff members found (admins excluded)', 'warning');
+      toast('No staff members found', 'warning');
       return;
     }
 
@@ -1768,7 +1768,7 @@ async function downloadStaffPDF() {
     doc.text(`Generated: ${new Date().toLocaleDateString('en-GB')} at ${new Date().toLocaleTimeString('en-GB')}`, 14, 28);
     doc.text(`Total Staff: ${staffOnly.length}`, 14, 33);
 
-    // Prepare table data (only staff, no admins)
+    // Prepare table data (excluding ADMIN001)
     const tableData = staffOnly.map((staff, index) => {
       const fullName = [
         staff.surname || '',
@@ -1828,7 +1828,7 @@ async function downloadStaffPDF() {
     const filename = `Staff_List_${new Date().toISOString().split('T')[0]}.pdf`;
     doc.save(filename);
     
-    toast(`PDF downloaded: ${staffOnly.length} staff members (admins excluded)`, 'success');
+    toast(`PDF downloaded: ${staffOnly.length} staff members`, 'success');
   } catch (e) {
     console.error('PDF generation error:', e);
     toast('Failed to generate PDF: ' + e.message, 'error');
