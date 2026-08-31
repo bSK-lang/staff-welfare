@@ -391,7 +391,7 @@ router.get('/staff', async (req, res) => {
 // POST /api/admin/staff  – create staff account
 router.post('/staff', [
   body('staff_number').notEmpty().trim(),
-  body('email').isEmail().normalizeEmail(),
+  body('email').trim(),
   body('first_name').notEmpty().trim(),
   body('surname').notEmpty().trim(),
 ], async (req, res) => {
@@ -624,7 +624,7 @@ router.get('/staff/:id/verify', async (req, res) => {
 router.put('/staff/:id', [
   body('first_name').optional().notEmpty().trim(),
   body('surname').optional().notEmpty().trim(),
-  body('email').optional().isEmail().normalizeEmail(),
+  body('email').optional().trim(),
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
