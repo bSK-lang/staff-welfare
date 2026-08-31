@@ -293,6 +293,28 @@
               <input type="file" id="bulk-upload-input" accept=".xlsx,.xls" style="display:none" onchange="handleBulkUpload(event)"/>
             </div>
           </div>
+          
+          <!-- Search Bar -->
+          <div style="padding: 16px 20px; border-bottom: 1px solid var(--border);">
+            <div class="form-group" style="margin: 0;">
+              <label style="margin-bottom: 8px; display: block;">
+                <i class="fa-solid fa-search" style="margin-right: 6px; color: var(--text-muted);"></i>
+                Search Staff
+              </label>
+              <input 
+                type="text" 
+                class="form-control" 
+                id="staff-search-input"
+                placeholder="Search by Welfare ID, Staff ID, or Name..."
+                onkeyup="filterStaffTable()"
+                style="max-width: 500px;"
+              />
+              <small style="color: var(--text-muted); margin-top: 4px; display: block;">
+                Search across Welfare ID, Staff ID, First Name, Surname, and Other Names
+              </small>
+            </div>
+          </div>
+          
           <div class="table-wrap">
             <table>
               <thead>
@@ -1422,6 +1444,73 @@ async function loadStaffList() {
         </td>
       </tr>`).join('')
     : '<tr><td colspan="12" class="table-empty">No staff accounts</td></tr>';
+}
+
+// Filter staff table based on search input
+function filterStaffTable() {
+  const searchInput = document.getElementById('staff-search-input');
+  const filter = searchInput.value.toLowerCase().trim();
+  const tbody = document.getElementById('staff-table');
+  const rows = tbody.getElementsByTagName('tr');
+  
+  let visibleCount = 0;
+  
+  // Loop through all table rows
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    
+    // Skip if it's the "No staff accounts" or "Loading" row
+    if (row.querySelector('.table-empty')) {
+      continue;
+    }
+    
+    // Get all cells in the row
+    const cells = row.getElementsByTagName('td');
+    
+    if (cells.length > 0) {
+      // Get text content from relevant columns:
+      // 0: Welfare ID, 1: Staff ID, 3: First Name, 4: Surname, 5: Other Names
+      const welfareId = (cells[0]?.textContent || '').toLowerCase();
+      const staffId = (cells[1]?.textContent || '').toLowerCase();
+      const firstName = (cells[3]?.textContent || '').toLowerCase();
+      const surname = (cells[4]?.textContent || '').toLowerCase();
+      const otherNames = (cells[5]?.textContent || '').toLowerCase();
+      
+      // Check if any of the fields match the search term
+      const matches = 
+        welfareId.includes(filter) ||
+        staffId.includes(filter) ||
+        firstName.includes(filter) ||
+        surname.includes(filter) ||
+        otherNames.includes(filter) ||
+        (firstName + ' ' + surname).includes(filter) ||
+        (surname + ' ' + firstName).includes(filter);
+      
+      if (matches) {
+        row.style.display = '';
+        visibleCount++;
+      } else {
+        row.style.display = 'none';
+      }
+    }
+  }
+  
+  // Show "No results found" message if no matches
+  if (visibleCount === 0 && filter !== '') {
+    const existingNoResults = tbody.querySelector('.no-search-results');
+    if (!existingNoResults) {
+      const noResultsRow = document.createElement('tr');
+      noResultsRow.className = 'no-search-results';
+      noResultsRow.innerHTML = '<td colspan="12" class="table-empty">No staff members found matching "' + searchInput.value + '"</td>';
+      tbody.appendChild(noResultsRow);
+    }
+  } else {
+    // Remove "No results found" message if it exists
+    const existingNoResults = tbody.querySelector('.no-search-results');
+    if (existingNoResults) {
+      existingNoResults.remove();
+    }
+  }
 }
 
 async function createStaff() {
