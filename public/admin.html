@@ -7,6 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="/images/favicon.svg"/>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <link rel="stylesheet" href="/css/admin.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
   <style>
     .sidebar { background: linear-gradient(180deg, #1e3a8a 0%, #1e40af 100%); }
     .sidebar-brand .brand-icon { background: rgba(255,255,255,.12); }
@@ -284,6 +286,7 @@
           <div class="card-header">
             <span class="card-title">Staff Accounts</span>
             <div style="display:flex;gap:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="downloadStaffPDF()"><i class="fa-solid fa-file-pdf"></i> Download PDF</button>
               <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">Download Template</button>
               <button class="btn btn-admin btn-sm" onclick="document.getElementById('bulk-upload-input').click()">Excel File Upload</button>
               <button class="btn btn-admin btn-sm" onclick="openModal('createStaffModal')">+ Create Staff</button>
@@ -1724,6 +1727,103 @@ async function downloadContributionsTemplate() {
   } catch (e) {
     console.error('Template download error:', e);
     toast('Failed to download template', 'error');
+  }
+}
+
+// Download staff list as PDF
+async function downloadStaffPDF() {
+  try {
+    // Load staff list if not already loaded
+    await loadStaffOptions();
+    
+    if (!allStaff || allStaff.length === 0) {
+      toast('No staff members found', 'warning');
+      return;
+    }
+
+    toast('Generating PDF...', 'info');
+
+    // Initialize jsPDF
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('landscape'); // Use landscape for better table fit
+
+    // Add header
+    doc.setFontSize(18);
+    doc.setFont(undefined, 'bold');
+    doc.text('RMU Staff Welfare Fund', 14, 15);
+    
+    doc.setFontSize(14);
+    doc.setFont(undefined, 'normal');
+    doc.text('Staff Members List', 14, 22);
+    
+    doc.setFontSize(10);
+    doc.text(`Generated: ${new Date().toLocaleDateString('en-GB')} at ${new Date().toLocaleTimeString('en-GB')}`, 14, 28);
+    doc.text(`Total Staff: ${allStaff.length}`, 14, 33);
+
+    // Prepare table data
+    const tableData = allStaff.map((staff, index) => {
+      const fullName = [
+        staff.surname || '',
+        staff.first_name || '',
+        staff.other_names || ''
+      ].filter(Boolean).join(' ');
+
+      return [
+        index + 1,
+        fullName || 'N/A',
+        staff.staff_number || 'N/A',
+        staff.staff_school_id || 'N/A'
+      ];
+    });
+
+    // Add table
+    doc.autoTable({
+      startY: 38,
+      head: [['#', 'Full Name', 'Welfare ID', 'Staff ID']],
+      body: tableData,
+      theme: 'striped',
+      styles: {
+        fontSize: 9,
+        cellPadding: 3
+      },
+      headStyles: {
+        fillColor: [30, 58, 138], // #1e3a8a (blue)
+        textColor: 255,
+        fontStyle: 'bold'
+      },
+      alternateRowStyles: {
+        fillColor: [245, 247, 250]
+      },
+      columnStyles: {
+        0: { cellWidth: 15, halign: 'center' },  // #
+        1: { cellWidth: 'auto' },                 // Full Name
+        2: { cellWidth: 40, halign: 'center' },  // Welfare ID
+        3: { cellWidth: 40, halign: 'center' }   // Staff ID
+      }
+    });
+
+    // Add footer
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(128);
+      doc.text(
+        `Page ${i} of ${pageCount}`,
+        doc.internal.pageSize.getWidth() / 2,
+        doc.internal.pageSize.getHeight() - 10,
+        { align: 'center' }
+      );
+    }
+
+    // Save PDF
+    const filename = `Staff_List_${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(filename);
+    
+    toast(`PDF downloaded: ${allStaff.length} staff members`, 'success');
+  } catch (e) {
+    console.error('PDF generation error:', e);
+    toast('Failed to generate PDF: ' + e.message, 'error');
   }
 }
 
