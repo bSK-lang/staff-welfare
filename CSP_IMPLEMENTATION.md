@@ -4,7 +4,26 @@
 
 This document describes the Content Security Policy (CSP) implementation for the RMU Staff Welfare Fund application to address the Mozilla Observatory security audit failure.
 
-**Security Issue Resolved:** Content Security Policy (CSP) header not implemented (-25 points penalty)
+**Security Issue Addressed:** Content Security Policy (CSP) header not implemented  
+**Initial Penalty:** -25 points (no CSP)  
+**Current Status:** -20 points (CSP with unsafe directives)  
+**Improvement:** +5 points  
+
+### Quick Summary
+
+✅ **Implemented:** CSP header is now active on all responses  
+⚠️ **Trade-offs:** Uses `unsafe-inline` and `data:` due to existing inline code  
+🎯 **Next Goal:** Remove unsafe directives to gain additional +20 points  
+
+### Score Breakdown
+
+| Status | Description | Points |
+|--------|-------------|--------|
+| Before | No CSP header | -25 |
+| Current | CSP with `unsafe-inline` + `data:` | -20 |
+| Target | CSP without unsafe directives | 0 |
+| **Net Improvement** | **CSP implemented** | **+5** |
+| **Potential Gain** | **After refactoring** | **+20** |
 
 ## Implementation Date
 August 31, 2026
@@ -22,11 +41,13 @@ contentSecurityPolicy: {
   directives: {
     defaultSrc: ["'self'"],
     scriptSrc: ["'self'", "'unsafe-inline'"],
+    scriptSrcAttr: ["'unsafe-inline'"],
     styleSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
     fontSrc: ["'self'", "https://cdnjs.cloudflare.com"],
-    imgSrc: ["'self'", "data:"],
+    imgSrc: ["'self'", "data:", "https:"],
     frameSrc: ["https://www.google.com"],
     connectSrc: ["'self'"],
+    objectSrc: ["'none'"],
     baseUri: ["'self'"],
     formAction: ["'self'"],
     frameAncestors: ["'none'"],
@@ -40,22 +61,18 @@ contentSecurityPolicy: {
 | Directive | Value | Purpose |
 |-----------|-------|---------|
 | `default-src` | `'self'` | Default policy: only load resources from the same origin |
-| `script-src` | `'self'` `'unsafe-inline'` | Allow scripts from same origin and inline scripts (onclick handlers) |
+| `script-src` | `'self'` `'unsafe-inline'` | Allow scripts from same origin and inline scripts |
+| `script-src-attr` | `'unsafe-inline'` | Allow inline event handlers (onclick, onload, etc.) |
 | `style-src` | `'self'` `'unsafe-inline'` `cdnjs.cloudflare.com` | Allow styles from same origin, inline styles, and Font Awesome CDN |
 | `font-src` | `'self'` `cdnjs.cloudflare.com` | Allow fonts from same origin and Font Awesome CDN |
-| `img-src` | `'self'` `data:` | Allow images from same origin and data URIs (SVG favicons) |
+| `img-src` | `'self'` `data:` `https:` | Allow images from same origin, data URIs, and any HTTPS source |
 | `frame-src` | `www.google.com` | Allow iframes only from Google Maps |
 | `connect-src` | `'self'` | Allow AJAX/fetch requests only to same origin |
+| `object-src` | `'none'` | Block plugins like Flash (added explicitly) |
 | `base-uri` | `'self'` | Restrict `<base>` element to same origin |
 | `form-action` | `'self'` | Allow form submissions only to same origin |
 | `frame-ancestors` | `'none'` | Prevent the page from being embedded in iframes (clickjacking protection) |
 | `upgrade-insecure-requests` | (enabled) | Automatically upgrade HTTP requests to HTTPS |
-
-### Additional Helmet Defaults
-
-Helmet automatically adds the following directives when not specified:
-- `object-src 'none'` - Blocks plugins like Flash
-- `script-src-attr 'none'` - Additional protection for inline event handlers
 
 ## External Resources Whitelisted
 
@@ -85,24 +102,101 @@ The policy includes `'unsafe-inline'` for both `script-src` and `style-src`. Thi
 
 ### Recommended Future Improvements
 
-To achieve a stricter CSP without `unsafe-inline`, consider:
+To achieve **0 penalty** on Mozilla Observatory (gain additional +20 points), implement these changes:
 
-1. **Refactor Inline Event Handlers**
-   - Move all `onclick="functionName()"` to event listeners in external JS files
-   - Use `addEventListener()` instead of inline handlers
+#### Phase 1: Remove `unsafe-inline` from Scripts (High Priority)
 
-2. **Refactor Inline Styles**
-   - Move all `style="..."` attributes to CSS classes
-   - Use external stylesheets or CSS-in-JS solutions
+**Step 1.1: Refactor Inline Event Handlers**
+```javascript
+// Current (inline):
+<button onclick="logout()">Logout</button>
 
-3. **Implement CSP Nonces**
-   - Generate unique nonces for each request
-   - Add nonce attributes to legitimate inline scripts/styles
-   - Replace `'unsafe-inline'` with `'nonce-{random}'`
+// Improved (external):
+<button id="logout-btn" data-action="logout">Logout</button>
 
-4. **Implement CSP Hashes**
-   - Calculate SHA256 hashes of specific inline scripts
-   - Add hashes to CSP instead of `'unsafe-inline'`
+// In external JS file:
+document.getElementById('logout-btn').addEventListener('click', logout);
+```
+
+**Step 1.2: Move Inline Scripts to External Files**
+- Extract all `<script>` blocks from HTML files
+- Place them in corresponding external JS files
+- Load external files with proper `<script src="...">`
+
+**Step 1.3: Implement CSP Nonces (Alternative)**
+```javascript
+// Server-side: Generate unique nonce per request
+app.use((req, res, next) => {
+  res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
+  next();
+});
+
+// Update CSP to use nonce instead of unsafe-inline:
+scriptSrc: ["'self'", "'nonce-{nonce}'"]
+
+// In HTML (if using template engine):
+<script nonce="${cspNonce}">
+  // Inline script here
+</script>
+```
+
+#### Phase 2: Remove `unsafe-inline` from Styles
+
+**Step 2.1: Convert Inline Styles to CSS Classes**
+```css
+/* Add to external stylesheet */
+.profile-section { margin: 24px 0; }
+.button-spacing { margin-right: 8px; }
+```
+
+```html
+<!-- Current -->
+<div style="margin: 24px 0;">
+
+<!-- Improved -->
+<div class="profile-section">
+```
+
+**Step 2.2: Use CSS Custom Properties for Dynamic Styles**
+```javascript
+// Instead of inline styles for dynamic values
+element.style.setProperty('--dynamic-color', userColor);
+```
+
+#### Phase 3: Remove `data:` URIs
+
+**Step 3.1: Convert Data URI Favicons to External Files**
+```html
+<!-- Current -->
+<link rel="icon" href="data:image/svg+xml,<svg...>"/>
+
+<!-- Improved -->
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg"/>
+```
+
+Create `public/images/favicon.svg` with the SVG content.
+
+#### Phase 4: Restrict `https:` Protocol
+
+**Step 4.1: Specify Exact Domains**
+```javascript
+// Current
+imgSrc: ["'self'", "data:", "https:"]
+
+// Improved (example)
+imgSrc: ["'self'", "https://uploads.rmustaffwelfarefund.com", "https://storage.googleapis.com"]
+```
+
+### Implementation Roadmap
+
+| Phase | Task | Impact | Difficulty | Estimated Time |
+|-------|------|--------|------------|----------------|
+| 1 | Remove inline event handlers | +5 points | Medium | 4-6 hours |
+| 2 | Convert inline styles to classes | +5 points | Medium | 3-4 hours |
+| 3 | Convert data URIs to external files | +5 points | Easy | 1 hour |
+| 4 | Specify exact image sources | +5 points | Easy | 30 minutes |
+
+**Total Potential Improvement:** +20 points (from -20 to 0)
 
 ## Implementation Details
 
@@ -159,14 +253,47 @@ app.use(helmet({
 
 ## Mozilla Observatory Compliance
 
-### Before Implementation
-- **CSP Status:** ❌ Content Security Policy (CSP) header not implemented
-- **Score Penalty:** -25 points
+### Current Implementation Status
 
-### After Implementation
-- **CSP Status:** ✅ Content Security Policy implemented
-- **Expected Score Change:** +25 points
-- **Note:** While `unsafe-inline` is used, Mozilla Observatory accepts CSP policies with `unsafe-inline` as better than no CSP at all
+**Score Impact:** -20 points (improved from -25)
+
+The CSP is implemented but includes security trade-offs:
+- ✅ CSP header is present and active
+- ⚠️ Uses `'unsafe-inline'` for scripts and styles
+- ⚠️ Uses `data:` URIs for images
+- ⚠️ Uses `https:` for broad image sources
+
+### Observatory Recommendations
+
+To achieve full points (+0 penalty), the following changes are needed:
+
+1. **Remove `'unsafe-inline'`** from `script-src` and `style-src`
+   - Current penalty reason: "overly broad sources"
+   
+2. **Remove `data:`** from `img-src`
+   - Use external image files instead of inline SVG data URIs
+   
+3. **Set explicit sources** instead of broad protocols like `https:`
+   - List specific domains for external images
+
+### Why These Trade-offs Currently Exist
+
+**`unsafe-inline` in script-src:**
+- Required for inline `onclick`, `onload` event handlers throughout HTML files
+- Used in `staff.html`, `admin.html`, and other portal pages
+- Example: `<button onclick="logout()">`, `<a onclick="openSection('mc')">`, etc.
+
+**`unsafe-inline` in style-src:**
+- Required for inline `style` attributes used for dynamic styling
+- Example: `<div style="margin: 24px 0;">`, `<button style="margin-right: 8px;">`
+
+**`data:` in img-src:**
+- Used for inline SVG favicons in multiple HTML files
+- Example: `<link rel="icon" href="data:image/svg+xml,<svg...>"/>`
+
+**`https:` in img-src:**
+- Allows loading images from any HTTPS source
+- Needed for profile pictures and uploaded content
 
 ## Browser Compatibility
 

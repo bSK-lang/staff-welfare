@@ -153,16 +153,20 @@ app.use(async (req, res, next) => {
 
 // ── Security middleware ───────────────────────────────────────────────────────
 // Content Security Policy configuration
+// Note: Using 'unsafe-inline' is necessary due to extensive inline scripts/styles in HTML
+// For improved security score, consider refactoring inline handlers to external JS files
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrcAttr: ["'unsafe-inline'"], // Required for onclick handlers
       styleSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
       fontSrc: ["'self'", "https://cdnjs.cloudflare.com"],
-      imgSrc: ["'self'", "data:"],
+      imgSrc: ["'self'", "data:", "https:"],
       frameSrc: ["https://www.google.com"],
       connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
       baseUri: ["'self'"],
       formAction: ["'self'"],
       frameAncestors: ["'none'"],
