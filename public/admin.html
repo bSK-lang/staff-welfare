@@ -20,6 +20,22 @@
     /* Hide content until authenticated */
     .app-shell { opacity: 0; }
     .app-shell.authenticated { opacity: 1; transition: opacity 0.2s ease; }
+    
+    /* Staff Details Modal - Read-only field styling */
+    .form-control-static {
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      min-height: 38px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .form-control-static:empty::before {
+      content: 'N/A';
+      color: var(--text-muted);
+      font-style: italic;
+    }
   </style>
 </head>
 <body>
@@ -339,11 +355,10 @@
               <thead>
                 <tr>
                   <th>Welfare ID</th><th>Staff ID</th><th>Email</th><th>Surname</th>
-                  <th>Other Names</th><th>Phone Number</th><th>Next of Kin</th>
-                  <th>Next of Kin Contact</th><th>Role</th><th>Status</th><th>Actions</th>
+                  <th>Other Names</th><th>Phone Number</th><th>Status</th><th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="staff-table"><tr><td colspan="12" class="table-empty">Loading�</td></tr></tbody>
+              <tbody id="staff-table"><tr><td colspan="8" class="table-empty">Loading�</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1000,6 +1015,134 @@
   </div>
 </div>
 
+<!-- Staff Details Modal -->
+<div class="modal-overlay" id="staffDetailsModal">
+  <div class="modal" style="max-width: 800px;">
+    <div class="modal-header">
+      <span class="modal-title">👤 Staff Details</span>
+      <button class="modal-close" onclick="closeModal('staffDetailsModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="sd-id"/>
+      
+      <!-- Read-only view -->
+      <div id="sd-view-mode">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Welfare ID</label>
+            <div class="form-control-static" id="sd-view-staffno"></div>
+          </div>
+          <div class="form-group">
+            <label>Staff ID</label>
+            <div class="form-control-static" id="sd-view-school-id"></div>
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <div class="form-control-static" id="sd-view-email"></div>
+          </div>
+          <div class="form-group">
+            <label>Surname</label>
+            <div class="form-control-static" id="sd-view-surname"></div>
+          </div>
+          <div class="form-group">
+            <label>Other Names</label>
+            <div class="form-control-static" id="sd-view-other-names"></div>
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <div class="form-control-static" id="sd-view-phone"></div>
+          </div>
+          <div class="form-group">
+            <label>Next of Kin</label>
+            <div class="form-control-static" id="sd-view-kin"></div>
+          </div>
+          <div class="form-group">
+            <label>Next of Kin Contact</label>
+            <div class="form-control-static" id="sd-view-kin-contact"></div>
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <div class="form-control-static" id="sd-view-role"></div>
+          </div>
+          <div class="form-group">
+            <label>Account Status</label>
+            <div class="form-control-static" id="sd-view-status"></div>
+          </div>
+          <div class="form-group">
+            <label>Monthly Contribution Amount</label>
+            <div class="form-control-static" id="sd-view-contribution">Loading...</div>
+          </div>
+          <div class="form-group">
+            <label>Deduction Start Month</label>
+            <div class="form-control-static" id="sd-view-start-month">Loading...</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Edit mode -->
+      <div id="sd-edit-mode" style="display:none;">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Welfare ID *</label>
+            <input type="text" class="form-control" id="sd-edit-staffno" required/>
+          </div>
+          <div class="form-group">
+            <label>Staff ID</label>
+            <input type="text" class="form-control" id="sd-edit-school-id"/>
+          </div>
+          <div class="form-group">
+            <label>Email Address *</label>
+            <input type="email" class="form-control" id="sd-edit-email" required/>
+          </div>
+          <div class="form-group">
+            <label>Surname *</label>
+            <input type="text" class="form-control" id="sd-edit-surname" required/>
+          </div>
+          <div class="form-group">
+            <label>Other Names *</label>
+            <input type="text" class="form-control" id="sd-edit-other-names" required/>
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="tel" class="form-control" id="sd-edit-phone"/>
+          </div>
+          <div class="form-group">
+            <label>Next of Kin</label>
+            <input type="text" class="form-control" id="sd-edit-kin"/>
+          </div>
+          <div class="form-group">
+            <label>Next of Kin Contact</label>
+            <input type="tel" class="form-control" id="sd-edit-kin-contact"/>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;">
+      <div id="sd-actions-view" style="display:flex;gap:8px;">
+        <button class="btn btn-admin" onclick="toggleStaffEditMode()">
+          <i class="fa-solid fa-edit"></i> Edit
+        </button>
+        <button class="btn" 
+          style="background:#f59e0b;color:#fff;" 
+          onclick="toggleStaffFromDetails()" 
+          id="sd-toggle-btn">
+          <i class="fa-solid fa-ban"></i> Deactivate
+        </button>
+        <button class="btn" 
+          style="background:#8b5cf6;color:#fff;" 
+          onclick="resetPasswordFromDetails()">
+          <i class="fa-solid fa-key"></i> Reset Password
+        </button>
+      </div>
+      <div id="sd-actions-edit" style="display:none;gap:8px;">
+        <button class="btn btn-ghost" onclick="cancelStaffEdit()">Cancel</button>
+        <button class="btn btn-admin" onclick="saveStaffDetailsEdit()">Save Changes</button>
+      </div>
+      <button class="btn btn-ghost" onclick="closeModal('staffDetailsModal')" id="sd-close-btn">Close</button>
+    </div>
+  </div>
+</div>
+
 <script src="/js/api.js"></script>
 <script src="/js/ui.js?v=2"></script>
 <script>
@@ -1085,6 +1228,41 @@ function capitalizeWords(str) {
     .filter(word => word.length > 0)  // Remove empty strings from multiple spaces
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
+}
+
+// Format currency
+function fmtCurrency(amount) {
+  if (!amount && amount !== 0) return 'N/A';
+  return `GH₵ ${parseFloat(amount).toFixed(2)}`;
+}
+
+// Format date
+function fmtDate(dateStr) {
+  if (!dateStr) return 'N/A';
+  try {
+    return new Date(dateStr).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  } catch(e) {
+    return dateStr;
+  }
+}
+
+// Format month (YYYY-MM format)
+function fmtMonth(monthStr) {
+  if (!monthStr) return 'N/A';
+  try {
+    const [year, month] = monthStr.split('-');
+    const date = new Date(year, parseInt(month) - 1, 1);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long'
+    });
+  } catch(e) {
+    return monthStr;
+  }
 }
 
 document.getElementById('sidebarName').textContent  = currentUser.name || 'Administrator';
@@ -1412,7 +1590,7 @@ async function loadStaffList() {
   await loadStaffOptions(); // ensure list loaded
   const tbody = document.getElementById('staff-table');
   if (!Array.isArray(allStaff)) {
-    tbody.innerHTML = '<tr><td colspan="12" class="table-empty">Error loading staff list</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="table-empty">Error loading staff list</td></tr>';
     return;
   }
   tbody.innerHTML = allStaff.length
@@ -1423,9 +1601,6 @@ async function loadStaffList() {
         <td>${s.surname||''}</td>
         <td>${s.other_names||''}</td>
         <td>${s.phone||''}</td>
-        <td>${s.next_of_kin||''}</td>
-        <td>${s.next_of_kin_contact||''}</td>
-        <td>${s.role === 'admin' ? '<span class="badge badge-blue">Admin</span>' : '<span class="badge badge-green">Staff</span>'}</td>
         <td>${s.is_active ? '<span class="badge badge-green">Active</span>' : '<span class="badge badge-grey">Inactive</span>'}</td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -1433,25 +1608,9 @@ async function loadStaffList() {
               style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#3b82f6;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
               onmouseover="this.style.background='#2563eb';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
               onmouseout="this.style.background='#3b82f6';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-              onclick="openEditStaff(${s.id})"
-              title="Edit staff details">
-              Edit
-            </button>
-            <button class="btn" 
-              style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:${s.is_active ? '#f59e0b' : '#10b981'};color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
-              onmouseover="this.style.background='${s.is_active ? '#d97706' : '#059669'}';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
-              onmouseout="this.style.background='${s.is_active ? '#f59e0b' : '#10b981'}';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-              onclick="toggleStaff(${s.id},${s.is_active})"
-              title="${s.is_active ? 'Deactivate account' : 'Activate account'}">
-              ${s.is_active ? 'Deactivate' : 'Activate'}
-            </button>
-            <button class="btn" 
-              style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#8b5cf6;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
-              onmouseover="this.style.background='#7c3aed';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
-              onmouseout="this.style.background='#8b5cf6';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-              onclick="openResetPw(${s.id},'${s.surname} ${s.other_names}')"
-              title="Reset password to default">
-              Reset
+              onclick="openStaffDetails(${s.id})"
+              title="View full staff details">
+              View
             </button>
             <button class="btn" 
               style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#ef4444;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
@@ -1464,7 +1623,7 @@ async function loadStaffList() {
           </div>
         </td>
       </tr>`).join('')
-    : '<tr><td colspan="12" class="table-empty">No staff accounts</td></tr>';
+    : '<tr><td colspan="8" class="table-empty">No staff accounts</td></tr>';
 }
 
 // Filter staff table based on search input
@@ -1872,6 +2031,178 @@ async function updateStaff() {
     loadStaffOptions();
   } catch(e) { 
     toast(e.message,'error'); 
+  }
+}
+
+// -- Staff Details Modal -----------------------------------------------------
+let currentStaffDetailsId = null;
+
+async function openStaffDetails(id) {
+  currentStaffDetailsId = id;
+  
+  // Find staff details from allStaff array
+  const staff = allStaff.find(s => s.id === id);
+  if (!staff) {
+    toast('Staff member not found', 'error');
+    return;
+  }
+  
+  // Store staff ID
+  document.getElementById('sd-id').value = staff.id;
+  
+  // Populate read-only view
+  document.getElementById('sd-view-staffno').textContent = staff.staff_number || 'N/A';
+  document.getElementById('sd-view-school-id').textContent = staff.staff_school_id || 'N/A';
+  document.getElementById('sd-view-email').textContent = staff.email || 'N/A';
+  document.getElementById('sd-view-surname').textContent = staff.surname || 'N/A';
+  document.getElementById('sd-view-other-names').textContent = staff.other_names || 'N/A';
+  document.getElementById('sd-view-phone').textContent = staff.phone || 'N/A';
+  document.getElementById('sd-view-kin').textContent = staff.next_of_kin || 'N/A';
+  document.getElementById('sd-view-kin-contact').textContent = staff.next_of_kin_contact || 'N/A';
+  document.getElementById('sd-view-role').innerHTML = staff.role === 'admin' 
+    ? '<span class="badge badge-blue">Admin</span>' 
+    : '<span class="badge badge-green">Staff</span>';
+  document.getElementById('sd-view-status').innerHTML = staff.is_active 
+    ? '<span class="badge badge-green">Active</span>' 
+    : '<span class="badge badge-grey">Inactive</span>';
+  
+  // Update deactivate button text based on current status
+  const toggleBtn = document.getElementById('sd-toggle-btn');
+  if (staff.is_active) {
+    toggleBtn.innerHTML = '<i class="fa-solid fa-ban"></i> Deactivate';
+    toggleBtn.style.background = '#f59e0b';
+  } else {
+    toggleBtn.innerHTML = '<i class="fa-solid fa-check"></i> Activate';
+    toggleBtn.style.background = '#10b981';
+  }
+  
+  // Fetch contribution data
+  try {
+    const contributions = await api.get(`/contributions/${id}`);
+    if (contributions && contributions.contributions && contributions.contributions.length > 0) {
+      const firstContribution = contributions.contributions[0];
+      document.getElementById('sd-view-contribution').textContent = 
+        firstContribution.amount ? `GH₵ ${parseFloat(firstContribution.amount).toFixed(2)}` : 'N/A';
+      document.getElementById('sd-view-start-month').textContent = 
+        firstContribution.month ? fmtMonth(firstContribution.month) : 'N/A';
+    } else {
+      document.getElementById('sd-view-contribution').textContent = 'No contributions yet';
+      document.getElementById('sd-view-start-month').textContent = 'N/A';
+    }
+  } catch(e) {
+    document.getElementById('sd-view-contribution').textContent = 'Error loading';
+    document.getElementById('sd-view-start-month').textContent = 'Error loading';
+  }
+  
+  // Ensure we're in view mode
+  document.getElementById('sd-view-mode').style.display = 'block';
+  document.getElementById('sd-edit-mode').style.display = 'none';
+  document.getElementById('sd-actions-view').style.display = 'flex';
+  document.getElementById('sd-actions-edit').style.display = 'none';
+  document.getElementById('sd-close-btn').style.display = 'block';
+  
+  openModal('staffDetailsModal');
+}
+
+function toggleStaffEditMode() {
+  // Get current staff data
+  const staff = allStaff.find(s => s.id === currentStaffDetailsId);
+  if (!staff) return;
+  
+  // Populate edit form
+  document.getElementById('sd-edit-staffno').value = staff.staff_number || '';
+  document.getElementById('sd-edit-school-id').value = staff.staff_school_id || '';
+  document.getElementById('sd-edit-email').value = staff.email || '';
+  document.getElementById('sd-edit-surname').value = staff.surname || '';
+  document.getElementById('sd-edit-other-names').value = staff.other_names || '';
+  document.getElementById('sd-edit-phone').value = staff.phone || '';
+  document.getElementById('sd-edit-kin').value = staff.next_of_kin || '';
+  document.getElementById('sd-edit-kin-contact').value = staff.next_of_kin_contact || '';
+  
+  // Switch to edit mode
+  document.getElementById('sd-view-mode').style.display = 'none';
+  document.getElementById('sd-edit-mode').style.display = 'block';
+  document.getElementById('sd-actions-view').style.display = 'none';
+  document.getElementById('sd-actions-edit').style.display = 'flex';
+  document.getElementById('sd-close-btn').style.display = 'none';
+}
+
+function cancelStaffEdit() {
+  // Switch back to view mode
+  document.getElementById('sd-view-mode').style.display = 'block';
+  document.getElementById('sd-edit-mode').style.display = 'none';
+  document.getElementById('sd-actions-view').style.display = 'flex';
+  document.getElementById('sd-actions-edit').style.display = 'none';
+  document.getElementById('sd-close-btn').style.display = 'block';
+}
+
+async function saveStaffDetailsEdit() {
+  const data = {
+    staff_number:   document.getElementById('sd-edit-staffno').value.trim(),
+    staff_school_id: document.getElementById('sd-edit-school-id').value.trim(),
+    email:          document.getElementById('sd-edit-email').value.trim(),
+    surname:        capitalizeWords(document.getElementById('sd-edit-surname').value),
+    other_names:    capitalizeWords(document.getElementById('sd-edit-other-names').value),
+    phone:          document.getElementById('sd-edit-phone').value.trim(),
+    next_of_kin:    capitalizeWords(document.getElementById('sd-edit-kin').value),
+    next_of_kin_contact: document.getElementById('sd-edit-kin-contact').value.trim(),
+  };
+  
+  if (!data.staff_number || !data.email || !data.other_names || !data.surname) {
+    toast('Please fill all required fields','warning'); 
+    return;
+  }
+  
+  try {
+    await api.put(`/admin/staff/${currentStaffDetailsId}`, data);
+    toast('Staff details updated successfully!');
+    allStaff = []; // reset cache
+    await loadStaffList();
+    await loadStaffOptions();
+    
+    // Refresh the details modal with updated data
+    await openStaffDetails(currentStaffDetailsId);
+  } catch(e) { 
+    toast(e.message,'error'); 
+  }
+}
+
+async function toggleStaffFromDetails() {
+  const staff = allStaff.find(s => s.id === currentStaffDetailsId);
+  if (!staff) return;
+  
+  const action = staff.is_active ? 'deactivate' : 'activate';
+  if (!confirm(`Are you sure you want to ${action} this staff account?`)) return;
+  
+  try {
+    const result = await api.put(`/admin/staff/${currentStaffDetailsId}/toggle`);
+    toast(result.message || `Account ${action}d successfully!`, 'success');
+    allStaff = []; // reset cache
+    await loadStaffList();
+    
+    // Refresh the details modal
+    await openStaffDetails(currentStaffDetailsId);
+  } catch(e) {
+    toast(e.message, 'error');
+  }
+}
+
+async function resetPasswordFromDetails() {
+  const staff = allStaff.find(s => s.id === currentStaffDetailsId);
+  if (!staff) return;
+  
+  const staffName = `${staff.surname} ${staff.other_names}`;
+  if (!confirm(`Reset password for ${staffName}?\n\nThe password will be set to: password123\nThe user will be required to change it on next login.`)) {
+    return;
+  }
+  
+  try {
+    await api.put(`/admin/staff/${currentStaffDetailsId}/reset-password`, {
+      new_password: 'password123'
+    });
+    toast('Password reset successfully! New password: password123', 'success');
+  } catch(e) {
+    toast(e.message, 'error');
   }
 }
 
