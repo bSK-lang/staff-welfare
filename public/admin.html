@@ -329,7 +329,7 @@
                 </button>
               </div>
               <small style="color: var(--text-muted); margin-top: 4px; display: block;">
-                Search across Welfare ID, Staff ID, First Name, Surname, and Other Names
+                Search across Welfare ID, Staff ID, Surname, and Other Names
               </small>
             </div>
           </div>
@@ -338,9 +338,9 @@
             <table>
               <thead>
                 <tr>
-                  <th>Welfare ID</th><th>Staff ID</th><th>Email</th><th>First Name</th><th>Surname</th>
+                  <th>Welfare ID</th><th>Staff ID</th><th>Email</th><th>Surname</th>
                   <th>Other Names</th><th>Phone Number</th><th>Next of Kin</th>
-                  <th>Next of Kin Contact</th><th>Role</th><th></th>Status</th><th>Actions</th>
+                  <th>Next of Kin Contact</th><th>Role</th><th>Status</th><th>Actions</th>
                 </tr>
               </thead>
               <tbody id="staff-table"><tr><td colspan="12" class="table-empty">Loading�</td></tr></tbody>
@@ -892,7 +892,7 @@
             <input type="text" class="form-control" id="cs-email" required placeholder="example@email.com"/>
           </div>
           <div class="form-group">
-            <label>First Name *</label>
+            <label>Other Names *</label>
             <input type="text" class="form-control" id="cs-fname" required/>
           </div>
           <div class="form-group">
@@ -975,7 +975,7 @@
             <input type="text" class="form-control" id="es-email" required placeholder="example@email.com"/>
           </div>
           <div class="form-group">
-            <label>First Name *</label>
+            <label>Other Names *</label>
             <input type="text" class="form-control" id="es-fname" required/>
           </div>
           <div class="form-group">
@@ -1250,7 +1250,7 @@ async function loadStaffOptions() {
       return;
     }
     allStaff = staffData;
-    const opts = allStaff.map(s => `<option value="${s.id}">${s.staff_number} - ${s.first_name} ${s.surname}</option>`).join('');
+    const opts = allStaff.map(s => `<option value="${s.id}">${s.staff_number} - ${s.surname} ${s.other_names}</option>`).join('');
     ['mc-staff','loan-staff','repay-staff','ben-staff','oh-staff','mc-filter'].forEach(id => {
       const el = document.getElementById(id);
       if (el && el.tagName === 'SELECT') {
@@ -1417,7 +1417,6 @@ async function loadStaffList() {
         <td>${s.staff_number}</td>
         <td>${s.staff_school_id||''}</td>
         <td>${s.email||''}</td>
-        <td>${s.first_name||''}</td>
         <td>${s.surname||''}</td>
         <td>${s.other_names||''}</td>
         <td>${s.phone||''}</td>
@@ -1447,7 +1446,7 @@ async function loadStaffList() {
               style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#8b5cf6;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
               onmouseover="this.style.background='#7c3aed';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
               onmouseout="this.style.background='#8b5cf6';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-              onclick="openResetPw(${s.id},'${s.first_name} ${s.surname}')"
+              onclick="openResetPw(${s.id},'${s.surname} ${s.other_names}')"
               title="Reset password to default">
               Reset
             </button>
@@ -1455,7 +1454,7 @@ async function loadStaffList() {
               style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#ef4444;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
               onmouseover="this.style.background='#dc2626';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
               onmouseout="this.style.background='#ef4444';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-              onclick="deleteStaff(${s.id},'${s.first_name} ${s.surname}')"
+              onclick="deleteStaff(${s.id},'${s.surname} ${s.other_names}')"
               title="Delete account permanently">
               Delete
             </button>
@@ -1496,22 +1495,22 @@ function filterStaffTable() {
     
     if (cells.length > 0) {
       // Get text content from relevant columns:
-      // 0: Welfare ID, 1: Staff ID, 3: First Name, 4: Surname, 5: Other Names
+      // 0: Welfare ID, 1: Staff ID, 2: Email, 3: Surname, 4: Other Names
       const welfareId = (cells[0]?.textContent || '').toLowerCase();
       const staffId = (cells[1]?.textContent || '').toLowerCase();
-      const firstName = (cells[3]?.textContent || '').toLowerCase();
-      const surname = (cells[4]?.textContent || '').toLowerCase();
-      const otherNames = (cells[5]?.textContent || '').toLowerCase();
+      const email = (cells[2]?.textContent || '').toLowerCase();
+      const surname = (cells[3]?.textContent || '').toLowerCase();
+      const otherNames = (cells[4]?.textContent || '').toLowerCase();
       
       // Check if any of the fields match the search term
       const matches = 
         welfareId.includes(filter) ||
         staffId.includes(filter) ||
-        firstName.includes(filter) ||
+        email.includes(filter) ||
         surname.includes(filter) ||
         otherNames.includes(filter) ||
-        (firstName + ' ' + surname).includes(filter) ||
-        (surname + ' ' + firstName).includes(filter);
+        (surname + ' ' + otherNames).includes(filter) ||
+        (otherNames + ' ' + surname).includes(filter);
       
       if (matches) {
         row.style.display = '';
@@ -1557,14 +1556,13 @@ async function createStaff() {
     staff_number:   document.getElementById('cs-staffno').value.trim(),
     staff_school_id: document.getElementById('cs-school-id').value.trim(),
     email:          document.getElementById('cs-email').value.trim(),
-    first_name:     document.getElementById('cs-fname').value.trim(),
-    surname:        document.getElementById('cs-sname').value.trim(),
-    other_names:    document.getElementById('cs-oname').value.trim(),
+    first_name:     '',  // Empty - we use other_names now
+    other_names:    document.getElementById('cs-fname').value.trim(),
     phone:          document.getElementById('cs-phone').value.trim(),
     next_of_kin:    document.getElementById('cs-kin').value.trim(),
     next_of_kin_contact: document.getElementById('cs-kin-contact').value.trim(),
   };
-  if (!data.staff_number || !data.email || !data.first_name || !data.surname) {
+  if (!data.staff_number || !data.email || !data.other_names || !data.surname) {
     toast('Please fill all required fields','warning'); return;
   }
   try {
@@ -1637,9 +1635,9 @@ async function checkUserPassword() {
 // Download Excel template for bulk upload
 function downloadTemplate() {
   const template = [
-    ['Welfare ID', 'Staff ID', 'Email', 'First Name', 'Surname', 'Other Names', 'Phone', 'Next of Kin', 'Next of Kin Contact'],
-    ['W001', 'S12345', 'john.doe@example.com', 'John', 'Doe', 'Michael', '0123456789', 'Jane Doe', '0987654321'],
-    ['W002', 'S12346', 'mary.smith@example.com', 'Mary', 'Smith', '', '0123456780', 'John Smith', '0987654320']
+    ['Welfare ID', 'Staff ID', 'Email', 'Surname', 'Other Names', 'Phone', 'Next of Kin', 'Next of Kin Contact'],
+    ['W001', 'S12345', 'john.doe@example.com', 'Doe', 'John', '0123456789', 'Jane Doe', '0987654321'],
+    ['W002', 'S12346', 'mary.smith@example.com', 'Smith', 'Mary', '0123456780', 'John Smith', '0987654320']
   ];
   
   const csvContent = template.map(row => row.join(',')).join('\n');
@@ -1836,7 +1834,7 @@ async function openEditStaff(id) {
   document.getElementById('es-staffno').value = staff.staff_number || '';
   document.getElementById('es-school-id').value = staff.staff_school_id || '';
   document.getElementById('es-email').value = staff.email || '';
-  document.getElementById('es-fname').value = staff.first_name || '';
+  document.getElementById('es-fname').value = staff.other_names || '';
   document.getElementById('es-sname').value = staff.surname || '';
   document.getElementById('es-oname').value = staff.other_names || '';
   document.getElementById('es-phone').value = staff.phone || '+233 ';
@@ -1851,15 +1849,15 @@ async function updateStaff() {
     staff_number:   document.getElementById('es-staffno').value.trim(),
     staff_school_id: document.getElementById('es-school-id').value.trim(),
     email:          document.getElementById('es-email').value.trim(),
-    first_name:     document.getElementById('es-fname').value.trim(),
+    first_name:     '',  // Empty - we use other_names now
     surname:        document.getElementById('es-sname').value.trim(),
-    other_names:    document.getElementById('es-oname').value.trim(),
+    other_names:    document.getElementById('es-fname').value.trim(),
     phone:          document.getElementById('es-phone').value.trim(),
     next_of_kin:    document.getElementById('es-kin').value.trim(),
     next_of_kin_contact: document.getElementById('es-kin-contact').value.trim(),
   };
   
-  if (!data.staff_number || !data.email || !data.first_name || !data.surname) {
+  if (!data.staff_number || !data.email || !data.other_names || !data.surname) {
     toast('Please fill all required fields','warning'); 
     return;
   }
@@ -2022,7 +2020,6 @@ async function downloadStaffPDF() {
     const tableData = staffOnly.map((staff, index) => {
       const fullName = [
         staff.surname || '',
-        staff.first_name || '',
         staff.other_names || ''
       ].filter(Boolean).join(' ');
 
@@ -3222,7 +3219,7 @@ async function loadStaffForAdminLink() {
     
     if (staff && staff.length > 0) {
       const options = staff.map(s => 
-        `<option value="${s.id}">${s.staff_number} - ${s.first_name} ${s.surname}</option>`
+        `<option value="${s.id}">${s.staff_number} - ${s.surname} ${s.other_names}</option>`
       ).join('');
       select.innerHTML = '<option value="">None - Standalone Admin</option>' + options;
     }
