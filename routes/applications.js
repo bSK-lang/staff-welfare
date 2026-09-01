@@ -16,7 +16,7 @@ router.post('/', async (req, res) => {
   try {
     const {
       surname,
-      firstName,
+      otherNames,
       dob,
       gender,
       phone,
@@ -35,10 +35,10 @@ router.post('/', async (req, res) => {
       deductionStartMonth
     } = req.body;
 
-    console.log('📋 Application data:', { email, employeeId, surname, firstName });
+    console.log('📋 Application data:', { email, employeeId, surname, otherNames });
 
     // Validation
-    if (!surname || !firstName || !dob || !gender || !phone || !email ||
+    if (!surname || !otherNames || !dob || !gender || !phone || !email ||
         !nokName || !nokPhone || !nokRelationship ||
         !employeeId || !department || !jobTitle || !employmentType || !employmentDate ||
         !monthlyContribution || !deductionStartMonth) {
@@ -96,7 +96,7 @@ router.post('/', async (req, res) => {
     }
 
     // Construct full name
-    const fullName = `${surname} ${firstName}`;
+    const fullName = `${surname} ${otherNames}`;
 
     console.log('💾 Inserting application into database...');
     
