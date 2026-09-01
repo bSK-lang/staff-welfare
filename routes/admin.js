@@ -372,11 +372,13 @@ router.get('/staff', async (req, res) => {
   const db = getDb();
   try {
     const staff = await db.all(`
-      SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at,
+      SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at, u.role,
              p.first_name, p.surname, p.other_names, p.phone, 
-             p.staff_school_id, p.next_of_kin, p.next_of_kin_contact
+             p.staff_school_id, p.next_of_kin, p.next_of_kin_contact,
+             ma.monthly_contribution, ma.deduction_start_month
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
+      LEFT JOIN membership_applications ma ON ma.email = u.email AND ma.status = 'approved'
       WHERE u.staff_number != 'ADMIN001'
       ORDER BY u.staff_number
     `, []);

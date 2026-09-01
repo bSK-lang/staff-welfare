@@ -2086,22 +2086,17 @@ async function openStaffDetails(id) {
     toggleBtn.style.background = '#10b981';
   }
   
-  // Fetch contribution data
-  try {
-    const contributions = await api.get(`/contributions/${id}`);
-    if (contributions && contributions.contributions && contributions.contributions.length > 0) {
-      const firstContribution = contributions.contributions[0];
-      document.getElementById('sd-view-contribution').textContent = 
-        firstContribution.amount ? `GH₵ ${parseFloat(firstContribution.amount).toFixed(2)}` : 'N/A';
-      document.getElementById('sd-view-start-month').textContent = 
-        firstContribution.month ? fmtMonth(firstContribution.month) : 'N/A';
-    } else {
-      document.getElementById('sd-view-contribution').textContent = 'No contributions yet';
-      document.getElementById('sd-view-start-month').textContent = 'N/A';
-    }
-  } catch(e) {
-    document.getElementById('sd-view-contribution').textContent = 'Error loading';
-    document.getElementById('sd-view-start-month').textContent = 'Error loading';
+  // Display membership application data (monthly contribution and deduction start month)
+  if (staff.monthly_contribution) {
+    document.getElementById('sd-view-contribution').textContent = fmtCurrency(staff.monthly_contribution);
+  } else {
+    document.getElementById('sd-view-contribution').textContent = 'Not specified';
+  }
+  
+  if (staff.deduction_start_month) {
+    document.getElementById('sd-view-start-month').textContent = fmtMonth(staff.deduction_start_month);
+  } else {
+    document.getElementById('sd-view-start-month').textContent = 'Not specified';
   }
   
   // Ensure we're in view mode
