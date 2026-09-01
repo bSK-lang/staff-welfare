@@ -1016,11 +1016,11 @@
 </div>
 
 <!-- Staff Details Modal -->
-<div class="modal-overlay" id="staffDetailsModal">
+<div class="modal-overlay" id="staffDetailsModal" onclick="if(event.target === this) closeStaffDetailsModal()">
   <div class="modal" style="max-width: 800px;">
     <div class="modal-header">
       <span class="modal-title">👤 Staff Details</span>
-      <button class="modal-close" onclick="closeModal('staffDetailsModal')">×</button>
+      <button class="modal-close" onclick="closeStaffDetailsModal()">×</button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="sd-id"/>
@@ -1138,7 +1138,7 @@
         <button class="btn btn-ghost" onclick="cancelStaffEdit()">Cancel</button>
         <button class="btn btn-admin" onclick="saveStaffDetailsEdit()">Save Changes</button>
       </div>
-      <button class="btn btn-ghost" onclick="closeModal('staffDetailsModal')" id="sd-close-btn">Close</button>
+      <button class="btn btn-ghost" onclick="closeStaffDetailsModal()" id="sd-close-btn">Close</button>
     </div>
   </div>
 </div>
@@ -1188,12 +1188,7 @@ function escapeHtml(text) {
   return text.replace(/[&<>"']/g, m => map[m]);
 }
 
-function closeModal(modalId) {
-  const modal = document.getElementById(modalId);
-  if (modal) {
-    modal.remove();
-  }
-}
+// Utility function removed - using ui.js closeModal instead
 
 function toast(message, type = 'info') {
   // Simple toast notification
@@ -2037,6 +2032,21 @@ async function updateStaff() {
 // -- Staff Details Modal -----------------------------------------------------
 let currentStaffDetailsId = null;
 
+// Clean up modal state when closing
+function closeStaffDetailsModal() {
+  currentStaffDetailsId = null;
+  
+  // Ensure we're back in view mode
+  document.getElementById('sd-view-mode').style.display = 'block';
+  document.getElementById('sd-edit-mode').style.display = 'none';
+  document.getElementById('sd-actions-view').style.display = 'flex';
+  document.getElementById('sd-actions-edit').style.display = 'none';
+  document.getElementById('sd-close-btn').style.display = 'block';
+  
+  // Close the modal using ui.js function
+  closeModal('staffDetailsModal');
+}
+
 async function openStaffDetails(id) {
   currentStaffDetailsId = id;
   
@@ -2128,6 +2138,17 @@ function toggleStaffEditMode() {
 }
 
 function cancelStaffEdit() {
+  // Get staff data to refresh view
+  const staff = allStaff.find(s => s.id === currentStaffDetailsId);
+  if (staff) {
+    // Refresh the read-only view with current data
+    document.getElementById('sd-view-surname').textContent = staff.surname || 'N/A';
+    document.getElementById('sd-view-other-names').textContent = staff.other_names || 'N/A';
+    document.getElementById('sd-view-phone').textContent = staff.phone || 'N/A';
+    document.getElementById('sd-view-kin').textContent = staff.next_of_kin || 'N/A';
+    document.getElementById('sd-view-kin-contact').textContent = staff.next_of_kin_contact || 'N/A';
+  }
+  
   // Switch back to view mode
   document.getElementById('sd-view-mode').style.display = 'block';
   document.getElementById('sd-edit-mode').style.display = 'none';
