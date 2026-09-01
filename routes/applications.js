@@ -17,7 +17,6 @@ router.post('/', async (req, res) => {
     const {
       surname,
       firstName,
-      otherNames,
       dob,
       gender,
       phone,
@@ -97,7 +96,7 @@ router.post('/', async (req, res) => {
     }
 
     // Construct full name
-    const fullName = `${surname} ${firstName}${otherNames ? ' ' + otherNames : ''}`;
+    const fullName = `${surname} ${firstName}`;
 
     console.log('💾 Inserting application into database...');
     
