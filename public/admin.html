@@ -1078,10 +1078,11 @@ function toast(message, type = 'info') {
 
 // Capitalize first letter of each word in a string
 function capitalizeWords(str) {
-  if (!str) return '';
+  if (!str || !str.trim()) return '';
   return str.trim()
     .toLowerCase()
     .split(' ')
+    .filter(word => word.length > 0)  // Remove empty strings from multiple spaces
     .map(word => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 }
@@ -1558,7 +1559,6 @@ async function createStaff() {
     staff_number:   document.getElementById('cs-staffno').value.trim(),
     staff_school_id: document.getElementById('cs-school-id').value.trim(),
     email:          document.getElementById('cs-email').value.trim(),
-    first_name:     '',  // Empty - we use other_names now
     surname:        capitalizeWords(document.getElementById('cs-sname').value),
     other_names:    capitalizeWords(document.getElementById('cs-fname').value),
     phone:          document.getElementById('cs-phone').value.trim(),
@@ -1851,7 +1851,6 @@ async function updateStaff() {
     staff_number:   document.getElementById('es-staffno').value.trim(),
     staff_school_id: document.getElementById('es-school-id').value.trim(),
     email:          document.getElementById('es-email').value.trim(),
-    first_name:     '',  // Empty - we use other_names now
     surname:        capitalizeWords(document.getElementById('es-sname').value),
     other_names:    capitalizeWords(document.getElementById('es-fname').value),
     phone:          document.getElementById('es-phone').value.trim(),

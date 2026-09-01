@@ -393,8 +393,8 @@ router.get('/staff', async (req, res) => {
 router.post('/staff', [
   body('staff_number').notEmpty().trim(),
   body('email').trim(),
-  body('first_name').notEmpty().trim(),
   body('surname').notEmpty().trim(),
+  body('other_names').notEmpty().trim(),
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
@@ -421,7 +421,7 @@ router.post('/staff', [
     await db.run(`
       INSERT INTO profiles (user_id, first_name, surname, other_names, phone, staff_school_id, next_of_kin, next_of_kin_contact)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `, [userId, first_name, surname, other_names || null,
+    `, [userId, '', surname, other_names || null,
        phone || null, staff_school_id || null, next_of_kin || null, next_of_kin_contact || null]);
 
     res.status(201).json({ 
@@ -623,9 +623,9 @@ router.get('/staff/:id/verify', async (req, res) => {
 
 // PUT /api/admin/staff/:id  – update staff
 router.put('/staff/:id', [
-  body('first_name').optional().notEmpty().trim(),
-  body('surname').optional().notEmpty().trim(),
-  body('email').optional().trim(),
+  body('surname').optional({ checkFalsy: true }).notEmpty().trim(),
+  body('other_names').optional({ checkFalsy: true }).notEmpty().trim(),
+  body('email').optional({ checkFalsy: true }).trim(),
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
