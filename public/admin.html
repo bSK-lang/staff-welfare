@@ -1028,7 +1028,13 @@
 <div class="modal-overlay" id="staffDetailsModal" onclick="if(event.target === this) closeStaffDetailsModal()">
   <div class="modal" style="max-width: 800px;">
     <div class="modal-header">
-      <span class="modal-title">👤 Staff Details</span>
+      <span class="modal-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: text-bottom; margin-right: 6px;">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        Staff Details
+      </span>
       <button class="modal-close" onclick="closeStaffDetailsModal()">×</button>
     </div>
     <div class="modal-body">
@@ -3239,11 +3245,11 @@ async function approveApplication(id) {
     const response = await api.put(`/admin/applications/${id}/approve`, {});
     
     // Show success message with credentials
-    let message = `✓ Application approved successfully!\n\n📋 Account Details:\n══════════════════════\nWelfare ID: ${response.welfareId}\nRMU Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\n🔐 Login Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n⚠️ User must change password on first login`;
+    let message = `APPLICATION APPROVED\n\nAccount Details:\n══════════════════════\nWelfare ID: ${response.welfareId}\nRMU Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\nLogin Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n[!] User must change password on first login`;
     
     // Add warning if email wasn't sent
     if (!response.emailSent) {
-      message += '\n\n⚠️ NOTE: Approval email could not be sent.\nPlease manually inform the user of their credentials.';
+      message += '\n\n[!] NOTE: Approval email could not be sent.\nPlease manually inform the user of their credentials.';
     }
     
     alert(message);
@@ -3680,7 +3686,7 @@ async function deactivateAdmin(adminId, username) {
 
 // Delete admin account permanently
 async function deleteAdmin(adminId, username) {
-  const message = `⚠️ WARNING: Permanent Deletion\n\nAre you sure you want to permanently delete admin account "${username}"?\n\nThis action CANNOT be undone. The admin account will be completely removed from the system.\n\nType "DELETE" to confirm:`;
+  const message = `[!] WARNING: Permanent Deletion\n\nAre you sure you want to permanently delete admin account "${username}"?\n\nThis action CANNOT be undone. The admin account will be completely removed from the system.\n\nType "DELETE" to confirm:`;
   
   const confirmation = prompt(message);
   
