@@ -900,10 +900,6 @@
             <input type="text" class="form-control" id="cs-sname" required/>
           </div>
           <div class="form-group">
-            <label>Other Names</label>
-            <input type="text" class="form-control" id="cs-oname"/>
-          </div>
-          <div class="form-group">
             <label>Phone</label>
             <input type="tel" class="form-control" id="cs-phone" data-type="phone" value="+233 "/>
           </div>
@@ -981,10 +977,6 @@
           <div class="form-group">
             <label>Surname *</label>
             <input type="text" class="form-control" id="es-sname" required/>
-          </div>
-          <div class="form-group">
-            <label>Other Names</label>
-            <input type="text" class="form-control" id="es-oname"/>
           </div>
           <div class="form-group">
             <label>Phone</label>
@@ -1836,7 +1828,6 @@ async function openEditStaff(id) {
   document.getElementById('es-email').value = staff.email || '';
   document.getElementById('es-fname').value = staff.other_names || '';
   document.getElementById('es-sname').value = staff.surname || '';
-  document.getElementById('es-oname').value = staff.other_names || '';
   document.getElementById('es-phone').value = staff.phone || '+233 ';
   document.getElementById('es-kin').value = staff.next_of_kin || '';
   document.getElementById('es-kin-contact').value = staff.next_of_kin_contact || '+233 ';
