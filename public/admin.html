@@ -2647,8 +2647,17 @@ async function loadStaffLedger() {
   try {
     const data = await api.get('/admin/ledger/staff');
     const tbody = document.getElementById('staff-ledger-table');
-    tbody.innerHTML = data.length
-      ? data.map(s => {
+    
+    // Apply natural/alphanumeric sorting by Welfare ID
+    const sortedData = data.sort((a, b) => {
+      return (a.staff_number || '').localeCompare(b.staff_number || '', undefined, {
+        numeric: true,
+        sensitivity: 'base'
+      });
+    });
+    
+    tbody.innerHTML = sortedData.length
+      ? sortedData.map(s => {
           // Construct full name from surname and other_names with fallback
           const fullName = [s.surname, s.other_names].filter(Boolean).join(' ') || 'Unknown';
           

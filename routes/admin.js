@@ -975,6 +975,7 @@ router.get('/ledger/staff', async (req, res) => {
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
       WHERE u.role = 'staff' AND u.is_active = 1
+      ORDER BY u.staff_number ASC
     `).all();
 
     const rows = [];
