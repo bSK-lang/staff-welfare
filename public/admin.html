@@ -592,16 +592,17 @@
             <table>
               <thead>
                 <tr>
-                  <th>Welfare ID</th><th>Name</th>
-                  <th class="text-right">Contributions</th>
+                  <th>Welfare ID</th>
+                  <th>Full Name</th>
+                  <th class="text-right">Total Contributions</th>
                   <th class="text-right">Loan Disbursed</th>
                   <th class="text-right">Loan Balance</th>
                   <th class="text-right">Benefits Withdrawn</th>
                   <th class="text-right">Accrued Benefit</th>
-                  <th class="text-right">Revised Accrued</th>
+                  <th class="text-right">Revised Accrued Benefit</th>
                 </tr>
               </thead>
-              <tbody id="staff-ledger-table"><tr><td colspan="8" class="table-empty">Loading�</td></tr></tbody>
+              <tbody id="staff-ledger-table"><tr><td colspan="8" class="table-empty">Loading…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -2647,16 +2648,21 @@ async function loadStaffLedger() {
     const data = await api.get('/admin/ledger/staff');
     const tbody = document.getElementById('staff-ledger-table');
     tbody.innerHTML = data.length
-      ? data.map(s => `<tr>
-          <td>${s.staff_number}</td>
-          <td>${s.name}</td>
-          <td class="text-right">${fmtCurrency(s.contributions)}</td>
-          <td class="text-right">${fmtCurrency(s.loan_disbursed)}</td>
-          <td class="text-right text-danger fw-bold">${fmtCurrency(s.loan_balance)}</td>
-          <td class="text-right">${fmtCurrency(s.benefits_withdrawn)}</td>
-          <td class="text-right text-primary fw-bold">${fmtCurrency(s.accrued_benefit)}</td>
-          <td class="text-right text-success fw-bold">${fmtCurrency(s.revised_accrued_benefit)}</td>
-        </tr>`).join('')
+      ? data.map(s => {
+          // Construct full name from surname and other_names with fallback
+          const fullName = [s.surname, s.other_names].filter(Boolean).join(' ') || 'Unknown';
+          
+          return `<tr>
+            <td>${s.staff_number || 'N/A'}</td>
+            <td>${fullName}</td>
+            <td class="text-right">${fmtCurrency(s.contributions || 0)}</td>
+            <td class="text-right">${fmtCurrency(s.loan_disbursed || 0)}</td>
+            <td class="text-right text-danger fw-bold">${fmtCurrency(s.loan_balance || 0)}</td>
+            <td class="text-right">${fmtCurrency(s.benefits_withdrawn || 0)}</td>
+            <td class="text-right text-primary fw-bold">${fmtCurrency(s.accrued_benefit || 0)}</td>
+            <td class="text-right text-success fw-bold">${fmtCurrency(s.revised_accrued_benefit || 0)}</td>
+          </tr>`;
+        }).join('')
       : '<tr><td colspan="8" class="table-empty">No staff data</td></tr>';
   } catch(e) { toast(e.message,'error'); }
 }

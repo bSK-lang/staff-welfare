@@ -968,7 +968,10 @@ router.get('/ledger/staff', async (req, res) => {
 
   try {
     const staffList = await db.prepare(`
-      SELECT u.id, u.staff_number, p.first_name || ' ' || p.surname as name
+      SELECT u.id, u.staff_number, 
+             p.surname, 
+             p.other_names,
+             COALESCE(p.surname || ' ' || p.other_names, p.surname, 'Unknown') as name
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
       WHERE u.role = 'staff' AND u.is_active = 1
