@@ -377,6 +377,7 @@ router.get('/staff', async (req, res) => {
              p.staff_school_id, p.next_of_kin, p.next_of_kin_contact
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
+      WHERE u.staff_number != 'ADMIN001'
       ORDER BY u.staff_number
     `, []);
     
