@@ -1330,10 +1330,10 @@ router.put('/applications/:id/approve', async (req, res) => {
     const userId = userResult.lastInsertRowid || userResult.lastID;
     
     // Extract names from full_name
+    // Format: "Surname OtherNames..."
     const nameParts = application.full_name.split(' ');
     const surname = nameParts[0] || '';
-    const firstName = nameParts[1] || '';
-    const otherNames = nameParts.slice(2).join(' ') || null;
+    const otherNames = nameParts.slice(1).join(' ') || '';  // Everything after surname goes to other_names
     
     // Create profile with institutional staff ID stored separately
     await db.run(`
@@ -1351,7 +1351,7 @@ router.put('/applications/:id/approve', async (req, res) => {
     `, [
       userId,
       surname,
-      firstName,
+      '',  // first_name is empty - we use other_names now
       otherNames,
       application.phone,
       application.employee_id, // Store institutional staff ID in staff_school_id
