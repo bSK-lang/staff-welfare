@@ -375,10 +375,9 @@ router.get('/staff', async (req, res) => {
       SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at, u.role,
              p.first_name, p.surname, p.other_names, p.phone, 
              p.staff_school_id, p.next_of_kin, p.next_of_kin_contact,
-             ma.monthly_contribution, ma.deduction_start_month
+             p.monthly_contribution, p.deduction_start_month
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
-      LEFT JOIN membership_applications ma ON LOWER(ma.email) = LOWER(u.email) AND ma.status = 'approved'
       WHERE u.staff_number != 'ADMIN001'
       ORDER BY u.staff_number
     `, []);
@@ -397,12 +396,26 @@ router.post('/staff', [
   body('email').trim(),
   body('surname').notEmpty().trim(),
   body('other_names').notEmpty().trim(),
+  body('monthly_contribution').optional().isFloat({ min: 0 }),
+  body('deduction_start_month').optional().matches(/^\d{4}-\d{2}$/),
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const db = getDb();
-  const { staff_number, staff_school_id, email, first_name, surname, other_names, phone, next_of_kin, next_of_kin_contact } = req.body;
+  const { 
+    staff_number, 
+    staff_school_id, 
+    email, 
+    first_name, 
+    surname, 
+    other_names, 
+    phone, 
+    next_of_kin, 
+    next_of_kin_contact,
+    monthly_contribution,
+    deduction_start_month
+  } = req.body;
 
   try {
     // Check uniqueness
@@ -420,11 +433,26 @@ router.post('/staff', [
 
     const userId = userResult.lastInsertRowid;
 
+    // Insert profile with contribution fields
     await db.run(`
-      INSERT INTO profiles (user_id, first_name, surname, other_names, phone, staff_school_id, next_of_kin, next_of_kin_contact)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `, [userId, '', surname, other_names || null,
-       phone || null, staff_school_id || null, next_of_kin || null, next_of_kin_contact || null]);
+      INSERT INTO profiles (
+        user_id, first_name, surname, other_names, phone, 
+        staff_school_id, next_of_kin, next_of_kin_contact,
+        monthly_contribution, deduction_start_month
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [
+      userId, 
+      '', 
+      surname, 
+      other_names || null,
+      phone || null, 
+      staff_school_id || null, 
+      next_of_kin || null, 
+      next_of_kin_contact || null,
+      monthly_contribution || null,
+      deduction_start_month || null
+    ]);
 
     res.status(201).json({ 
       id: userId, 
