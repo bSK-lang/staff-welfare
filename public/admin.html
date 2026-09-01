@@ -2087,16 +2087,16 @@ async function openStaffDetails(id) {
   }
   
   // Display membership application data (monthly contribution and deduction start month)
-  if (staff.monthly_contribution) {
+  if (staff.monthly_contribution && staff.monthly_contribution !== null) {
     document.getElementById('sd-view-contribution').textContent = fmtCurrency(staff.monthly_contribution);
   } else {
-    document.getElementById('sd-view-contribution').textContent = 'Not specified';
+    document.getElementById('sd-view-contribution').innerHTML = '<em style="color:var(--text-muted)">Not set (created manually)</em>';
   }
   
-  if (staff.deduction_start_month) {
+  if (staff.deduction_start_month && staff.deduction_start_month !== null) {
     document.getElementById('sd-view-start-month').textContent = fmtMonth(staff.deduction_start_month);
   } else {
-    document.getElementById('sd-view-start-month').textContent = 'Not specified';
+    document.getElementById('sd-view-start-month').innerHTML = '<em style="color:var(--text-muted)">Not set (created manually)</em>';
   }
   
   // Ensure we're in view mode

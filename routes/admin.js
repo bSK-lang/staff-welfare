@@ -378,7 +378,7 @@ router.get('/staff', async (req, res) => {
              ma.monthly_contribution, ma.deduction_start_month
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
-      LEFT JOIN membership_applications ma ON ma.email = u.email AND ma.status = 'approved'
+      LEFT JOIN membership_applications ma ON LOWER(ma.email) = LOWER(u.email) AND ma.status = 'approved'
       WHERE u.staff_number != 'ADMIN001'
       ORDER BY u.staff_number
     `, []);
