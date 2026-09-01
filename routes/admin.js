@@ -967,6 +967,7 @@ router.get('/ledger/staff', async (req, res) => {
   const db = getDb();
 
   try {
+    // Fetch all active users with welfare IDs (including admins with welfare IDs)
     const staffList = await db.prepare(`
       SELECT u.id, u.staff_number, 
              p.surname, 
@@ -974,29 +975,39 @@ router.get('/ledger/staff', async (req, res) => {
              COALESCE(p.surname || ' ' || p.other_names, p.surname, 'Unknown') as name
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
-      WHERE u.role = 'staff' AND u.is_active = 1
+      WHERE u.is_active = 1 
+        AND u.staff_number IS NOT NULL 
+        AND u.staff_number != 'ADMIN001'
       ORDER BY u.staff_number ASC
     `).all();
 
     const rows = [];
     for (const s of staffList) {
+      // Fetch financial data with explicit COALESCE for safety
       const mc   = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM monthly_contributions WHERE user_id=?").get(s.id);
       const ld   = await db.prepare("SELECT COALESCE(SUM(amount_disbursed),0) as t FROM loans WHERE user_id=? AND status IN ('active','closed')").get(s.id);
       const lr   = await db.prepare("SELECT COALESCE(SUM(amount_received),0) as t FROM loans WHERE user_id=? AND status IN ('active','closed')").get(s.id);
       const lrec = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM loan_repayments WHERE user_id=? AND type='recovery'").get(s.id);
       const bw   = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM benefits_withdrawn WHERE user_id=?").get(s.id);
-      const lbal = Math.max(0, lr.t - lrec.t);
+      
+      // Calculate loan balance (ensure it's never negative)
+      const lbal = Math.max(0, (lr?.t || 0) - (lrec?.t || 0));
+      
+      // Calculate accrued benefit
+      const contributions = mc?.t || 0;
+      const accruedBenefit = contributions; // Can add interest calculation later
+      const revisedAccruedBenefit = Math.max(0, accruedBenefit - lbal);
 
       rows.push({
         ...s,
-        contributions: mc.t,
-        loan_disbursed: ld.t,
-        loan_received: lr.t,
-        loan_recovered: lrec.t,
+        contributions: contributions,
+        loan_disbursed: ld?.t || 0,
+        loan_received: lr?.t || 0,
+        loan_recovered: lrec?.t || 0,
         loan_balance: lbal,
-        benefits_withdrawn: bw.t,
-        accrued_benefit: mc.t,
-        revised_accrued_benefit: Math.max(0, mc.t - lbal),
+        benefits_withdrawn: bw?.t || 0,
+        accrued_benefit: accruedBenefit,
+        revised_accrued_benefit: revisedAccruedBenefit,
       });
     }
 
