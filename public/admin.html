@@ -2606,37 +2606,50 @@ async function downloadStaffPDF() {
         staff.other_names || ''
       ].filter(Boolean).join(' ');
 
+      // Format contribution amount
+      const contribution = staff.monthly_contribution 
+        ? `GH₵ ${parseFloat(staff.monthly_contribution).toFixed(2)}`
+        : 'Not set';
+      
+      // Format deduction start month
+      const startMonth = staff.deduction_start_month || 'Not set';
+
       return [
         index + 1,
-        fullName || 'N/A',
         staff.staff_number || 'N/A',
-        staff.staff_school_id || 'N/A'
+        staff.staff_school_id || 'Not set',
+        fullName || 'N/A',
+        contribution,
+        startMonth
       ];
     });
 
     // Add table
     doc.autoTable({
       startY: 38,
-      head: [['#', 'Full Name', 'Welfare ID', 'Staff ID']],
+      head: [['#', 'Welfare ID', 'Staff ID', 'Full Name', 'Monthly Contribution', 'Deduction Start']],
       body: tableData,
       theme: 'striped',
       styles: {
-        fontSize: 9,
-        cellPadding: 3
+        fontSize: 8,
+        cellPadding: 2.5
       },
       headStyles: {
         fillColor: [30, 58, 138], // #1e3a8a (blue)
         textColor: 255,
-        fontStyle: 'bold'
+        fontStyle: 'bold',
+        fontSize: 9
       },
       alternateRowStyles: {
         fillColor: [245, 247, 250]
       },
       columnStyles: {
-        0: { cellWidth: 15, halign: 'center' },  // #
-        1: { cellWidth: 'auto' },                 // Full Name
-        2: { cellWidth: 40, halign: 'center' },  // Welfare ID
-        3: { cellWidth: 40, halign: 'center' }   // Staff ID
+        0: { cellWidth: 12, halign: 'center' },   // #
+        1: { cellWidth: 35, halign: 'center' },   // Welfare ID
+        2: { cellWidth: 30, halign: 'center' },   // Staff ID
+        3: { cellWidth: 'auto', minCellWidth: 50 }, // Full Name
+        4: { cellWidth: 38, halign: 'right' },    // Monthly Contribution
+        5: { cellWidth: 32, halign: 'center' }    // Deduction Start
       }
     });
 
