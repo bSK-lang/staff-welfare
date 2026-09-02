@@ -1243,7 +1243,13 @@ function capitalizeWords(str) {
 // Format currency
 function fmtCurrency(amount) {
   if (!amount && amount !== 0) return 'N/A';
-  return `GH₵ ${parseFloat(amount).toFixed(2)}`;
+  // Strip any currency symbols and parse as float
+  const numericAmount = typeof amount === 'string' 
+    ? parseFloat(amount.replace(/[^0-9.-]+/g, '')) 
+    : parseFloat(amount);
+  
+  if (isNaN(numericAmount)) return 'N/A';
+  return `GH₵ ${numericAmount.toFixed(2)}`;
 }
 
 // Format date
@@ -3216,7 +3222,14 @@ Employment Date: ${app.employment_date || 'N/A'}
 
 CONTRIBUTION DETAILS
 ─────────────────────
-Monthly Contribution: ${app.monthly_contribution ? fmtCurrency(app.monthly_contribution) : 'Not specified'}
+Monthly Contribution: ${(() => {
+  try {
+    return app.monthly_contribution ? fmtCurrency(app.monthly_contribution) : 'Not specified';
+  } catch (e) {
+    console.error('Error formatting monthly_contribution:', e, app.monthly_contribution);
+    return app.monthly_contribution || 'Not specified';
+  }
+})()}
 Deduction Start Month: ${app.deduction_start_month || 'Not specified'}
 
 NEXT OF KIN
@@ -3237,6 +3250,10 @@ ${app.rejection_reason}
 ` : ''}Submitted: ${app.created_at ? new Date(app.created_at).toLocaleString() : 'N/A'}
 ${app.reviewed_at ? `Reviewed: ${new Date(app.reviewed_at).toLocaleString()}` : ''}
     `;
+    
+    console.log('Generated details string:', details);
+    console.log('Details length:', details.length);
+    console.log('Contribution section:', details.substring(details.indexOf('CONTRIBUTION DETAILS'), details.indexOf('NEXT OF KIN')));
     
     alert(details);
     
