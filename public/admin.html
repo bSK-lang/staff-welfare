@@ -3388,6 +3388,8 @@ function filterApplications(status) {
 }
 
 async function viewApplicationDetails(id) {
+  console.log('viewApplicationDetails called with ID:', id);
+  
   try {
     const app = await api.get(`/admin/applications/${id}`);
     
@@ -3461,7 +3463,14 @@ async function viewApplicationDetails(id) {
     }
     
     // Show the modal
-    document.getElementById('applicationDetailsModal').classList.add('active');
+    const modal = document.getElementById('applicationDetailsModal');
+    console.log('Modal element:', modal);
+    if (modal) {
+      modal.classList.add('open');
+      console.log('Modal opened successfully');
+    } else {
+      console.error('Modal element not found!');
+    }
     
   } catch (err) {
     console.error('Error loading application details:', err);
@@ -3470,7 +3479,7 @@ async function viewApplicationDetails(id) {
 }
 
 function closeApplicationDetailsModal() {
-  document.getElementById('applicationDetailsModal').classList.remove('active');
+  document.getElementById('applicationDetailsModal').classList.remove('open');
 }
 
 async function approveApplication(id) {
