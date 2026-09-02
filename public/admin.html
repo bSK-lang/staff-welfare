@@ -1129,6 +1129,14 @@
             <label>Next of Kin Contact</label>
             <input type="tel" class="form-control" id="sd-edit-kin-contact"/>
           </div>
+          <div class="form-group">
+            <label>Monthly Contribution Amount (GHC)</label>
+            <input type="number" class="form-control" id="sd-edit-contribution" min="0" step="0.01" placeholder="e.g., 100.00"/>
+          </div>
+          <div class="form-group">
+            <label>Deduction Start Month</label>
+            <input type="month" class="form-control" id="sd-edit-start-month" placeholder="YYYY-MM"/>
+          </div>
         </div>
       </div>
     </div>
@@ -2358,6 +2366,8 @@ function toggleStaffEditMode() {
   document.getElementById('sd-edit-phone').value = staff.phone || '';
   document.getElementById('sd-edit-kin').value = staff.next_of_kin || '';
   document.getElementById('sd-edit-kin-contact').value = staff.next_of_kin_contact || '';
+  document.getElementById('sd-edit-contribution').value = staff.monthly_contribution || '';
+  document.getElementById('sd-edit-start-month').value = staff.deduction_start_month || '';
   
   // Switch to edit mode
   document.getElementById('sd-view-mode').style.display = 'none';
@@ -2388,6 +2398,9 @@ function cancelStaffEdit() {
 }
 
 async function saveStaffDetailsEdit() {
+  const contributionValue = document.getElementById('sd-edit-contribution').value.trim();
+  const startMonthValue = document.getElementById('sd-edit-start-month').value.trim();
+  
   const data = {
     staff_number:   document.getElementById('sd-edit-staffno').value.trim(),
     staff_school_id: document.getElementById('sd-edit-school-id').value.trim(),
@@ -2397,6 +2410,8 @@ async function saveStaffDetailsEdit() {
     phone:          document.getElementById('sd-edit-phone').value.trim(),
     next_of_kin:    capitalizeWords(document.getElementById('sd-edit-kin').value),
     next_of_kin_contact: document.getElementById('sd-edit-kin-contact').value.trim(),
+    monthly_contribution: contributionValue ? parseFloat(contributionValue) : null,
+    deduction_start_month: startMonthValue || null
   };
   
   if (!data.staff_number || !data.email || !data.other_names || !data.surname) {

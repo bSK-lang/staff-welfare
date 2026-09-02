@@ -656,6 +656,8 @@ router.put('/staff/:id', [
   body('surname').optional({ checkFalsy: true }).notEmpty().trim(),
   body('other_names').optional({ checkFalsy: true }).notEmpty().trim(),
   body('email').optional({ checkFalsy: true }).trim(),
+  body('monthly_contribution').optional().isFloat({ min: 0 }),
+  body('deduction_start_month').optional().matches(/^\d{4}-\d{2}$/),
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
@@ -671,7 +673,9 @@ router.put('/staff/:id', [
     next_of_kin_contact,
     email,
     staff_number,
-    staff_school_id
+    staff_school_id,
+    monthly_contribution,
+    deduction_start_month
   } = req.body;
 
   try {
@@ -707,11 +711,16 @@ router.put('/staff/:id', [
         next_of_kin   = COALESCE(?, next_of_kin),
         next_of_kin_contact = COALESCE(?, next_of_kin_contact),
         staff_school_id = COALESCE(?, staff_school_id),
+        monthly_contribution = COALESCE(?, monthly_contribution),
+        deduction_start_month = COALESCE(?, deduction_start_month),
         updated_at    = datetime('now')
       WHERE user_id = ?
     `).run(first_name||null, surname||null, other_names||null,
            phone||null, account_number||null, next_of_kin||null, 
-           next_of_kin_contact||null, staff_school_id||null, req.params.id);
+           next_of_kin_contact||null, staff_school_id||null,
+           monthly_contribution !== undefined ? monthly_contribution : null,
+           deduction_start_month||null,
+           req.params.id);
 
     res.json({ message: 'Staff updated' });
   } catch (err) {
