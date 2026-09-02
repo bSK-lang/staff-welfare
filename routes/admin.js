@@ -1069,15 +1069,14 @@ router.put('/profile/:id', [
   const db = getDb();
 
   try {
-    // Check if user is in users table or admins table
-    let user = await db.get('SELECT * FROM users WHERE id = ?', [userId]);
-    let isAdminsTable = false;
+    // Determine which table to use based on JWT token type
+    const isAdminsTable = req.user.type === 'admin';
+    const tableName = isAdminsTable ? 'admins' : 'users';
     
-    if (!user) {
-      // Try admins table
-      user = await db.get('SELECT * FROM admins WHERE id = ?', [userId]);
-      isAdminsTable = true;
-    }
+    console.log(`Password change request for ID ${userId}, type: ${req.user.type}, table: ${tableName}`);
+    
+    // Get user from appropriate table
+    const user = await db.get(`SELECT * FROM ${tableName} WHERE id = ?`, [userId]);
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -1088,20 +1087,18 @@ router.put('/profile/:id', [
       return res.status(401).json({ error: 'Current password is incorrect' });
     }
 
-    const tableName = isAdminsTable ? 'admins' : 'users';
-
     // Update email if provided
     if (new_email && new_email !== user.email) {
       // Check if email already exists in both tables
-      const existingUser = await db.get(
-        'SELECT id FROM users WHERE email = ? AND id != ? UNION SELECT id FROM admins WHERE email = ? AND id != ?',
-        [new_email, userId, new_email, userId]
-      );
-      if (existingUser) {
+      const emailCheckUsers = await db.get('SELECT id FROM users WHERE email = ? AND id != ?', [new_email, userId]);
+      const emailCheckAdmins = await db.get('SELECT id FROM admins WHERE email = ? AND id != ?', [new_email, userId]);
+      
+      if (emailCheckUsers || emailCheckAdmins) {
         return res.status(400).json({ error: 'Email already in use by another account' });
       }
       
       await db.run(`UPDATE ${tableName} SET email = ?, updated_at = NOW() WHERE id = ?`, [new_email, userId]);
+      console.log(`Email updated for ${tableName}.${userId}`);
     }
 
     // Update password if provided
@@ -1112,6 +1109,7 @@ router.put('/profile/:id', [
       
       const hash = bcrypt.hashSync(new_password, 12);
       await db.run(`UPDATE ${tableName} SET password = ?, updated_at = NOW() WHERE id = ?`, [hash, userId]);
+      console.log(`Password updated for ${tableName}.${userId}`);
     }
 
     res.json({ message: 'Admin profile updated successfully' });
