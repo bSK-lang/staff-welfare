@@ -1158,6 +1158,205 @@
   </div>
 </div>
 
+<!-- Application Details Modal -->
+<div class="modal-overlay" id="applicationDetailsModal" onclick="if(event.target === this) closeApplicationDetailsModal()">
+  <div class="modal" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+    <div class="modal-header">
+      <span class="modal-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: text-bottom; margin-right: 6px;">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+          <polyline points="10 9 9 9 8 9"></polyline>
+        </svg>
+        Application Details
+      </span>
+      <button class="modal-close" onclick="closeApplicationDetailsModal()">×</button>
+    </div>
+    <div class="modal-body" style="padding: 24px;">
+      <!-- Application Status Badge -->
+      <div style="margin-bottom: 24px; padding: 16px; border-radius: 8px; background: var(--bg-lighter); border-left: 4px solid var(--primary);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 4px;">Reference Number</div>
+            <div style="font-size: 18px; font-weight: 700; color: var(--primary);" id="app-ref-number">-</div>
+          </div>
+          <div>
+            <span id="app-status-badge" class="badge">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personal Information -->
+      <div style="margin-bottom: 28px;">
+        <h3 style="font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--border);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: text-bottom; margin-right: 6px;">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          Personal Information
+        </h3>
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Full Name</label>
+            <div class="form-control-static" id="app-full-name">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Date of Birth</label>
+            <div class="form-control-static" id="app-dob">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Gender</label>
+            <div class="form-control-static" id="app-gender">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Phone Number</label>
+            <div class="form-control-static" id="app-phone">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Email Address</label>
+            <div class="form-control-static" id="app-email">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Employment Information -->
+      <div style="margin-bottom: 28px;">
+        <h3 style="font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--border);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: text-bottom; margin-right: 6px;">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+          Employment Information
+        </h3>
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">RMU Staff ID</label>
+            <div class="form-control-static" id="app-employee-id">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Department/Unit</label>
+            <div class="form-control-static" id="app-department">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Job Title</label>
+            <div class="form-control-static" id="app-job-title">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Employment Type</label>
+            <div class="form-control-static" id="app-employment-type">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Employment Date</label>
+            <div class="form-control-static" id="app-employment-date">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contribution Details -->
+      <div style="margin-bottom: 28px;">
+        <h3 style="font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--border);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: text-bottom; margin-right: 6px;">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          Contribution Details
+        </h3>
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Monthly Contribution</label>
+            <div class="form-control-static" style="font-size: 18px; font-weight: 700; color: var(--success);" id="app-monthly-contribution">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Deduction Start Month</label>
+            <div class="form-control-static" id="app-deduction-month">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Next of Kin -->
+      <div style="margin-bottom: 28px;">
+        <h3 style="font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--border);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: text-bottom; margin-right: 6px;">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Next of Kin
+        </h3>
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Name</label>
+            <div class="form-control-static" id="app-nok-name">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Phone Number</label>
+            <div class="form-control-static" id="app-nok-phone">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Relationship</label>
+            <div class="form-control-static" id="app-nok-relationship">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Supervisor Details (if exists) -->
+      <div id="app-supervisor-section" style="margin-bottom: 28px; display: none;">
+        <h3 style="font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--border);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: text-bottom; margin-right: 6px;">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="8.5" cy="7" r="4"></circle>
+            <polyline points="17 11 19 13 23 9"></polyline>
+          </svg>
+          Supervisor Details
+        </h3>
+        <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Name</label>
+            <div class="form-control-static" id="app-supervisor-name">-</div>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Email</label>
+            <div class="form-control-static" id="app-supervisor-email">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rejection Reason (if rejected) -->
+      <div id="app-rejection-section" style="margin-bottom: 28px; display: none;">
+        <h3 style="font-size: 14px; font-weight: 700; color: var(--danger); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--danger);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: text-bottom; margin-right: 6px;">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
+          Rejection Reason
+        </h3>
+        <div style="padding: 12px; background: var(--bg-lighter); border-radius: 6px; border-left: 4px solid var(--danger);">
+          <p id="app-rejection-reason" style="margin: 0; color: var(--text); line-height: 1.6;">-</p>
+        </div>
+      </div>
+
+      <!-- Submission Info -->
+      <div style="padding: 16px; background: var(--bg-lighter); border-radius: 8px; font-size: 12px; color: var(--text-muted);">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <strong>Submitted:</strong> <span id="app-created-at">-</span>
+          </div>
+          <div id="app-reviewed-section" style="display: none;">
+            <strong>Reviewed:</strong> <span id="app-reviewed-at">-</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeApplicationDetailsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
 <script src="/js/api.js"></script>
 <script src="/js/ui.js?v=2"></script>
 <script>
@@ -3197,70 +3396,81 @@ async function viewApplicationDetails(id) {
     console.log('Monthly contribution:', app.monthly_contribution);
     console.log('Deduction start month:', app.deduction_start_month);
     
-    const details = `
-APPLICATION DETAILS
-═══════════════════════════════════
-
-Reference Number: ${app.reference_number || 'N/A'}
-Status: ${app.status ? app.status.toUpperCase() : 'N/A'}
-
-PERSONAL INFORMATION
-─────────────────────
-Full Name: ${app.full_name || 'N/A'}
-Date of Birth: ${app.date_of_birth || 'N/A'}
-Gender: ${app.gender || 'N/A'}
-Phone: ${app.phone || 'N/A'}
-Email: ${app.email || 'N/A'}
-
-EMPLOYMENT INFORMATION
-─────────────────────
-RMU Staff ID: ${app.employee_id || 'N/A'}
-Department/Unit: ${app.department || 'N/A'}
-Job Title: ${app.job_title || 'N/A'}
-Employment Type: ${app.employment_type || 'N/A'}
-Employment Date: ${app.employment_date || 'N/A'}
-
-CONTRIBUTION DETAILS
-─────────────────────
-Monthly Contribution: ${(() => {
-  try {
-    return app.monthly_contribution ? fmtCurrency(app.monthly_contribution) : 'Not specified';
-  } catch (e) {
-    console.error('Error formatting monthly_contribution:', e, app.monthly_contribution);
-    return app.monthly_contribution || 'Not specified';
-  }
-})()}
-Deduction Start Month: ${app.deduction_start_month || 'Not specified'}
-
-NEXT OF KIN
-─────────────────────
-Name: ${app.nok_name || 'N/A'}
-Phone: ${app.nok_phone || 'N/A'}
-Relationship: ${app.nok_relationship || 'N/A'}
-
-${app.supervisor_name ? `SUPERVISOR DETAILS
-─────────────────────
-Name: ${app.supervisor_name}
-Email: ${app.supervisor_email || 'N/A'}
-
-` : ''}${app.rejection_reason ? `REJECTION REASON
-─────────────────────
-${app.rejection_reason}
-
-` : ''}Submitted: ${app.created_at ? new Date(app.created_at).toLocaleString() : 'N/A'}
-${app.reviewed_at ? `Reviewed: ${new Date(app.reviewed_at).toLocaleString()}` : ''}
-    `;
+    // Populate modal fields
+    document.getElementById('app-ref-number').textContent = app.reference_number || 'N/A';
     
-    console.log('Generated details string:', details);
-    console.log('Details length:', details.length);
-    console.log('Contribution section:', details.substring(details.indexOf('CONTRIBUTION DETAILS'), details.indexOf('NEXT OF KIN')));
+    // Status badge
+    const statusBadge = document.getElementById('app-status-badge');
+    statusBadge.textContent = app.status ? app.status.toUpperCase() : 'PENDING';
+    statusBadge.className = 'badge';
+    if (app.status === 'approved') statusBadge.classList.add('badge-success');
+    else if (app.status === 'rejected') statusBadge.classList.add('badge-danger');
+    else statusBadge.classList.add('badge-warning');
     
-    alert(details);
+    // Personal Information
+    document.getElementById('app-full-name').textContent = app.full_name || 'N/A';
+    document.getElementById('app-dob').textContent = app.date_of_birth ? new Date(app.date_of_birth).toLocaleDateString() : 'N/A';
+    document.getElementById('app-gender').textContent = app.gender || 'N/A';
+    document.getElementById('app-phone').textContent = app.phone || 'N/A';
+    document.getElementById('app-email').textContent = app.email || 'N/A';
+    
+    // Employment Information
+    document.getElementById('app-employee-id').textContent = app.employee_id || 'N/A';
+    document.getElementById('app-department').textContent = app.department || 'N/A';
+    document.getElementById('app-job-title').textContent = app.job_title || 'N/A';
+    document.getElementById('app-employment-type').textContent = app.employment_type || 'N/A';
+    document.getElementById('app-employment-date').textContent = app.employment_date ? new Date(app.employment_date).toLocaleDateString() : 'N/A';
+    
+    // Contribution Details
+    document.getElementById('app-monthly-contribution').textContent = app.monthly_contribution ? fmtCurrency(app.monthly_contribution) : 'Not specified';
+    document.getElementById('app-deduction-month').textContent = app.deduction_start_month || 'Not specified';
+    
+    // Next of Kin
+    document.getElementById('app-nok-name').textContent = app.nok_name || 'N/A';
+    document.getElementById('app-nok-phone').textContent = app.nok_phone || 'N/A';
+    document.getElementById('app-nok-relationship').textContent = app.nok_relationship || 'N/A';
+    
+    // Supervisor Details (conditional)
+    const supervisorSection = document.getElementById('app-supervisor-section');
+    if (app.supervisor_name) {
+      supervisorSection.style.display = 'block';
+      document.getElementById('app-supervisor-name').textContent = app.supervisor_name;
+      document.getElementById('app-supervisor-email').textContent = app.supervisor_email || 'N/A';
+    } else {
+      supervisorSection.style.display = 'none';
+    }
+    
+    // Rejection Reason (conditional)
+    const rejectionSection = document.getElementById('app-rejection-section');
+    if (app.rejection_reason) {
+      rejectionSection.style.display = 'block';
+      document.getElementById('app-rejection-reason').textContent = app.rejection_reason;
+    } else {
+      rejectionSection.style.display = 'none';
+    }
+    
+    // Submission Info
+    document.getElementById('app-created-at').textContent = app.created_at ? new Date(app.created_at).toLocaleString() : 'N/A';
+    
+    const reviewedSection = document.getElementById('app-reviewed-section');
+    if (app.reviewed_at) {
+      reviewedSection.style.display = 'block';
+      document.getElementById('app-reviewed-at').textContent = new Date(app.reviewed_at).toLocaleString();
+    } else {
+      reviewedSection.style.display = 'none';
+    }
+    
+    // Show the modal
+    document.getElementById('applicationDetailsModal').classList.add('active');
     
   } catch (err) {
     console.error('Error loading application details:', err);
     toast('Failed to load application details', 'error');
   }
+}
+
+function closeApplicationDetailsModal() {
+  document.getElementById('applicationDetailsModal').classList.remove('active');
 }
 
 async function approveApplication(id) {
