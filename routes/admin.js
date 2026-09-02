@@ -1436,9 +1436,11 @@ router.put('/applications/:id/approve', async (req, res) => {
         phone,
         staff_school_id,
         next_of_kin, 
-        next_of_kin_contact
+        next_of_kin_contact,
+        monthly_contribution,
+        deduction_start_month
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       userId,
       surname,
@@ -1447,7 +1449,9 @@ router.put('/applications/:id/approve', async (req, res) => {
       application.phone,
       application.employee_id, // Store institutional staff ID in staff_school_id
       application.nok_name,
-      application.nok_phone
+      application.nok_phone,
+      application.monthly_contribution,
+      application.deduction_start_month
     ]);
     
     // Update application status
