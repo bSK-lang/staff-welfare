@@ -2588,7 +2588,7 @@ async function downloadStaffPDF() {
 
     // Initialize jsPDF
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF('landscape'); // Use landscape for better table fit
+    const doc = new jsPDF('portrait'); // Use portrait orientation
 
     // Add header
     doc.setFontSize(18);
@@ -2648,8 +2648,8 @@ async function downloadStaffPDF() {
       body: tableData,
       theme: 'striped',
       styles: {
-        fontSize: 8,
-        cellPadding: 2.5
+        fontSize: 7,
+        cellPadding: 2
       },
       headStyles: {
         fillColor: [30, 58, 138], // #1e3a8a (blue)
@@ -2661,12 +2661,12 @@ async function downloadStaffPDF() {
         fillColor: [245, 247, 250]
       },
       columnStyles: {
-        0: { cellWidth: 12, halign: 'center' },   // #
-        1: { cellWidth: 35, halign: 'center' },   // Welfare ID
-        2: { cellWidth: 30, halign: 'center' },   // Staff ID
-        3: { cellWidth: 'auto', minCellWidth: 50 }, // Full Name
-        4: { cellWidth: 38, halign: 'right' },    // Monthly Contribution
-        5: { cellWidth: 32, halign: 'center' }    // Deduction Start
+        0: { cellWidth: 10, halign: 'center' },   // #
+        1: { cellWidth: 28, halign: 'center' },   // Welfare ID
+        2: { cellWidth: 25, halign: 'center' },   // Staff ID
+        3: { cellWidth: 'auto', minCellWidth: 40 }, // Full Name
+        4: { cellWidth: 32, halign: 'right' },    // Monthly Contribution
+        5: { cellWidth: 28, halign: 'center' }    // Deduction Start
       }
     });
 
