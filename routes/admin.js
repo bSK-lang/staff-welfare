@@ -1069,8 +1069,15 @@ router.put('/profile/:id', [
   const db = getDb();
 
   try {
-    // Verify current password
-    const user = await db.get('SELECT * FROM users WHERE id = ?', [userId]);
+    // Check if user is in users table or admins table
+    let user = await db.get('SELECT * FROM users WHERE id = ?', [userId]);
+    let isAdminsTable = false;
+    
+    if (!user) {
+      // Try admins table
+      user = await db.get('SELECT * FROM admins WHERE id = ?', [userId]);
+      isAdminsTable = true;
+    }
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -1081,25 +1088,30 @@ router.put('/profile/:id', [
       return res.status(401).json({ error: 'Current password is incorrect' });
     }
 
+    const tableName = isAdminsTable ? 'admins' : 'users';
+
     // Update email if provided
     if (new_email && new_email !== user.email) {
-      // Check if email already exists
-      const existingUser = await db.get('SELECT id FROM users WHERE email = ? AND id != ?', [new_email, userId]);
+      // Check if email already exists in both tables
+      const existingUser = await db.get(
+        'SELECT id FROM users WHERE email = ? AND id != ? UNION SELECT id FROM admins WHERE email = ? AND id != ?',
+        [new_email, userId, new_email, userId]
+      );
       if (existingUser) {
         return res.status(400).json({ error: 'Email already in use by another account' });
       }
       
-      await db.run('UPDATE users SET email = ?, updated_at = NOW() WHERE id = ?', [new_email, userId]);
+      await db.run(`UPDATE ${tableName} SET email = ?, updated_at = NOW() WHERE id = ?`, [new_email, userId]);
     }
 
     // Update password if provided
     if (new_password) {
       if (new_password.length < 6) {
         return res.status(400).json({ error: 'New password must be at least 6 characters' });
-    }
+      }
       
       const hash = bcrypt.hashSync(new_password, 12);
-      await db.run('UPDATE users SET password = ?, updated_at = NOW() WHERE id = ?', [hash, userId]);
+      await db.run(`UPDATE ${tableName} SET password = ?, updated_at = NOW() WHERE id = ?`, [hash, userId]);
     }
 
     res.json({ message: 'Admin profile updated successfully' });
