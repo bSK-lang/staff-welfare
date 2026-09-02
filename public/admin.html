@@ -2846,19 +2846,27 @@ async function updateAdminProfile(e) {
     
     const result = await api.put(`/admin/profile/${user.id}`, payload);
     
-    toast('Admin profile updated successfully! Please login again with your new credentials.');
-    
-    // Clear form
-    document.getElementById('adminProfileForm').reset();
-    
-    // If email or password changed, logout after 2 seconds
-    setTimeout(() => {
-      clearSession();
-      window.location.href = '/admin/login';
-    }, 2000);
+    // Only redirect if the update was actually successful
+    if (result && result.message) {
+      toast('Admin profile updated successfully! Please login again with your new credentials.', 'success');
+      
+      // Clear form
+      document.getElementById('adminProfileForm').reset();
+      
+      // If email or password changed, logout after 2 seconds
+      setTimeout(() => {
+        clearSession();
+        window.location.href = '/admin/login';
+      }, 2000);
+    } else {
+      toast('Profile update completed but received unexpected response', 'warning');
+    }
     
   } catch(e) { 
-    toast(e.message,'error'); 
+    // Display the exact server error message
+    const errorMsg = e.message || 'An error occurred while updating your profile';
+    toast(errorMsg, 'error');
+    console.error('Profile update error:', e);
   }
 }
 

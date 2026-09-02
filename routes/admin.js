@@ -1097,8 +1097,15 @@ router.put('/profile/:id', [
         return res.status(400).json({ error: 'Email already in use by another account' });
       }
       
-      await db.run(`UPDATE ${tableName} SET email = ?, updated_at = NOW() WHERE id = ?`, [new_email, userId]);
-      console.log(`Email updated for ${tableName}.${userId}`);
+      const emailUpdateResult = await db.run(
+        `UPDATE ${tableName} SET email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, 
+        [new_email, userId]
+      );
+      console.log(`Email update result for ${tableName}.${userId}:`, emailUpdateResult);
+      
+      if (!emailUpdateResult || emailUpdateResult.changes === 0) {
+        return res.status(500).json({ error: 'Email update failed: no rows affected' });
+      }
     }
 
     // Update password if provided
@@ -1108,8 +1115,27 @@ router.put('/profile/:id', [
       }
       
       const hash = bcrypt.hashSync(new_password, 12);
-      await db.run(`UPDATE ${tableName} SET password = ?, updated_at = NOW() WHERE id = ?`, [hash, userId]);
-      console.log(`Password updated for ${tableName}.${userId}`);
+      const updateResult = await db.run(
+        `UPDATE ${tableName} SET password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, 
+        [hash, userId]
+      );
+      
+      console.log(`Password update attempt for ${tableName}.${userId}:`, updateResult);
+      
+      // Verify the update actually affected a row
+      if (!updateResult || updateResult.changes === 0) {
+        console.error(`Password update failed: no rows affected for ${tableName}.${userId}`);
+        return res.status(500).json({ error: 'Password update failed: database did not update any rows' });
+      }
+      
+      // Explicitly verify the password was updated by reading it back
+      const updatedUser = await db.get(`SELECT password FROM ${tableName} WHERE id = ?`, [userId]);
+      if (!updatedUser || updatedUser.password === user.password) {
+        console.error(`Password verification failed: hash unchanged in database for ${tableName}.${userId}`);
+        return res.status(500).json({ error: 'Password update verification failed: password unchanged in database' });
+      }
+      
+      console.log(`Password successfully updated and verified for ${tableName}.${userId}`);
     }
 
     res.json({ message: 'Admin profile updated successfully' });
