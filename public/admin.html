@@ -2607,10 +2607,10 @@ async function downloadStaffPDF() {
     doc.setFontSize(9);
     doc.setTextColor(200, 50, 50); // Red color for warnings
     if (withoutContribution > 0) {
-      doc.text(`⚠ ${withoutContribution} staff without contribution amount set`, 14, 38);
+      doc.text(`WARNING: ${withoutContribution} staff without contribution amount set`, 14, 38);
     }
     if (withoutStartMonth > 0) {
-      doc.text(`⚠ ${withoutStartMonth} staff without deduction start month set`, 14, 43);
+      doc.text(`WARNING: ${withoutStartMonth} staff without deduction start month set`, 14, 43);
     }
     doc.setTextColor(0, 0, 0); // Reset to black
 
