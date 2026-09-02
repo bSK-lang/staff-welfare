@@ -1070,7 +1070,7 @@ router.put('/profile/:id', [
 
   try {
     // Verify current password
-    const user = await db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    const user = await db.get('SELECT * FROM users WHERE id = ?', [userId]);
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -1084,22 +1084,22 @@ router.put('/profile/:id', [
     // Update email if provided
     if (new_email && new_email !== user.email) {
       // Check if email already exists
-      const existingUser = await db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(new_email, userId);
+      const existingUser = await db.get('SELECT id FROM users WHERE email = ? AND id != ?', [new_email, userId]);
       if (existingUser) {
         return res.status(400).json({ error: 'Email already in use by another account' });
       }
       
-      await db.prepare('UPDATE users SET email = ?, updated_at = datetime(\'now\') WHERE id = ?').run(new_email, userId);
+      await db.run('UPDATE users SET email = ?, updated_at = NOW() WHERE id = ?', [new_email, userId]);
     }
 
     // Update password if provided
     if (new_password) {
       if (new_password.length < 6) {
         return res.status(400).json({ error: 'New password must be at least 6 characters' });
-      }
+    }
       
       const hash = bcrypt.hashSync(new_password, 12);
-      await db.prepare('UPDATE users SET password = ?, updated_at = datetime(\'now\') WHERE id = ?').run(hash, userId);
+      await db.run('UPDATE users SET password = ?, updated_at = NOW() WHERE id = ?', [hash, userId]);
     }
 
     res.json({ message: 'Admin profile updated successfully' });
