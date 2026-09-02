@@ -656,8 +656,14 @@ router.put('/staff/:id', [
   body('surname').optional({ checkFalsy: true }).notEmpty().trim(),
   body('other_names').optional({ checkFalsy: true }).notEmpty().trim(),
   body('email').optional({ checkFalsy: true }).trim(),
-  body('monthly_contribution').optional().isFloat({ min: 0 }),
-  body('deduction_start_month').optional().matches(/^\d{4}-\d{2}$/),
+  body('monthly_contribution').optional({ nullable: true }).isFloat({ min: 0 }),
+  body('deduction_start_month').optional({ nullable: true, checkFalsy: true }).custom((value) => {
+    if (!value) return true; // Allow empty/null
+    if (!/^\d{4}-\d{2}$/.test(value)) {
+      throw new Error('Deduction start month must be in YYYY-MM format');
+    }
+    return true;
+  }),
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });

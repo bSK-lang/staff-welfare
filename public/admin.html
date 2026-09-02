@@ -2367,7 +2367,14 @@ function toggleStaffEditMode() {
   document.getElementById('sd-edit-kin').value = staff.next_of_kin || '';
   document.getElementById('sd-edit-kin-contact').value = staff.next_of_kin_contact || '';
   document.getElementById('sd-edit-contribution').value = staff.monthly_contribution || '';
-  document.getElementById('sd-edit-start-month').value = staff.deduction_start_month || '';
+  
+  // Clean up deduction start month - ensure it's in YYYY-MM format or empty
+  const startMonth = staff.deduction_start_month || '';
+  if (startMonth && /^\d{4}-\d{2}$/.test(startMonth)) {
+    document.getElementById('sd-edit-start-month').value = startMonth;
+  } else {
+    document.getElementById('sd-edit-start-month').value = '';
+  }
   
   // Switch to edit mode
   document.getElementById('sd-view-mode').style.display = 'none';
@@ -2400,6 +2407,12 @@ function cancelStaffEdit() {
 async function saveStaffDetailsEdit() {
   const contributionValue = document.getElementById('sd-edit-contribution').value.trim();
   const startMonthValue = document.getElementById('sd-edit-start-month').value.trim();
+  
+  // Validate deduction start month format if provided
+  if (startMonthValue && !/^\d{4}-\d{2}$/.test(startMonthValue)) {
+    toast('Invalid deduction start month format. Use YYYY-MM (e.g., 2026-09)', 'error');
+    return;
+  }
   
   const data = {
     staff_number:   document.getElementById('sd-edit-staffno').value.trim(),
