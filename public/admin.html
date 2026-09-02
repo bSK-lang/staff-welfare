@@ -234,7 +234,14 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">Membership Applications</span>
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input 
+                type="text" 
+                id="application-search" 
+                placeholder="Search by name or staff ID..." 
+                style="padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:220px;background:var(--bg);color:var(--text);"
+                oninput="searchApplications()"
+              />
               <button class="btn btn-ghost btn-sm" onclick="filterApplications('all')" id="filter-all">All</button>
               <button class="btn btn-ghost btn-sm" onclick="filterApplications('pending')" id="filter-pending">Pending</button>
               <button class="btn btn-ghost btn-sm" onclick="filterApplications('approved')" id="filter-approved">Approved</button>
@@ -3332,6 +3339,7 @@ loadStaffOptions();
 
 // -- Membership Applications -------------------------------------------------
 let currentApplicationFilter = 'all';
+let allApplicationsData = [];
 
 async function loadApplications(status = null) {
   const filter = status || currentApplicationFilter;
@@ -3342,12 +3350,30 @@ async function loadApplications(status = null) {
     const queryParam = filter === 'all' ? '' : `?status=${filter}`;
     const applications = await api.get(`/admin/applications${queryParam}`);
     
-    if (!applications || applications.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="10" class="table-empty">No applications found</td></tr>';
-      return;
-    }
+    // Store all applications for search
+    allApplicationsData = applications || [];
     
-    tbody.innerHTML = applications.map(app => {
+    renderApplications(allApplicationsData);
+    renderApplications(allApplicationsData);
+    
+    // Update badge
+    await updateApplicationsBadge();
+    
+  } catch (err) {
+    console.error('Error loading applications:', err);
+    document.getElementById('applications-table').innerHTML = '<tr><td colspan="10" class="table-empty text-danger">Failed to load applications</td></tr>';
+  }
+}
+
+function renderApplications(applications) {
+  const tbody = document.getElementById('applications-table');
+  
+  if (!applications || applications.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" class="table-empty">No applications found</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML = applications.map(app => {
       const statusBadge = app.status === 'pending' ? 'badge-warning' :
                          app.status === 'approved' ? 'badge-success' : 'badge-danger';
       const statusText = app.status.charAt(0).toUpperCase() + app.status.slice(1);
@@ -3400,14 +3426,26 @@ async function loadApplications(status = null) {
         </tr>
       `;
     }).join('');
-    
-    // Update badge
-    await updateApplicationsBadge();
-    
-  } catch (err) {
-    console.error('Error loading applications:', err);
-    tbody.innerHTML = '<tr><td colspan="10" class="table-empty text-danger">Failed to load applications</td></tr>';
+}
+
+function searchApplications() {
+  const searchTerm = document.getElementById('application-search').value.toLowerCase().trim();
+  
+  if (!searchTerm) {
+    // No search term, show all
+    renderApplications(allApplicationsData);
+    return;
   }
+  
+  // Filter applications by name or staff ID
+  const filtered = allApplicationsData.filter(app => {
+    const fullName = (app.full_name || '').toLowerCase();
+    const employeeId = (app.employee_id || '').toLowerCase();
+    
+    return fullName.includes(searchTerm) || employeeId.includes(searchTerm);
+  });
+  
+  renderApplications(filtered);
 }
 
 async function updateApplicationsBadge() {
@@ -3427,6 +3465,9 @@ async function updateApplicationsBadge() {
 
 function filterApplications(status) {
   currentApplicationFilter = status;
+  
+  // Clear search input when changing filter
+  document.getElementById('application-search').value = '';
   
   // Update button states
   ['all', 'pending', 'approved', 'rejected'].forEach(s => {
