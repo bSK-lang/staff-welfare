@@ -59,7 +59,7 @@
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span> Overview
       </button>
       <button class="nav-item" data-section="sec-pending-loans" onclick="showSection('sec-pending-loans')">
-        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v4L12 12 6 6z"></path><path d="M6 22h12v-4l-6-6-6 6z"></path></svg></span> Pending Loans
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v4L12 12 6 6z"></path><path d="M6 22h12v-4l-6-6-6 6z"></path></svg></span> <span>Pending Loans</span> <span id="pending-loans-badge" class="badge-count" style="display:none;margin-left:auto;background:#f59e0b;color:#fff;padding:2px 8px;border-radius:12px;font-size:0.75rem;font-weight:600;"></span>
       </button>
       <button class="nav-item" data-section="sec-applications" onclick="showSection('sec-applications')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span> <span>Membership Applications</span> <span id="applications-badge" class="badge-count" style="display:none;margin-left:auto;background:#f59e0b;color:#fff;padding:2px 8px;border-radius:12px;font-size:0.75rem;font-weight:600;"></span>
@@ -1561,6 +1561,9 @@ function toggleSidebar() {
 
 // Close sidebar when clicking overlay
 window.addEventListener('DOMContentLoaded', () => {
+  // Load pending loans count for sidebar badge
+  loadPendingLoans();
+  
   document.getElementById('sidebar').addEventListener('click', (e) => {
     if (e.target.id === 'sidebar' || e.target.classList.contains('sidebar')) {
       return; // Don't close when clicking the sidebar itself
@@ -1871,7 +1874,19 @@ async function loadPendingLoans() {
   try {
     const data = await api.get('/admin/ledger');
     const pending = data.pending_loans || [];
+    
+    // Update header badge
     document.getElementById('pending-count').textContent = pending.length;
+    
+    // Update sidebar badge
+    const sidebarBadge = document.getElementById('pending-loans-badge');
+    if (pending.length > 0) {
+      sidebarBadge.textContent = pending.length;
+      sidebarBadge.style.display = 'inline-block';
+    } else {
+      sidebarBadge.style.display = 'none';
+    }
+    
     const tbody = document.getElementById('pending-table');
     tbody.innerHTML = pending.length
       ? pending.map(l => `<tr>
