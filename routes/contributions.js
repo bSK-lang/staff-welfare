@@ -47,12 +47,18 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
 // POST /api/contributions - admin adds a contribution
 router.post('/', authenticateToken, requireAdmin, [
-  body('user_id').isInt({ min: 1 }),
-  body('amount').isFloat({ min: 0.01 }),
-  body('month').matches(/^\d{4}-\d{2}$/).withMessage('Month format must be YYYY-MM'),
+  body('user_id').isInt({ min: 1 }).withMessage('Valid user ID is required'),
+  body('amount').isFloat({ min: 0.01 }).withMessage('Amount must be greater than 0'),
+  body('month').matches(/^\d{4}-\d{2}$/).withMessage('Month format must be YYYY-MM (e.g., 2026-09)'),
 ], async (req, res) => {
   const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  if (!errors.isEmpty()) {
+    console.log('Validation errors:', errors.array());
+    return res.status(400).json({ 
+      error: errors.array()[0].msg,
+      errors: errors.array() 
+    });
+  }
 
   const db = getDb();
   const { user_id, amount, month, notes } = req.body;
@@ -70,10 +76,13 @@ router.post('/', authenticateToken, requireAdmin, [
       VALUES (?, ?, ?, ?, ?)
     `, [user_id, parseFloat(amount), month, notes || null, req.user.id]);
 
-    res.status(201).json({ id: result.lastInsertRowid, message: 'Contribution recorded' });
+    res.status(201).json({ 
+      id: result.lastInsertRowid || result.lastID, 
+      message: 'Contribution recorded successfully' 
+    });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    console.error('Contribution recording error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 
