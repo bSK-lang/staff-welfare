@@ -1399,12 +1399,6 @@
               
               <div class="form-row">
                 <div class="form-group">
-                  <label for="first-name">First Name *</label>
-                  <input type="text" id="first-name" class="form-control" 
-                         value="${profile.first_name || ''}" required>
-                </div>
-                
-                <div class="form-group">
                   <label for="surname">Surname *</label>
                   <input type="text" id="surname" class="form-control" 
                          value="${profile.surname || ''}" required>
@@ -1412,9 +1406,9 @@
               </div>
               
               <div class="form-group">
-                <label for="other-names">Other Names</label>
+                <label for="other-names">Other Names *</label>
                 <input type="text" id="other-names" class="form-control" 
-                       value="${profile.other_names || ''}">
+                       value="${profile.other_names || ''}" required>
               </div>
               
               <div class="form-row">
@@ -1721,7 +1715,7 @@
         
         // Then update profile data
         const data = {
-          first_name: document.getElementById('first-name').value.trim(),
+          first_name: '', // Empty since we removed the field
           surname: document.getElementById('surname').value.trim(),
           other_names: document.getElementById('other-names').value.trim(),
           phone: document.getElementById('phone').value.trim(),

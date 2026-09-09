@@ -51,8 +51,9 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
 // PUT /api/profile/:userId
 router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
-  body('first_name').notEmpty().trim(),
+  body('first_name').optional().trim(),
   body('surname').notEmpty().trim(),
+  body('other_names').notEmpty().trim().withMessage('Other names are required'),
   body('phone').optional().trim(),
   body('next_of_kin').optional().trim(),
   body('next_of_kin_contact').optional().trim(),
