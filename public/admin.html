@@ -846,11 +846,6 @@
               <label>Default Loan Term (months)</label>
               <input type="number" class="form-control" id="set-term" min="1" required/>
             </div>
-            <div class="form-group" style="margin-bottom:20px">
-              <label>Current Financial Period</label>
-              <input type="text" class="form-control" id="set-period" readonly/>
-              <small style="color:var(--text-muted);font-size:11px">Auto-managed by system</small>
-            </div>
             <button type="submit" class="btn btn-admin">Save Settings</button>
           </form>
         </div>
@@ -3200,10 +3195,8 @@ async function loadSettings() {
     const settings = await api.get('/admin/settings');
     const rateSet  = settings.find(s => s.key === 'default_interest_rate');
     const termSet  = settings.find(s => s.key === 'default_loan_term');
-    const periodSet= settings.find(s => s.key === 'current_financial_period');
     if (rateSet)   document.getElementById('set-rate').value   = rateSet.value;
     if (termSet)   document.getElementById('set-term').value   = termSet.value;
-    if (periodSet) document.getElementById('set-period').value = periodSet.value;
     
     // Load admin email
     const user = getUser();
