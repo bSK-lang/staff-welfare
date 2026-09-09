@@ -1398,38 +1398,55 @@
               <h4 style="font-size:14px;font-weight:600;color:#495057;margin:20px 0 12px;">Personal Information</h4>
               
               <div class="form-row">
-                <div class="form-group">
+                <div class="form-group" style="max-width:300px;">
                   <label for="surname">Surname *</label>
                   <input type="text" id="surname" class="form-control" 
-                         value="${profile.surname || ''}" required>
+                         value="${profile.surname || ''}" required
+                         oninput="capitalizeNames(this)">
                 </div>
               </div>
               
-              <div class="form-group">
+              <div class="form-group" style="max-width:300px;">
                 <label for="other-names">Other Names *</label>
                 <input type="text" id="other-names" class="form-control" 
-                       value="${profile.other_names || ''}" required>
+                       value="${profile.other_names || ''}" required
+                       oninput="capitalizeNames(this)">
               </div>
               
               <div class="form-row">
-                <div class="form-group">
+                <div class="form-group" style="max-width:250px;">
                   <label for="phone">Phone Number</label>
-                  <input type="tel" id="phone" class="form-control" data-type="phone"
-                         value="${profile.phone || '+233 '}">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-weight:600;color:#495057;">+233</span>
+                    <input type="tel" id="phone" class="form-control" 
+                           value="${(profile.phone || '').replace('+233', '').trim()}"
+                           maxlength="9" pattern="[0-9]{9}"
+                           placeholder="539082001"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                  </div>
+                  <small style="color:#6c757d;font-size:11px;">9 digits only</small>
                 </div>
               </div>
               
               <div class="form-row">
-                <div class="form-group">
+                <div class="form-group" style="max-width:300px;">
                   <label for="next-of-kin">Next of Kin</label>
                   <input type="text" id="next-of-kin" class="form-control" 
-                         value="${profile.next_of_kin || ''}" placeholder="Full name">
+                         value="${profile.next_of_kin || ''}" placeholder="Full name"
+                         oninput="capitalizeNames(this)">
                 </div>
                 
-                <div class="form-group">
+                <div class="form-group" style="max-width:250px;">
                   <label for="next-of-kin-contact">Next of Kin Contact</label>
-                  <input type="tel" id="next-of-kin-contact" class="form-control" data-type="phone"
-                         value="${profile.next_of_kin_contact || '+233 '}" placeholder="Phone number">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-weight:600;color:#495057;">+233</span>
+                    <input type="tel" id="next-of-kin-contact" class="form-control"
+                           value="${(profile.next_of_kin_contact || '').replace('+233', '').trim()}"
+                           maxlength="9" pattern="[0-9]{9}"
+                           placeholder="539082001"
+                           oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                  </div>
+                  <small style="color:#6c757d;font-size:11px;">9 digits only</small>
                 </div>
               </div>
               
@@ -1718,9 +1735,9 @@
           first_name: '', // Empty since we removed the field
           surname: document.getElementById('surname').value.trim(),
           other_names: document.getElementById('other-names').value.trim(),
-          phone: document.getElementById('phone').value.trim(),
+          phone: '+233' + document.getElementById('phone').value.trim(),
           next_of_kin: document.getElementById('next-of-kin').value.trim(),
-          next_of_kin_contact: document.getElementById('next-of-kin-contact').value.trim(),
+          next_of_kin_contact: '+233' + document.getElementById('next-of-kin-contact').value.trim(),
           beneficiaries: beneficiaries
         };
         
@@ -1903,6 +1920,16 @@
 
     function fmtCurrency(val) {
       return 'GHC ' + parseFloat(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Capitalize first letter of each word in names
+    function capitalizeNames(input) {
+      const words = input.value.split(' ');
+      const capitalized = words.map(word => {
+        if (word.length === 0) return word;
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      });
+      input.value = capitalized.join(' ');
     }
 
     // Load data on page load
