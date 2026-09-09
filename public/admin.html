@@ -1448,7 +1448,7 @@ function fmtCurrency(amount) {
     : parseFloat(amount);
   
   if (isNaN(numericAmount)) return 'N/A';
-  return `GH₵ ${numericAmount.toFixed(2)}`;
+  return `GHC ${numericAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 // Format date
@@ -2785,7 +2785,7 @@ async function downloadStaffPDF() {
 
       // Format contribution amount
       const contribution = staff.monthly_contribution 
-        ? `GHC ${parseFloat(staff.monthly_contribution).toFixed(2)}`
+        ? `GHC ${parseFloat(staff.monthly_contribution).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
         : 'Not set';
       
       // Format deduction start month
