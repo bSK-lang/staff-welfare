@@ -1,199 +1,180 @@
-// Safely import and initialize Resend
+const { Resend } = require('resend');
+
+// Initialize Resend client
 let resend = null;
 
-try {
-  const { Resend } = require('resend');
-  
-  // Initialize Resend with API key from environment
-  if (!process.env.RESEND_API_KEY) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn('⚠️  RESEND_API_KEY not set. Email functionality will be disabled.');
-    }
-  } else {
-    resend = new Resend(process.env.RESEND_API_KEY);
-    console.log('✅ Email service initialized successfully');
-  }
-} catch (error) {
-  console.error('❌ Failed to initialize email service:', error.message);
-  if (process.env.NODE_ENV !== 'production') {
-    console.error('Stack:', error.stack);
-  }
+if (process.env.RESEND_API_KEY) {
+  resend = new Resend(process.env.RESEND_API_KEY);
+  console.log('✅ Email service initialized with Resend');
+} else {
+  console.warn('⚠️  RESEND_API_KEY not set. Email functionality will be disabled.');
 }
 
-// Email sender addresses using custom domain
-// TODO: Verify rmustaffwelfarefund.com domain in Resend dashboard first
+// Sender email configuration
 const SENDER_EMAILS = {
   noreply: 'noreply@rmustaffwelfarefund.com',
   support: 'support@rmustaffwelfarefund.com',
   security: 'security@rmustaffwelfarefund.com'
 };
 
-const FROM_NAME = 'RMU Staff Welfare Fund';
+// For testing with Resend's test domain (before custom domain verification)
+const TEST_SENDER = 'onboarding@resend.dev';
+
+// Use test sender if custom domain not verified, otherwise use configured senders
+const FROM_NOREPLY = process.env.NODE_ENV === 'production' ? SENDER_EMAILS.noreply : TEST_SENDER;
+const FROM_SUPPORT = process.env.NODE_ENV === 'production' ? SENDER_EMAILS.support : TEST_SENDER;
+const FROM_SECURITY = process.env.NODE_ENV === 'production' ? SENDER_EMAILS.security : TEST_SENDER;
 
 /**
- * Send application submission confirmation email
- * @param {string} recipientEmail - Applicant's email address
- * @param {string} fullName - Applicant's full name
- * @param {string} referenceNumber - Application reference number
- * @returns {Promise<Object>} Resend API response
+ * Send application confirmation email
  */
 async function sendApplicationConfirmation(recipientEmail, fullName, referenceNumber) {
   if (!resend) {
-    throw new Error('Email service not configured. Please contact administrator.');
+    console.warn('⚠️  Email service not configured. Skipping application confirmation email.');
+    return { success: false, message: 'Email service not configured' };
   }
 
   try {
-    const response = await resend.emails.send({
-      from: `${FROM_NAME} <${SENDER_EMAILS.noreply}>`,
+    const { data, error } = await resend.emails.send({
+      from: FROM_NOREPLY,
       to: recipientEmail,
-      subject: 'RMU Staff Welfare Fund - Application Received',
+      subject: 'Application Received - RMU Staff Welfare Fund',
       html: generateApplicationConfirmationHTML(fullName, referenceNumber),
       text: generateApplicationConfirmationText(fullName, referenceNumber)
     });
 
-    console.log('✅ Application confirmation email sent:', response);
-    return response;
+    if (error) {
+      console.error('❌ Error sending application confirmation:', error);
+      return { success: false, error };
+    }
+
+    console.log('✅ Application confirmation email sent:', data);
+    return { success: true, data };
   } catch (error) {
-    console.error('❌ Failed to send application confirmation:', error);
-    throw new Error('Failed to send confirmation email. Please contact support.');
+    console.error('❌ Failed to send application confirmation email:', error);
+    throw error;
   }
 }
 
 /**
- * Send application approval email with temporary credentials
- * @param {string} recipientEmail - User's email address
- * @param {string} fullName - User's full name
- * @param {string} tempPassword - Temporary password
- * @param {string} loginUrl - Link to member login page
- * @returns {Promise<Object>} Resend API response
+ * Send application approval email with login credentials
  */
 async function sendApplicationApproval(recipientEmail, fullName, tempPassword, loginUrl) {
   if (!resend) {
-    throw new Error('Email service not configured. Please contact administrator.');
+    console.warn('⚠️  Email service not configured. Skipping approval email.');
+    return { success: false, message: 'Email service not configured' };
   }
 
   try {
-    const response = await resend.emails.send({
-      from: `${FROM_NAME} <${SENDER_EMAILS.support}>`,
+    const { data, error } = await resend.emails.send({
+      from: FROM_SECURITY,
       to: recipientEmail,
-      subject: 'Application Approved - Welcome to RMU Staff Welfare Fund',
+      subject: 'Application Approved - RMU Staff Welfare Fund',
       html: generateApprovalEmailHTML(fullName, recipientEmail, tempPassword, loginUrl),
       text: generateApprovalEmailText(fullName, recipientEmail, tempPassword, loginUrl)
     });
 
-    console.log('✅ Application approval email sent:', response);
-    return response;
+    if (error) {
+      console.error('❌ Error sending approval email:', error);
+      return { success: false, error };
+    }
+
+    console.log('✅ Approval email sent:', data);
+    return { success: true, data };
   } catch (error) {
     console.error('❌ Failed to send approval email:', error);
-    throw new Error('Failed to send approval email. Please contact support.');
+    throw error;
   }
 }
 
 /**
  * Send password reset OTP email
- * @param {string} recipientEmail - User's email address
- * @param {string} fullName - User's full name
- * @param {string} otpCode - 6-digit OTP code
- * @returns {Promise<Object>} Resend API response
  */
 async function sendPasswordResetOTP(recipientEmail, fullName, otpCode) {
   if (!resend) {
-    throw new Error('Email service not configured. Please contact administrator.');
+    console.warn('⚠️  Email service not configured. Skipping OTP email.');
+    return { success: false, message: 'Email service not configured' };
   }
 
   try {
-    const response = await resend.emails.send({
-      from: `${FROM_NAME} <${SENDER_EMAILS.security}>`,
+    const { data, error } = await resend.emails.send({
+      from: FROM_SECURITY,
       to: recipientEmail,
-      subject: 'Your Password Reset Verification Code',
+      subject: 'Password Reset Code - RMU Staff Welfare Fund',
       html: generatePasswordResetOTPHTML(fullName, otpCode),
       text: generatePasswordResetOTPText(fullName, otpCode)
     });
 
-    console.log('✅ Password reset OTP email sent:', response);
-    return response;
+    if (error) {
+      console.error('❌ Error sending OTP email:', error);
+      return { success: false, error };
+    }
+
+    console.log('✅ OTP email sent:', data);
+    return { success: true, data };
   } catch (error) {
-    console.error('❌ Failed to send password reset OTP:', error);
-    throw new Error('Failed to send verification email. Please try again.');
+    console.error('❌ Failed to send OTP email:', error);
+    throw error;
   }
 }
 
 /**
- * Generate HTML email template for application confirmation
+ * Generate HTML for application confirmation email
  */
 function generateApplicationConfirmationHTML(fullName, referenceNumber) {
   return `
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Application Received</title>
 </head>
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background-color:#f8fafc;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;padding:40px 20px;">
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
     <tr>
       <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);">
-          <!-- Header -->
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;max-width:600px;">
+          
           <tr>
-            <td style="background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);padding:32px;text-align:center;border-radius:12px 12px 0 0;">
-              <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;">RMU Staff Welfare Fund</h1>
-              <p style="margin:8px 0 0 0;color:rgba(255,255,255,0.9);font-size:14px;">Application Confirmation</p>
+            <td style="background-color:#1E3A8A;padding:40px 32px;border-bottom:1px solid #1E40AF;">
+              <h1 style="margin:0;color:#FFFFFF;font-size:24px;font-weight:600;letter-spacing:-0.3px;">Application Received</h1>
+              <p style="margin:8px 0 0 0;color:#DBEAFE;font-size:13px;font-weight:400;letter-spacing:0.2px;">RMU STAFF WELFARE FUND</p>
             </td>
           </tr>
-          
-          <!-- Body -->
+
           <tr>
-            <td style="padding:40px 32px;">
-              <div style="text-align:center;margin-bottom:24px;">
-                <div style="display:inline-block;background:#dcfce7;width:64px;height:64px;border-radius:50%;line-height:64px;">
-                  <span style="font-size:32px;">✓</span>
-                </div>
+            <td style="padding:48px 32px;">
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${fullName},</p>
+              
+              <p style="margin:0 0 32px 0;font-size:15px;line-height:1.7;color:#2D3748;">Thank you for submitting your membership application to the RMU Staff Welfare Fund. Your application has been received and is currently under review.</p>
+
+              <div style="background-color:#F7FAFC;border:1px solid #E2E8F0;padding:20px;margin:0 0 32px 0;">
+                <p style="margin:0 0 8px 0;color:#4A5568;font-size:13px;font-weight:500;">Reference Number</p>
+                <p style="margin:0;color:#1A1A1A;font-size:18px;font-weight:700;letter-spacing:0.5px;">${referenceNumber}</p>
               </div>
 
-              <h2 style="margin:0 0 16px 0;color:#0f172a;font-size:20px;text-align:center;">Application Received Successfully</h2>
-              
-              <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Dear <strong>${fullName}</strong>,</p>
-              
-              <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                Thank you for your interest in joining the RMU Staff Welfare Fund. Your membership application has been successfully submitted and is currently under review by our administration team.
-              </p>
-              
-              <!-- Reference Box -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">
-                <tr>
-                  <td style="background-color:#f1f5f9;border-left:4px solid #3b82f6;padding:16px;border-radius:4px;">
-                    <p style="margin:0 0 8px 0;color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Reference Number</p>
-                    <p style="margin:0;color:#1e3a8a;font-size:18px;font-weight:700;font-family:'Courier New',monospace;">${referenceNumber}</p>
-                  </td>
-                </tr>
-              </table>
-              
-              <div style="background-color:#dbeafe;border-left:4px solid#3b82f6;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0;color:#1e40af;font-size:13px;line-height:1.5;">
-                  <strong>📋 Next Steps</strong><br>
-                  Your application will be reviewed within 3-5 business days. Once processed, you will receive a confirmation email with your account credentials and further instructions. Please keep this reference number for tracking purposes.
-                </p>
+              <div style="margin:0 0 32px 0;">
+                <h3 style="margin:0 0 16px 0;color:#1A1A1A;font-size:15px;font-weight:600;">Next Steps</h3>
+                <p style="margin:0 0 12px 0;color:#2D3748;font-size:14px;line-height:1.7;">Our administrative team will review your application within 3-5 business days.</p>
+                <p style="margin:0;color:#2D3748;font-size:14px;line-height:1.7;">You will receive an email notification once your application has been processed.</p>
               </div>
-              
-              <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-                Should you have any inquiries regarding your application status, please contact the welfare office with your reference number.
-              </p>
+
+              <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 32px 0;">
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#2D3748;">Please retain your reference number for future correspondence.</p>
+              </div>
+
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For inquiries, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
             </td>
           </tr>
-          
-          <!-- Footer -->
+
           <tr>
-            <td style="background-color:#f8fafc;padding:24px 32px;text-align:center;border-radius:0 0 12px 12px;border-top:1px solid #e2e8f0;">
-              <p style="margin:0 0 8px 0;color:#64748b;font-size:12px;">
-                RMU Staff Welfare Fund
-              </p>
-              <p style="margin:0;color:#94a3b8;font-size:11px;">
-                This is an automated message, please do not reply to this email.
-              </p>
+            <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+              <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated notification. Please do not reply to this email.</p>
             </td>
           </tr>
+
         </table>
       </td>
     </tr>
@@ -204,7 +185,7 @@ function generateApplicationConfirmationHTML(fullName, referenceNumber) {
 }
 
 /**
- * Generate plain text for application confirmation
+ * Generate plain text for application confirmation email
  */
 function generateApplicationConfirmationText(fullName, referenceNumber) {
   return `
@@ -212,137 +193,91 @@ RMU Staff Welfare Fund - Application Received
 
 Dear ${fullName},
 
-Thank you for your interest in joining the RMU Staff Welfare Fund. Your membership application has been successfully submitted and is currently under review by our administration team.
+Thank you for submitting your membership application to the RMU Staff Welfare Fund. Your application has been received and is currently under review.
 
-Reference Number: ${referenceNumber}
+REFERENCE NUMBER: ${referenceNumber}
 
 NEXT STEPS:
-Your application will be reviewed within 3-5 business days. Once processed, you will receive a confirmation email with your account credentials and further instructions. Please keep this reference number for tracking purposes.
+Our administrative team will review your application within 3-5 business days. You will receive an email notification once your application has been processed.
 
-Should you have any inquiries regarding your application status, please contact the welfare office with your reference number.
+Please retain your reference number for future correspondence.
+
+For inquiries, contact us at support@rmustaffwelfarefund.com
 
 ---
-RMU Staff Welfare Fund
-This is an automated message, please do not reply.
-  `.trim();
+RMU STAFF WELFARE FUND
+This is an automated notification. Please do not reply to this email.
+  `;
 }
 
 /**
- * Generate HTML email template for application approval
+ * Generate HTML for approval email
  */
 function generateApprovalEmailHTML(fullName, userEmail, tempPassword, loginUrl) {
   return `
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Application Approved</title>
 </head>
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background-color:#f8fafc;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;padding:40px 20px;">
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
     <tr>
       <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);">
-          <!-- Header -->
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;max-width:600px;">
+          
           <tr>
-            <td style="background:linear-gradient(135deg,#15803d 0%,#16a34a 100%);padding:32px;text-align:center;border-radius:12px 12px 0 0;">
-              <div style="font-size:48px;margin-bottom:12px;">🎉</div>
-              <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;">Congratulations!</h1>
-              <p style="margin:8px 0 0 0;color:rgba(255,255,255,0.9);font-size:14px;">Your Application Has Been Approved</p>
+            <td style="background-color:#1E3A8A;padding:40px 32px;border-bottom:1px solid #1E40AF;">
+              <h1 style="margin:0;color:#FFFFFF;font-size:24px;font-weight:600;letter-spacing:-0.3px;">Application Approved</h1>
+              <p style="margin:8px 0 0 0;color:#DBEAFE;font-size:13px;font-weight:400;letter-spacing:0.2px;">RMU STAFF WELFARE FUND</p>
             </td>
           </tr>
-          
-          <!-- Body -->
+
           <tr>
-            <td style="padding:40px 32px;">
-              <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Dear <strong>${fullName}</strong>,</p>
+            <td style="padding:48px 32px;">
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${fullName},</p>
               
-              <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                We are delighted to inform you that your membership application to the RMU Staff Welfare Fund has been <strong>approved</strong>. Welcome to the RMU Staff Welfare Fund family! Your account has been successfully created, and you can now access member services and benefits.
-              </p>
+              <p style="margin:0 0 32px 0;font-size:15px;line-height:1.7;color:#2D3748;">Your membership application has been approved. You now have access to the Member Portal.</p>
 
-              <h3 style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Your Account Credentials</h3>
-              
-              <!-- Credentials Box -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">
-                <tr>
-                  <td style="background-color:#f1f5f9;border:2px solid #3b82f6;padding:20px;border-radius:8px;">
-                    <table width="100%" cellpadding="0" cellspacing="0">
-                      <tr>
-                        <td style="padding-bottom:12px;">
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:12px;">Email / Username</p>
-                          <p style="margin:0;color:#1e3a8a;font-size:15px;font-weight:600;">${userEmail}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:12px;">Temporary Password</p>
-                          <p style="margin:0;color:#1e3a8a;font-size:15px;font-weight:600;font-family:'Courier New',monospace;">${tempPassword}</p>
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
+              <div style="background-color:#F7FAFC;border:1px solid #E2E8F0;padding:24px;margin:0 0 32px 0;">
+                <h2 style="margin:0 0 20px 0;color:#1A1A1A;font-size:16px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Login Credentials</h2>
+                
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Email</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:600;">${userEmail}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Temporary Password</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:700;letter-spacing:1px;">${tempPassword}</td>
+                  </tr>
+                </table>
+              </div>
 
-              <div style="text-align:center;margin-bottom:24px;">
-                <a href="${loginUrl}" style="display:inline-block;background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:15px;">
-                  Login to Member Portal
+              <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 32px 0;">
+                <p style="margin:0 0 8px 0;font-size:13px;line-height:1.6;color:#2D3748;font-weight:600;">Security Notice</p>
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#2D3748;">You will be required to change your password upon first login. Do not share your credentials with anyone.</p>
+              </div>
+
+              <div style="text-align:center;margin-bottom:32px;">
+                <a href="${loginUrl}" style="display:inline-block;background-color:#1E3A8A;color:#FFFFFF;text-decoration:none;padding:14px 40px;border-radius:2px;font-weight:500;font-size:14px;letter-spacing:0.3px;">
+                  Access Member Portal
                 </a>
               </div>
 
-              <!-- Important Notice -->
-              <div style="background-color:#fef3c7;border-left:4px solid #f59e0b;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0 0 8px 0;color:#92400e;font-size:13px;font-weight:700;">
-                  🔒 IMPORTANT: Password Security
-                </p>
-                <p style="margin:0;color:#92400e;font-size:13px;line-height:1.5;">
-                  For security purposes, you <strong>must change your temporary password</strong> upon your first login. The system will automatically prompt you to create a new secure password.
-                </p>
-              </div>
-
-              <!-- Deduction Notice -->
-              <div style="background-color:#dbeafe;border-left:4px solid #3b82f6;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0 0 8px 0;color:#1e40af;font-size:13px;font-weight:700;">
-                  💰 Monthly Contribution Information
-                </p>
-                <p style="margin:0;color:#1e40af;font-size:13px;line-height:1.5;">
-                  Your monthly welfare contribution will be automatically deducted from your salary on the <strong>25th of each month</strong>. You can view your contribution history and account balance through the member portal.
-                </p>
-              </div>
-
-              <h3 style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Getting Started</h3>
-              <ol style="margin:0 0 24px 0;padding-left:20px;color:#475569;font-size:14px;line-height:1.8;">
-                <li>Click the "Login to Member Portal" button above</li>
-                <li>Enter your email and temporary password provided</li>
-                <li>Create a new secure password when prompted</li>
-                <li>Update your profile with complete information</li>
-                <li>Familiarize yourself with available benefits and loan services</li>
-              </ol>
-
-              <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-                For assistance or inquiries, please contact the Welfare Fund office during business hours. We are here to support you.
-              </p>
-
-              <p style="margin:16px 0 0 0;color:#475569;font-size:14px;">
-                Best regards,<br>
-                <strong>RMU Staff Welfare Fund Administration</strong>
-              </p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For support, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
             </td>
           </tr>
-          
-          <!-- Footer -->
+
           <tr>
-            <td style="background-color:#f8fafc;padding:24px 32px;text-align:center;border-radius:0 0 12px 12px;border-top:1px solid #e2e8f0;">
-              <p style="margin:0 0 8px 0;color:#64748b;font-size:12px;">
-                RMU Staff Welfare Fund
-              </p>
-              <p style="margin:0;color:#94a3b8;font-size:11px;">
-                This is an automated message, please do not reply to this email.
-              </p>
+            <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+              <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated notification. Please do not reply to this email.</p>
             </td>
           </tr>
+
         </table>
       </td>
     </tr>
@@ -359,113 +294,80 @@ function generateApprovalEmailText(fullName, userEmail, tempPassword, loginUrl) 
   return `
 RMU Staff Welfare Fund - Application Approved
 
-Congratulations ${fullName}!
+Dear ${fullName},
 
-We are delighted to inform you that your membership application to the RMU Staff Welfare Fund has been APPROVED. Welcome to the RMU Staff Welfare Fund family! Your account has been successfully created, and you can now access member services and benefits.
+Your membership application has been approved. You now have access to the Member Portal.
 
-YOUR ACCOUNT CREDENTIALS:
-Email/Username: ${userEmail}
+LOGIN CREDENTIALS:
+Email: ${userEmail}
 Temporary Password: ${tempPassword}
 
-Login Here: ${loginUrl}
+LOGIN URL:
+${loginUrl}
 
-IMPORTANT - PASSWORD SECURITY:
-For security purposes, you MUST change your temporary password upon your first login. The system will automatically prompt you to create a new secure password.
+SECURITY NOTICE:
+You will be required to change your password upon first login. Do not share your credentials with anyone.
 
-MONTHLY CONTRIBUTION INFORMATION:
-Your monthly welfare contribution will be automatically deducted from your salary on the 25th of each month. You can view your contribution history and account balance through the member portal.
-
-GETTING STARTED:
-1. Click the login link above to access the Member Portal
-2. Enter your email and temporary password provided
-3. Create a new secure password when prompted
-4. Update your profile with complete information
-5. Familiarize yourself with available benefits and loan services
-
-For assistance or inquiries, please contact the Welfare Fund office during business hours. We are here to support you.
-
-Best regards,
-RMU Staff Welfare Fund Administration
+For support, contact us at support@rmustaffwelfarefund.com
 
 ---
-RMU Staff Welfare Fund
-This is an automated message, please do not reply.
-  `.trim();
+RMU STAFF WELFARE FUND
+This is an automated notification. Please do not reply to this email.
+  `;
 }
 
 /**
- * Generate HTML email template for password reset OTP
+ * Generate HTML for password reset OTP email
  */
 function generatePasswordResetOTPHTML(fullName, otpCode) {
   return `
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Password Reset OTP</title>
+  <title>Password Reset Code</title>
 </head>
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background-color:#f8fafc;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;padding:40px 20px;">
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
     <tr>
       <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);">
-          <!-- Header -->
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;max-width:600px;">
+          
           <tr>
-            <td style="background:linear-gradient(135deg,#7c2d12 0%,#dc2626 100%);padding:32px;text-align:center;border-radius:12px 12px 0 0;">
-              <div style="font-size:48px;margin-bottom:12px;">🔐</div>
-              <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;">Password Reset Request</h1>
-              <p style="margin:8px 0 0 0;color:rgba(255,255,255,0.9);font-size:14px;">Verification Code</p>
+            <td style="background-color:#1E3A8A;padding:40px 32px;border-bottom:1px solid #1E40AF;">
+              <h1 style="margin:0;color:#FFFFFF;font-size:24px;font-weight:600;letter-spacing:-0.3px;">Password Reset Code</h1>
+              <p style="margin:8px 0 0 0;color:#DBEAFE;font-size:13px;font-weight:400;letter-spacing:0.2px;">RMU STAFF WELFARE FUND</p>
             </td>
           </tr>
-          
-          <!-- Body -->
+
           <tr>
-            <td style="padding:40px 32px;">
-              <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Hello <strong>${fullName}</strong>,</p>
+            <td style="padding:48px 32px;">
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${fullName},</p>
               
-              <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                A password reset request has been initiated for your account. To proceed with resetting your password, please use the verification code provided below:
-              </p>
-              
-              <!-- OTP Code Box -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">
-                <tr>
-                  <td align="center" style="background-color:#f1f5f9;border:2px dashed #dc2626;border-radius:8px;padding:24px;">
-                    <div style="font-size:40px;font-weight:700;color:#dc2626;letter-spacing:12px;font-family:'Courier New',monospace;">
-                      ${otpCode}
-                    </div>
-                    <p style="margin:12px 0 0 0;color:#64748b;font-size:13px;">
-                      This code expires in <strong>10 minutes</strong>
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Security Notice -->
-              <div style="background-color:#fef3c7;border-left:4px solid #f59e0b;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0;color:#92400e;font-size:13px;line-height:1.5;">
-                  <strong>🔒 Security Notice:</strong> If you did not request this password reset, please disregard this email. Your account remains secure, and no changes have been made. For security concerns, contact the welfare office immediately.
-                </p>
+              <p style="margin:0 0 32px 0;font-size:15px;line-height:1.7;color:#2D3748;">You have requested to reset your password. Use the verification code below to proceed.</p>
+
+              <div style="background-color:#F7FAFC;border:1px solid #E2E8F0;padding:32px;margin:0 0 32px 0;text-align:center;">
+                <p style="margin:0 0 12px 0;color:#4A5568;font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;">Verification Code</p>
+                <p style="margin:0;color:#1A1A1A;font-size:36px;font-weight:700;letter-spacing:4px;">${otpCode}</p>
+                <p style="margin:12px 0 0 0;color:#718096;font-size:12px;">Valid for 10 minutes</p>
               </div>
-              
-              <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-                This verification code is valid for 10 minutes only. If the code expires, you will need to submit a new password reset request through the login page.
-              </p>
+
+              <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 32px 0;">
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#2D3748;">If you did not request this code, please ignore this email. Your password will remain unchanged.</p>
+              </div>
+
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For security assistance, contact us at <a href="mailto:security@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">security@rmustaffwelfarefund.com</a></p>
             </td>
           </tr>
-          
-          <!-- Footer -->
+
           <tr>
-            <td style="background-color:#f8fafc;padding:24px 32px;text-align:center;border-radius:0 0 12px 12px;border-top:1px solid #e2e8f0;">
-              <p style="margin:0 0 8px 0;color:#64748b;font-size:12px;">
-                RMU Staff Welfare Fund - Security Team
-              </p>
-              <p style="margin:0;color:#94a3b8;font-size:11px;">
-                This is an automated message, please do not reply to this email.
-              </p>
+            <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+              <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated notification. Please do not reply to this email.</p>
             </td>
           </tr>
+
         </table>
       </td>
     </tr>
@@ -476,39 +378,39 @@ function generatePasswordResetOTPHTML(fullName, otpCode) {
 }
 
 /**
- * Generate plain text for password reset OTP
+ * Generate plain text for password reset OTP email
  */
 function generatePasswordResetOTPText(fullName, otpCode) {
   return `
-RMU Staff Welfare Fund - Password Reset Verification Code
+RMU Staff Welfare Fund - Password Reset Code
 
-Hello ${fullName},
+Dear ${fullName},
 
-A password reset request has been initiated for your account. To proceed with resetting your password, please use the verification code provided below:
+You have requested to reset your password. Use the verification code below to proceed.
 
-Your OTP Code: ${otpCode}
+VERIFICATION CODE: ${otpCode}
 
-This code expires in 10 minutes.
+This code is valid for 10 minutes.
 
-SECURITY NOTICE: If you did not request this password reset, please disregard this email. Your account remains secure, and no changes have been made. For security concerns, contact the welfare office immediately.
+If you did not request this code, please ignore this email. Your password will remain unchanged.
 
-This verification code is valid for 10 minutes only. If the code expires, you will need to submit a new password reset request through the login page.
+For security assistance, contact us at security@rmustaffwelfarefund.com
 
 ---
-RMU Staff Welfare Fund - Security Team
-This is an automated message, please do not reply.
-  `.trim();
+RMU STAFF WELFARE FUND
+This is an automated notification. Please do not reply to this email.
+  `;
 }
 
 /**
- * Generate HTML for OTP email template (legacy - keeping for backward compatibility)
+ * Generate OTP email HTML (simplified version for compatibility)
  */
 function generateOTPEmailHTML(name, otpCode) {
   return generatePasswordResetOTPHTML(name, otpCode);
 }
 
 /**
- * Generate plain text for OTP email (legacy - keeping for backward compatibility)
+ * Generate OTP email text (simplified version for compatibility)
  */
 function generateOTPEmailText(name, otpCode) {
   return generatePasswordResetOTPText(name, otpCode);
@@ -516,77 +418,87 @@ function generateOTPEmailText(name, otpCode) {
 
 /**
  * Send password reset confirmation email
- * @param {string} recipientEmail - User's email address
- * @param {string} recipientName - User's full name
  */
 async function sendPasswordResetConfirmation(recipientEmail, recipientName) {
   if (!resend) {
-    console.warn('⚠️  Email service not configured. Skipping confirmation email.');
-    return;
+    console.warn('⚠️  Email service not configured. Skipping reset confirmation email.');
+    return { success: false, message: 'Email service not configured' };
   }
 
   try {
-    const response = await resend.emails.send({
-      from: `${FROM_NAME} <${SENDER_EMAIL}>`,
+    const { data, error } = await resend.emails.send({
+      from: FROM_SECURITY,
       to: recipientEmail,
-      subject: 'Password Successfully Reset',
+      subject: 'Password Changed - RMU Staff Welfare Fund',
       html: generateResetConfirmationHTML(recipientName),
       text: generateResetConfirmationText(recipientName)
     });
 
-    console.log('✅ Password reset confirmation email sent:', response);
-    return response;
+    if (error) {
+      console.error('❌ Error sending reset confirmation:', error);
+      return { success: false, error };
+    }
+
+    console.log('✅ Reset confirmation email sent:', data);
+    return { success: true, data };
   } catch (error) {
-    console.error('❌ Failed to send confirmation email:', error);
-    // Don't throw - confirmation email failure shouldn't break the flow
+    console.error('❌ Failed to send reset confirmation email:', error);
+    throw error;
   }
 }
 
 /**
- * Generate HTML for password reset confirmation
+ * Generate HTML for password reset confirmation email
  */
 function generateResetConfirmationHTML(name) {
   return `
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Password Reset Successful</title>
+  <title>Password Changed</title>
 </head>
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background-color:#f8fafc;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;padding:40px 20px;">
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
     <tr>
       <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;max-width:600px;">
+          
           <tr>
-            <td style="background:linear-gradient(135deg,#15803d 0%,#16a34a 100%);padding:32px;text-align:center;border-radius:12px 12px 0 0;">
-              <div style="font-size:48px;margin-bottom:12px;">✓</div>
-              <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;">Password Reset Successful</h1>
+            <td style="background-color:#1E3A8A;padding:40px 32px;border-bottom:1px solid #1E40AF;">
+              <h1 style="margin:0;color:#FFFFFF;font-size:24px;font-weight:600;letter-spacing:-0.3px;">Password Changed</h1>
+              <p style="margin:8px 0 0 0;color:#DBEAFE;font-size:13px;font-weight:400;letter-spacing:0.2px;">RMU STAFF WELFARE FUND</p>
             </td>
           </tr>
+
           <tr>
-            <td style="padding:40px 32px;">
-              <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Hello <strong>${name}</strong>,</p>
-              <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                Your password has been successfully reset. You can now log in to your account using your new password.
-              </p>
-              <div style="background-color:#dcfce7;border-left:4px solid#15803d;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0;color:#14532d;font-size:13px;line-height:1.5;">
-                  <strong>🔒 Security Tip:</strong> For your account security, we recommend using a strong, unique password and not sharing it with anyone.
-                </p>
+            <td style="padding:48px 32px;">
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${name},</p>
+              
+              <p style="margin:0 0 32px 0;font-size:15px;line-height:1.7;color:#2D3748;">Your password has been successfully changed. You can now log in using your new credentials.</p>
+
+              <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 32px 0;">
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#2D3748;">If you did not make this change, please contact our security team immediately at <a href="mailto:security@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">security@rmustaffwelfarefund.com</a></p>
               </div>
-              <p style="margin:0;color:#475569;font-size:14px;line-height:1.6;">
-                If you did not make this change, please contact your system administrator immediately.
-              </p>
+
+              <div style="text-align:center;margin-bottom:32px;">
+                <a href="${process.env.BASE_URL || 'https://rmustaffwelfarefund.com'}/staff-login.html" style="display:inline-block;background-color:#1E3A8A;color:#FFFFFF;text-decoration:none;padding:14px 40px;border-radius:2px;font-weight:500;font-size:14px;letter-spacing:0.3px;">
+                  Login to Portal
+                </a>
+              </div>
+
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For support, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
             </td>
           </tr>
+
           <tr>
-            <td style="background-color:#f8fafc;padding:24px 32px;text-align:center;border-radius:0 0 12px 12px;border-top:1px solid #e2e8f0;">
-              <p style="margin:0 0 8px 0;color:#64748b;font-size:12px;">RMU Staff Welfare Fund</p>
-              <p style="margin:0;color:#94a3b8;font-size:11px;">This is an automated message, please do not reply to this email.</p>
+            <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+              <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated notification. Please do not reply to this email.</p>
             </td>
           </tr>
+
         </table>
       </td>
     </tr>
@@ -597,39 +509,34 @@ function generateResetConfirmationHTML(name) {
 }
 
 /**
- * Generate plain text for password reset confirmation
+ * Generate plain text for password reset confirmation email
  */
 function generateResetConfirmationText(name) {
   return `
-RMU Staff Welfare Fund - Password Reset Successful
+RMU Staff Welfare Fund - Password Changed
 
-Hello ${name},
+Dear ${name},
 
-Your password has been successfully reset. You can now log in to your account using your new password.
+Your password has been successfully changed. You can now log in using your new credentials.
 
-SECURITY TIP: For your account security, we recommend using a strong, unique password and not sharing it with anyone.
+If you did not make this change, please contact our security team immediately at security@rmustaffwelfarefund.com
 
-If you did not make this change, please contact your system administrator immediately.
+LOGIN URL:
+${process.env.BASE_URL || 'https://rmustaffwelfarefund.com'}/staff-login.html
+
+For support, contact us at support@rmustaffwelfarefund.com
 
 ---
-RMU Staff Welfare Fund
-This is an automated message, please do not reply.
-  `.trim();
+RMU STAFF WELFARE FUND
+This is an automated notification. Please do not reply to this email.
+  `;
 }
 
-module.exports = {
-  sendApplicationConfirmation,
-  sendApplicationApproval,
-  sendPasswordResetOTP,
-  sendOTPEmail: sendPasswordResetOTP, // Legacy alias
-  sendPasswordResetConfirmation
-};
-
 /**
- * Send loan approval notification email
- * @param {string} recipientEmail - Staff member's email address
+ * Send loan approval notification
+ * @param {string} recipientEmail - Staff member's email
  * @param {string} fullName - Staff member's full name
- * @param {number} approvedAmount - Approved loan amount
+ * @param {number} approvedAmount - Loan amount approved
  * @param {string} categoryName - Loan category name
  * @param {number} interestRate - Interest rate percentage
  * @param {number} loanTermMonths - Loan term in months
@@ -638,32 +545,38 @@ module.exports = {
 async function sendLoanApprovalNotification(recipientEmail, fullName, approvedAmount, categoryName, interestRate, loanTermMonths) {
   if (!resend) {
     console.warn('⚠️  Email service not configured. Skipping loan approval email.');
-    return;
+    return { success: false, message: 'Email service not configured' };
   }
 
+  // Calculate repayment amounts
+  const monthlyPayment = calculateMonthlyPayment(approvedAmount, interestRate, loanTermMonths);
+  const totalRepayment = monthlyPayment * loanTermMonths;
+
   try {
-    const totalRepayment = approvedAmount * (1 + interestRate / 100);
-    const monthlyPayment = totalRepayment / loanTermMonths;
-    
-    const response = await resend.emails.send({
-      from: `${FROM_NAME} <${SENDER_EMAILS.support}>`,
+    const { data, error } = await resend.emails.send({
+      from: FROM_NOREPLY,
       to: recipientEmail,
-      subject: `Loan Application Approved - GHC ${approvedAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+      subject: 'Loan Application Approved - RMU Staff Welfare Fund',
       html: generateLoanApprovalHTML(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, totalRepayment, monthlyPayment),
       text: generateLoanApprovalText(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, totalRepayment, monthlyPayment)
     });
 
-    console.log('✅ Loan approval email sent:', response);
-    return response;
+    if (error) {
+      console.error('❌ Error sending loan approval email:', error);
+      return { success: false, error };
+    }
+
+    console.log('✅ Loan approval email sent:', data);
+    return { success: true, data };
   } catch (error) {
     console.error('❌ Failed to send loan approval email:', error);
-    throw new Error('Failed to send loan approval notification.');
+    throw error;
   }
 }
 
 /**
- * Send admin privileges granted notification email
- * @param {string} recipientEmail - Staff member's email address
+ * Send admin privileges granted notification
+ * @param {string} recipientEmail - Staff member's email
  * @param {string} fullName - Staff member's full name
  * @param {string} adminUsername - Admin username
  * @param {string} tempPassword - Temporary admin password
@@ -673,154 +586,137 @@ async function sendLoanApprovalNotification(recipientEmail, fullName, approvedAm
 async function sendAdminPrivilegesGranted(recipientEmail, fullName, adminUsername, tempPassword, adminLoginUrl) {
   if (!resend) {
     console.warn('⚠️  Email service not configured. Skipping admin privileges email.');
-    return;
+    return { success: false, message: 'Email service not configured' };
   }
 
   try {
-    const response = await resend.emails.send({
-      from: `${FROM_NAME} <${SENDER_EMAILS.security}>`,
+    const { data, error } = await resend.emails.send({
+      from: FROM_SECURITY,
       to: recipientEmail,
       subject: 'Admin Privileges Granted - RMU Staff Welfare Fund',
       html: generateAdminPrivilegesHTML(fullName, adminUsername, tempPassword, adminLoginUrl),
       text: generateAdminPrivilegesText(fullName, adminUsername, tempPassword, adminLoginUrl)
     });
 
-    console.log('✅ Admin privileges email sent:', response);
-    return response;
+    if (error) {
+      console.error('❌ Error sending admin privileges email:', error);
+      return { success: false, error };
+    }
+
+    console.log('✅ Admin privileges email sent:', data);
+    return { success: true, data };
   } catch (error) {
     console.error('❌ Failed to send admin privileges email:', error);
-    throw new Error('Failed to send admin privileges notification.');
+    throw error;
   }
+}
+
+/**
+ * Calculate monthly payment for a loan
+ */
+function calculateMonthlyPayment(principal, annualRate, months) {
+  if (annualRate === 0) return principal / months;
+  const monthlyRate = annualRate / 100 / 12;
+  return (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
 }
 
 /**
  * Generate HTML for loan approval email
  */
 function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, totalRepayment, monthlyPayment) {
+  const interestAmount = totalRepayment - approvedAmount;
+
   return `
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Loan Approved</title>
+  <title>Loan Application Approved</title>
 </head>
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background-color:#f8fafc;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;padding:40px 20px;">
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
     <tr>
       <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);">
-          <!-- Header -->
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;max-width:600px;">
+          
           <tr>
-            <td style="background:linear-gradient(135deg,#15803d 0%,#16a34a 100%);padding:32px;text-align:center;border-radius:12px 12px 0 0;">
-              <div style="font-size:48px;margin-bottom:12px;">✅</div>
-              <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;">Loan Application Approved</h1>
-              <p style="margin:8px 0 0 0;color:rgba(255,255,255,0.9);font-size:14px;">Congratulations!</p>
+            <td style="background-color:#1E3A8A;padding:40px 32px;border-bottom:1px solid #1E40AF;">
+              <h1 style="margin:0;color:#FFFFFF;font-size:24px;font-weight:600;letter-spacing:-0.3px;">Loan Application Approved</h1>
+              <p style="margin:8px 0 0 0;color:#DBEAFE;font-size:13px;font-weight:400;letter-spacing:0.2px;">RMU STAFF WELFARE FUND</p>
             </td>
           </tr>
-          
-          <!-- Body -->
+
           <tr>
-            <td style="padding:40px 32px;">
-              <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Dear <strong>${fullName}</strong>,</p>
+            <td style="padding:48px 32px;">
               
-              <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                We are pleased to inform you that your <strong>${categoryName}</strong> loan application has been <strong style="color:#16a34a;">APPROVED</strong>! The loan funds will be processed and disbursed according to the terms outlined below.
-              </p>
-
-              <h3 style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Loan Details</h3>
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${fullName},</p>
               
-              <!-- Loan Details Box -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">
-                <tr>
-                  <td style="background-color:#f0f9ff;border:2px solid #0077be;padding:20px;border-radius:8px;">
-                    <table width="100%" cellpadding="0" cellspacing="0">
-                      <tr>
-                        <td style="padding-bottom:12px;">
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:13px;">Loan Category</p>
-                          <p style="margin:0;color:#0f172a;font-size:15px;font-weight:600;">${categoryName}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding-bottom:12px;">
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:13px;">Approved Amount</p>
-                          <p style="margin:0;color:#16a34a;font-size:20px;font-weight:700;">GHC ${approvedAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding-bottom:12px;">
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:13px;">Interest Rate</p>
-                          <p style="margin:0;color:#0f172a;font-size:15px;font-weight:600;">${interestRate}%</p>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding-bottom:12px;">
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:13px;">Loan Term</p>
-                          <p style="margin:0;color:#0f172a;font-size:15px;font-weight:600;">${loanTermMonths} months</p>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="border-top:2px solid #bae6fd;padding-top:12px;">
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:13px;">Monthly Repayment</p>
-                          <p style="margin:0;color:#ea580c;font-size:18px;font-weight:700;">GHC ${monthlyPayment.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding-top:8px;">
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:13px;">Total Repayment Amount</p>
-                          <p style="margin:0;color:#16a34a;font-size:15px;font-weight:600;">GHC ${totalRepayment.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
+              <p style="margin:0 0 32px 0;font-size:15px;line-height:1.7;color:#2D3748;">We are pleased to inform you that your loan application has been approved and is being processed for disbursement.</p>
 
-              <!-- Next Steps -->
-              <div style="background-color:#dbeafe;border-left:4px solid #0077be;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0 0 8px 0;color:#1e40af;font-size:14px;font-weight:700;">
-                  📋 Next Steps
-                </p>
-                <ol style="margin:8px 0 0 0;padding-left:20px;color:#1e40af;font-size:13px;line-height:1.8;">
-                  <li>The loan amount will be disbursed to your designated account within <strong>3-5 business days</strong></li>
-                  <li>Monthly deductions will begin from your next salary payment</li>
-                  <li>You can view your repayment schedule in the <strong>Member Portal</strong></li>
-                  <li>Contact the welfare office for any questions or concerns</li>
-                </ol>
+              <div style="background-color:#F7FAFC;border:1px solid #E2E8F0;padding:24px;margin:0 0 32px 0;">
+                <h2 style="margin:0 0 20px 0;color:#1A1A1A;font-size:16px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Loan Summary</h2>
+                
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Loan Category</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${categoryName}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Approved Amount</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:600;">GHC ${approvedAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Interest Rate</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${interestRate}% per annum</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Repayment Period</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${loanTermMonths} months</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Interest Charges</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">GHC ${interestAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                  </tr>
+                  <tr style="border-top:2px solid #1E3A8A;">
+                    <td style="padding:16px 0 10px 0;color:#1E3A8A;font-size:15px;font-weight:600;">Monthly Deduction</td>
+                    <td style="padding:16px 0 10px 0;color:#1E3A8A;font-size:18px;text-align:right;font-weight:700;">GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:4px 0;color:#718096;font-size:13px;font-weight:400;">Total Repayment</td>
+                    <td style="padding:4px 0;color:#718096;font-size:13px;text-align:right;font-weight:500;">GHC ${totalRepayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                  </tr>
+                </table>
               </div>
 
-              <!-- Important Notice -->
-              <div style="background-color:#fef3c7;border-left:4px solid #f59e0b;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0 0 8px 0;color:#92400e;font-size:13px;font-weight:700;">
-                  ⚠️ Important Reminder
-                </p>
-                <p style="margin:0;color:#92400e;font-size:13px;line-height:1.5;">
-                  Please ensure that you maintain regular salary payments to avoid any interruption in the automatic deduction process. Early repayment options are available - contact the welfare office for details.
-                </p>
+              <div style="margin:0 0 32px 0;">
+                <h3 style="margin:0 0 16px 0;color:#1A1A1A;font-size:15px;font-weight:600;">Disbursement and Repayment</h3>
+                <p style="margin:0 0 12px 0;color:#2D3748;font-size:14px;line-height:1.7;">Funds will be disbursed to your designated account within 3-5 business days.</p>
+                <p style="margin:0 0 12px 0;color:#2D3748;font-size:14px;line-height:1.7;">Monthly deductions of GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} will commence from your salary beginning next payment cycle.</p>
+                <p style="margin:0;color:#2D3748;font-size:14px;line-height:1.7;">Your complete repayment schedule is available in the Member Portal.</p>
               </div>
 
-              <p style="margin:0 0 16px 0;color:#475569;font-size:14px;line-height:1.6;">
-                Thank you for your continued participation in the RMU Staff Welfare Fund. We are committed to supporting your financial well-being.
-              </p>
+              <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 32px 0;">
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#2D3748;"><strong>Important:</strong> Ensure continuous salary payments to maintain your repayment schedule and avoid penalties.</p>
+              </div>
 
-              <p style="margin:0;color:#475569;font-size:14px;">
-                Best regards,<br>
-                <strong>RMU Staff Welfare Fund Administration</strong>
-              </p>
+              <div style="text-align:center;margin-bottom:32px;">
+                <a href="${process.env.BASE_URL || 'https://rmustaffwelfarefund.com'}/staff-login.html" style="display:inline-block;background-color:#1E3A8A;color:#FFFFFF;text-decoration:none;padding:14px 40px;border-radius:2px;font-weight:500;font-size:14px;letter-spacing:0.3px;">
+                  View Loan Details
+                </a>
+              </div>
+
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For inquiries, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
             </td>
           </tr>
-          
-          <!-- Footer -->
+
           <tr>
-            <td style="background-color:#f8fafc;padding:24px 32px;text-align:center;border-radius:0 0 12px 12px;border-top:1px solid #e2e8f0;">
-              <p style="margin:0 0 8px 0;color:#64748b;font-size:12px;">
-                RMU Staff Welfare Fund
-              </p>
-              <p style="margin:0;color:#94a3b8;font-size:11px;">
-                This is an automated message, please do not reply to this email.
-              </p>
+            <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+              <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated notification. Please do not reply to this email.</p>
             </td>
           </tr>
+
         </table>
       </td>
     </tr>
@@ -834,39 +730,44 @@ function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, intere
  * Generate plain text for loan approval email
  */
 function generateLoanApprovalText(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, totalRepayment, monthlyPayment) {
+  const interestAmount = totalRepayment - approvedAmount;
+
   return `
 RMU Staff Welfare Fund - Loan Application Approved
 
 Dear ${fullName},
 
-We are pleased to inform you that your ${categoryName} loan application has been APPROVED! The loan funds will be processed and disbursed according to the terms outlined below.
+We are pleased to inform you that your loan application has been approved and is being processed for disbursement.
 
-LOAN DETAILS:
+LOAN SUMMARY:
 Loan Category: ${categoryName}
-Approved Amount: GHC ${approvedAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-Interest Rate: ${interestRate}%
-Loan Term: ${loanTermMonths} months
-Monthly Repayment: GHC ${monthlyPayment.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-Total Repayment Amount: GHC ${totalRepayment.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+Approved Amount: GHC ${approvedAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+Interest Rate: ${interestRate}% per annum
+Repayment Period: ${loanTermMonths} months
+Interest Charges: GHC ${interestAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 
-NEXT STEPS:
-1. The loan amount will be disbursed to your designated account within 3-5 business days
-2. Monthly deductions will begin from your next salary payment
-3. You can view your repayment schedule in the Member Portal
-4. Contact the welfare office for any questions or concerns
+Monthly Deduction: GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+Total Repayment: GHC ${totalRepayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 
-IMPORTANT REMINDER:
-Please ensure that you maintain regular salary payments to avoid any interruption in the automatic deduction process. Early repayment options are available - contact the welfare office for details.
+DISBURSEMENT AND REPAYMENT:
+Funds will be disbursed to your designated account within 3-5 business days.
 
-Thank you for your continued participation in the RMU Staff Welfare Fund. We are committed to supporting your financial well-being.
+Monthly deductions of GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} will commence from your salary beginning next payment cycle.
 
-Best regards,
-RMU Staff Welfare Fund Administration
+Your complete repayment schedule is available in the Member Portal.
+
+IMPORTANT:
+Ensure continuous salary payments to maintain your repayment schedule and avoid penalties.
+
+VIEW LOAN DETAILS:
+${process.env.BASE_URL || 'https://rmustaffwelfarefund.com'}/staff-login.html
+
+For inquiries, contact us at support@rmustaffwelfarefund.com
 
 ---
-RMU Staff Welfare Fund
-This is an automated message, please do not reply.
-  `.trim();
+RMU STAFF WELFARE FUND
+This is an automated notification. Please do not reply to this email.
+  `;
 }
 
 /**
@@ -875,123 +776,87 @@ This is an automated message, please do not reply.
 function generateAdminPrivilegesHTML(fullName, adminUsername, tempPassword, adminLoginUrl) {
   return `
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Privileges Granted</title>
 </head>
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background-color:#f8fafc;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;padding:40px 20px;">
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
     <tr>
       <td align="center">
-        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;box-shadow:0 4px 6px rgba(0,0,0,0.1);">
-          <!-- Header -->
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;max-width:600px;">
+          
           <tr>
-            <td style="background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);padding:32px;text-align:center;border-radius:12px 12px 0 0;">
-              <div style="font-size:48px;margin-bottom:12px;">👤</div>
-              <h1 style="margin:0;color:#ffffff;font-size:24px;font-weight:700;">Admin Privileges Granted</h1>
-              <p style="margin:8px 0 0 0;color:rgba(255,255,255,0.9);font-size:14px;">Welcome to the Administration Team</p>
+            <td style="background-color:#2D3748;padding:40px 32px;border-bottom:1px solid#4A5568;">
+              <h1 style="margin:0;color:#FFFFFF;font-size:24px;font-weight:600;letter-spacing:-0.3px;">Admin Privileges Granted</h1>
+              <p style="margin:8px 0 0 0;color:#CBD5E0;font-size:13px;font-weight:400;letter-spacing:0.2px;">RMU STAFF WELFARE FUND</p>
             </td>
           </tr>
-          
-          <!-- Body -->
-          <tr>
-            <td style="padding:40px 32px;">
-              <p style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Dear <strong>${fullName}</strong>,</p>
-              
-              <p style="margin:0 0 24px 0;color:#475569;font-size:14px;line-height:1.6;">
-                You have been granted <strong>administrative access</strong> to the RMU Staff Welfare Fund management system. This grant you additional privileges to manage the welfare fund operations alongside your existing staff account.
-              </p>
 
-              <div style="background-color:#f0f9ff;border-left:4px solid #0077be;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0;color:#1e40af;font-size:13px;line-height:1.5;">
-                  <strong>ℹ️ Dual Account Access:</strong> You will maintain your regular staff account for personal use. Your new admin credentials provide separate access to administrative functions.
-                </p>
+          <tr>
+            <td style="padding:48px 32px;">
+              
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${fullName},</p>
+              
+              <p style="margin:0 0 32px 0;font-size:15px;line-height:1.7;color:#2D3748;">You have been granted administrative access to the RMU Staff Welfare Fund management system. You now have the ability to manage member accounts, process applications, and oversee fund operations.</p>
+
+              <div style="background-color:#F7FAFC;border:1px solid #E2E8F0;padding:24px;margin:0 0 24px 0;">
+                <h2 style="margin:0 0 20px 0;color:#1A1A1A;font-size:16px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Admin Credentials</h2>
+                
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Admin Username</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:700;letter-spacing:0.5px;">${adminUsername}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Temporary Password</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:700;letter-spacing:1px;">${tempPassword}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="2" style="padding:16px 0 0 0;">
+                      <p style="margin:0;color:#4A5568;font-size:12px;font-weight:400;">Admin Login URL</p>
+                      <p style="margin:4px 0 0 0;"><a href="${adminLoginUrl}" style="color:#2D3748;font-size:13px;text-decoration:none;word-break:break-all;">${adminLoginUrl}</a></p>
+                    </td>
+                  </tr>
+                </table>
               </div>
 
-              <h3 style="margin:0 0 16px 0;color:#0f172a;font-size:16px;">Your Admin Credentials</h3>
-              
-              <!-- Credentials Box -->
-              <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px 0;">
-                <tr>
-                  <td style="background-color:#f8f9fa;border:2px solid #6366f1;padding:20px;border-radius:8px;">
-                    <table width="100%" cellpadding="0" cellspacing="0">
-                      <tr>
-                        <td style="padding-bottom:12px;">
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:12px;">Admin Username</p>
-                          <p style="margin:0;color:#6366f1;font-size:16px;font-weight:600;font-family:'Courier New',monospace;">${adminUsername}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding-bottom:12px;">
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:12px;">Temporary Password</p>
-                          <p style="margin:0;color:#6366f1;font-size:16px;font-weight:600;font-family:'Courier New',monospace;">${tempPassword}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>
-                          <p style="margin:0 0 4px 0;color:#64748b;font-size:12px;">Admin Login URL</p>
-                          <p style="margin:0;"><a href="${adminLoginUrl}" style="color:#6366f1;font-size:14px;text-decoration:underline;">${adminLoginUrl}</a></p>
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
+              <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 24px 0;">
+                <p style="margin:0 0 8px 0;font-size:13px;line-height:1.6;color:#2D3748;font-weight:600;">Password Change Required</p>
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#2D3748;">You will be prompted to change your password upon your first login. Your staff member account and credentials remain unchanged.</p>
+              </div>
 
-              <div style="text-align:center;margin-bottom:24px;">
-                <a href="${adminLoginUrl}" style="display:inline-block;background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-weight:600;font-size:15px;">
+              <div style="margin:0 0 32px 0;">
+                <h3 style="margin:0 0 16px 0;color:#1A1A1A;font-size:15px;font-weight:600;">Administrative Responsibilities</h3>
+                <ul style="margin:0;padding:0 0 0 20px;color:#2D3748;font-size:14px;line-height:1.8;">
+                  <li style="margin:0 0 8px 0;">Review and process membership applications</li>
+                  <li style="margin:0 0 8px 0;">Manage staff accounts and profiles</li>
+                  <li style="margin:0 0 8px 0;">Process and approve loan requests</li>
+                  <li style="margin:0 0 8px 0;">Record financial transactions and contributions</li>
+                  <li style="margin:0 0 8px 0;">Generate reports and analytics</li>
+                  <li style="margin:0 0 8px 0;">Maintain data security and confidentiality</li>
+                </ul>
+              </div>
+
+              <div style="text-align:center;margin-bottom:32px;">
+                <a href="${adminLoginUrl}" style="display:inline-block;background-color:#2D3748;color:#FFFFFF;text-decoration:none;padding:14px 40px;border-radius:2px;font-weight:500;font-size:14px;letter-spacing:0.3px;">
                   Access Admin Dashboard
                 </a>
               </div>
 
-              <!-- Password Change Notice -->
-              <div style="background-color:#fef3c7;border-left:4px solid #f59e0b;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0 0 8px 0;color:#92400e;font-size:13px;font-weight:700;">
-                  🔒 IMPORTANT: Password Change Required
-                </p>
-                <p style="margin:0;color:#92400e;font-size:13px;line-height:1.5;">
-                  For security purposes, you will be <strong>required to change this temporary password</strong> upon your first login to the admin dashboard. Please create a strong, unique password that you have not used elsewhere.
-                </p>
-              </div>
-
-              <!-- Admin Responsibilities -->
-              <div style="background-color:#dcfce7;border-left:4px solid #16a34a;padding:16px;margin-bottom:24px;border-radius:4px;">
-                <p style="margin:0 0 8px 0;color:#14532d;font-size:13px;font-weight:700;">
-                  📋 Admin Responsibilities
-                </p>
-                <ul style="margin:8px 0 0 0;padding-left:20px;color:#14532d;font-size:13px;line-height:1.8;">
-                  <li>Manage member applications and accounts</li>
-                  <li>Process loan applications and approvals</li>
-                  <li>Monitor contributions and financial records</li>
-                  <li>Generate reports and analytics</li>
-                  <li>Maintain system security and data integrity</li>
-                </ul>
-              </div>
-
-              <p style="margin:0 0 16px 0;color:#475569;font-size:14px;line-height:1.6;">
-                If you have any questions about your admin access or need assistance with administrative functions, please contact the IT support team or the senior welfare administrator.
-              </p>
-
-              <p style="margin:0;color:#475569;font-size:14px;">
-                Best regards,<br>
-                <strong>RMU Staff Welfare Fund Administration</strong>
-              </p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For support, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#2D3748;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
             </td>
           </tr>
-          
-          <!-- Footer -->
+
           <tr>
-            <td style="background-color:#f8fafc;padding:24px 32px;text-align:center;border-radius:0 0 12px 12px;border-top:1px solid #e2e8f0;">
-              <p style="margin:0 0 8px 0;color:#64748b;font-size:12px;">
-                RMU Staff Welfare Fund - Security Team
-              </p>
-              <p style="margin:0;color:#94a3b8;font-size:11px;">
-                This is an automated message, please do not reply to this email.
-              </p>
+            <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+              <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated notification. Please do not reply to this email.</p>
             </td>
           </tr>
+
         </table>
       </td>
     </tr>
@@ -1010,41 +875,39 @@ RMU Staff Welfare Fund - Admin Privileges Granted
 
 Dear ${fullName},
 
-You have been granted administrative access to the RMU Staff Welfare Fund management system. This grants you additional privileges to manage the welfare fund operations alongside your existing staff account.
+You have been granted administrative access to the RMU Staff Welfare Fund management system. You now have the ability to manage member accounts, process applications, and oversee fund operations.
 
-DUAL ACCOUNT ACCESS: You will maintain your regular staff account for personal use. Your new admin credentials provide separate access to administrative functions.
-
-YOUR ADMIN CREDENTIALS:
+ADMIN CREDENTIALS:
 Admin Username: ${adminUsername}
 Temporary Password: ${tempPassword}
 Admin Login URL: ${adminLoginUrl}
 
-IMPORTANT - PASSWORD CHANGE REQUIRED:
-For security purposes, you will be REQUIRED to change this temporary password upon your first login to the admin dashboard. Please create a strong, unique password that you have not used elsewhere.
+PASSWORD CHANGE REQUIRED:
+You will be prompted to change your password upon your first login. Your staff member account and credentials remain unchanged.
 
-ADMIN RESPONSIBILITIES:
-• Manage member applications and accounts
-• Process loan applications and approvals
-• Monitor contributions and financial records
-• Generate reports and analytics
-• Maintain system security and data integrity
+ADMINISTRATIVE RESPONSIBILITIES:
+- Review and process membership applications
+- Manage staff accounts and profiles
+- Process and approve loan requests
+- Record financial transactions and contributions
+- Generate reports and analytics
+- Maintain data security and confidentiality
 
-If you have any questions about your admin access or need assistance with administrative functions, please contact the IT support team or the senior welfare administrator.
+ACCESS ADMIN DASHBOARD:
+${adminLoginUrl}
 
-Best regards,
-RMU Staff Welfare Fund Administration
+For support, contact us at support@rmustaffwelfarefund.com
 
 ---
-RMU Staff Welfare Fund - Security Team
-This is an automated message, please do not reply.
-  `.trim();
+RMU STAFF WELFARE FUND
+This is an automated notification. Please do not reply to this email.
+  `;
 }
 
 module.exports = {
   sendApplicationConfirmation,
   sendApplicationApproval,
   sendPasswordResetOTP,
-  sendOTPEmail: sendPasswordResetOTP, // Legacy alias
   sendPasswordResetConfirmation,
   sendLoanApprovalNotification,
   sendAdminPrivilegesGranted
