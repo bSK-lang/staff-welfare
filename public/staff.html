@@ -1701,6 +1701,9 @@
             throw new Error(error.error || 'Failed to upload profile picture');
           }
           
+          const uploadResult = await uploadResponse.json();
+          console.log('Profile picture uploaded:', uploadResult);
+          
           selectedProfilePicture = null; // Clear after upload
         }
         
