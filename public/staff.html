@@ -1203,28 +1203,128 @@
       }
     }
 
+    // Handle category change - open modal for Group sub-categories
+    function handleCategoryChange(select) {
+      const selectedOption = select.options[select.selectedIndex];
+      const categoryName = selectedOption.getAttribute('data-name');
+      
+      if (categoryName === 'Group') {
+        // Open sub-category modal
+        openGroupSubcategoryModal();
+      } else {
+        // Clear any previously selected sub-category
+        selectedGroupSubcategory = null;
+        document.getElementById('group-subcategory-display').style.display = 'none';
+      }
+    }
+    
+    // Open modal for selecting group sub-category
+    function openGroupSubcategoryModal() {
+      const subcategories = window.groupSubcategories || [];
+      
+      let modalHtml = `
+        <div class="modal-section">
+          <h3 style="margin-bottom:16px;font-size:16px;color:#495057;">Select Group Type</h3>
+          <p style="margin-bottom:20px;color:#6c757d;font-size:14px;">Choose the specific group category for your loan:</p>
+          
+          <div style="display:grid;gap:12px;">
+      `;
+      
+      subcategories.forEach(cat => {
+        modalHtml += `
+          <button type="button" class="btn btn-outline" 
+                  onclick="selectGroupSubcategory(${cat.id}, '${cat.name}')"
+                  style="padding:14px;text-align:left;border:2px solid #dee2e6;background:white;border-radius:8px;cursor:pointer;transition:all 0.2s;"
+                  onmouseover="this.style.borderColor='#0077be';this.style.background='#f0f8ff'"
+                  onmouseout="this.style.borderColor='#dee2e6';this.style.background='white'">
+            <strong style="display:block;font-size:15px;color:#212529;margin-bottom:4px;">${cat.name}</strong>
+            <small style="color:#6c757d;">Group loan for ${cat.name.toLowerCase()} purpose</small>
+          </button>
+        `;
+      });
+      
+      modalHtml += `
+          </div>
+          
+          <div style="margin-top:20px;text-align:right;">
+            <button type="button" class="btn btn-secondary" onclick="closeSubcategoryModal()">Cancel</button>
+          </div>
+        </div>
+      `;
+      
+      // Create a secondary modal overlay
+      const overlay = document.createElement('div');
+      overlay.id = 'subcategory-modal-overlay';
+      overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:10001;display:flex;align-items:center;justify-content:center;';
+      
+      const modal = document.createElement('div');
+      modal.id = 'subcategory-modal';
+      modal.style.cssText = 'background:white;border-radius:12px;padding:24px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,0.2);';
+      modal.innerHTML = modalHtml;
+      
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+    }
+    
+    // Select a group sub-category
+    function selectGroupSubcategory(categoryId, categoryName) {
+      selectedGroupSubcategory = { id: categoryId, name: categoryName };
+      
+      // Update the display
+      document.getElementById('selected-subcategory').textContent = categoryName;
+      document.getElementById('group-subcategory-display').style.display = 'block';
+      
+      // Close the sub-category modal
+      closeSubcategoryModal();
+    }
+    
+    // Close sub-category modal
+    function closeSubcategoryModal() {
+      const overlay = document.getElementById('subcategory-modal-overlay');
+      if (overlay) {
+        overlay.remove();
+      }
+    }
+
     // 11. Apply for Loan
+    let selectedGroupSubcategory = null; // Store selected group sub-category
+    
     async function loadApplyLoan() {
       openModal('Apply for Loan', '<div class="loading">Loading categories...</div>');
       
       try {
         const categories = await api.get('/loans/categories/all');
         
+        // Filter categories to only show up to "Group"
+        const mainCategories = categories.filter(cat => 
+          ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group'].includes(cat.name)
+        );
+        
+        // Store group sub-categories for later use
+        const groupSubcategories = categories.filter(cat => 
+          ['Xmas', 'Easter', 'Chairman', 'Other'].includes(cat.name)
+        );
+        window.groupSubcategories = groupSubcategories;
+        
         let html = `
           <div class="modal-section">
             <form id="loan-application-form" onsubmit="submitLoanApplication(event)">
               <div class="form-group">
                 <label for="loan-category">Loan Category *</label>
-                <select id="loan-category" class="form-control" required>
+                <select id="loan-category" class="form-control" required onchange="handleCategoryChange(this)">
                   <option value="">Select a category</option>
         `;
         
-        categories.forEach(cat => {
-          html += `<option value="${cat.id}">${cat.name}</option>`;
+        mainCategories.forEach(cat => {
+          html += `<option value="${cat.id}" data-name="${cat.name}">${cat.name}</option>`;
         });
         
         html += `
                 </select>
+              </div>
+              
+              <div id="group-subcategory-display" style="display:none;margin-top:8px;">
+                <label style="font-size:13px;color:#495057;">Selected: <span id="selected-subcategory" style="font-weight:600;color:#0077be;"></span></label>
               </div>
               
               <div class="form-group">
@@ -1295,9 +1395,28 @@
       successEl.style.display = 'none';
       
       try {
+        // Determine which category to use
+        const selectedCategoryId = parseInt(document.getElementById('loan-category').value);
+        const selectedOption = document.getElementById('loan-category').options[document.getElementById('loan-category').selectedIndex];
+        const categoryName = selectedOption.getAttribute('data-name');
+        
+        // If Group is selected, check if sub-category was chosen
+        let finalCategoryId = selectedCategoryId;
+        if (categoryName === 'Group') {
+          if (!selectedGroupSubcategory) {
+            errorEl.textContent = 'Please select a group type (Xmas, Easter, Chairman, or Other)';
+            errorEl.style.display = 'block';
+            submitBtn.disabled = false;
+            submitText.style.display = 'inline';
+            submitLoader.style.display = 'none';
+            return;
+          }
+          finalCategoryId = selectedGroupSubcategory.id;
+        }
+        
         const data = {
           user_id: UID,
-          category_id: parseInt(document.getElementById('loan-category').value),
+          category_id: finalCategoryId,
           amount_disbursed: parseFloat(document.getElementById('loan-amount').value),
           interest_rate: parseFloat(document.getElementById('loan-interest').value),
           loan_term_months: parseInt(document.getElementById('loan-term').value),
@@ -1309,8 +1428,10 @@
         successEl.textContent = 'Loan application submitted successfully! The secretariat will review your request.';
         successEl.style.display = 'block';
         
-        // Reset form
+        // Reset form and clear sub-category selection
         e.target.reset();
+        selectedGroupSubcategory = null;
+        document.getElementById('group-subcategory-display').style.display = 'none';
         
         // Close modal after 3 seconds
         setTimeout(() => {
