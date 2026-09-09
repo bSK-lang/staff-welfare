@@ -7,6 +7,7 @@ const multer = require('multer');
 const xlsx = require('xlsx');
 const { getDb, adaptQuery } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin } = require('../middleware/auth.js');
+const { sendAdminPrivilegesGranted } = require('../services/emailService.js');
 
 // Configure multer for file uploads
 const upload = multer({ 
@@ -159,13 +160,14 @@ router.post('/admins', [
   body('email').isEmail().normalizeEmail(),
   body('full_name').notEmpty().trim(),
   body('password').notEmpty().isLength({ min: 6 }),
-  body('linked_staff_id').optional().isInt()
+  body('linked_staff_id').optional().isInt(),
+  body('require_password_change').optional().isBoolean()
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
   const db = getDb();
-  const { username, email, full_name, password, linked_staff_id } = req.body;
+  const { username, email, full_name, password, linked_staff_id, require_password_change } = req.body;
 
   try {
     // Check username uniqueness
@@ -196,11 +198,32 @@ router.post('/admins', [
 
     // Insert admin
     const insertQuery = adaptQuery(
-      `INSERT INTO admins (username, email, full_name, password, linked_staff_id)
-       VALUES (?, ?, ?, ?, ?)`,
-      [username, email, full_name, hash, linked_staff_id || null]
+      `INSERT INTO admins (username, email, full_name, password, linked_staff_id, must_change_password)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [username, email, full_name, hash, linked_staff_id || null, require_password_change ? 1 : 0]
     );
     const result = await db.run(insertQuery.sql, insertQuery.params);
+
+    // Send email notification if this is a staff member being granted admin privileges
+    if (linked_staff_id && require_password_change) {
+      try {
+        // Construct admin login URL
+        const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+        const adminLoginUrl = `${baseUrl}/admin-login.html`;
+        
+        await sendAdminPrivilegesGranted(
+          email,
+          full_name,
+          username,
+          password, // Send the plain text password (Admin@2026)
+          adminLoginUrl
+        );
+        console.log('✅ Admin privileges email sent to:', email);
+      } catch (emailError) {
+        console.error('❌ Failed to send admin privileges email:', emailError);
+        // Don't fail the admin creation if email fails
+      }
+    }
 
     res.status(201).json({
       message: 'Admin account created successfully',

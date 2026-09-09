@@ -24,7 +24,7 @@ async function migrateFirstNameToOtherNames() {
   const db = getDb();
   
   try {
-    // Step 1: First, let's see what we're working with
+     // Step 1: First, let's see what we're working with
     console.log('📊 Step 1: Checking current data...');
     const before = await db.all(`
       SELECT 

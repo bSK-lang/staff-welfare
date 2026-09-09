@@ -3,6 +3,7 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
+const { sendLoanApprovalNotification } = require('../services/emailService.js');
 
 // GET /api/loans/:userId - get all loans for a user
 router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
@@ -157,10 +158,39 @@ router.put('/:id/approve', authenticateToken, requireAdmin, async (req, res) => 
     if (!loan) return res.status(404).json({ error: 'Loan not found' });
     if (loan.status !== 'pending') return res.status(400).json({ error: 'Loan is not pending approval' });
 
+    // Get loan category name and staff member details
+    const loanDetails = await db.prepare(`
+      SELECT 
+        l.*,
+        lc.name as category_name,
+        u.email,
+        u.full_name
+      FROM loans l
+      JOIN loan_categories lc ON lc.id = l.category_id
+      JOIN users u ON u.id = l.user_id
+      WHERE l.id = ?
+    `).get(req.params.id);
+
     await db.prepare(`
       UPDATE loans SET status = 'active', approved_by = ?, disbursement_date = date('now'),
       updated_at = datetime('now') WHERE id = ?
     `).run(req.user.id, req.params.id);
+
+    // Send email notification
+    try {
+      await sendLoanApprovalNotification(
+        loanDetails.email,
+        loanDetails.full_name,
+        loanDetails.amount_disbursed,
+        loanDetails.category_name,
+        loanDetails.interest_rate,
+        loanDetails.loan_term_months
+      );
+      console.log('✅ Loan approval email sent to:', loanDetails.email);
+    } catch (emailError) {
+      console.error('❌ Failed to send loan approval email:', emailError);
+      // Don't fail the approval if email fails
+    }
 
     res.json({ message: 'Loan approved and disbursed' });
   } catch (err) {

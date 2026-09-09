@@ -255,6 +255,19 @@ async function initializeDatabase() {
       created_at      TEXT DEFAULT (datetime('now')),
       updated_at      TEXT DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS admins (
+      id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+      username              TEXT UNIQUE NOT NULL,
+      email                 TEXT UNIQUE NOT NULL,
+      password              TEXT NOT NULL,
+      full_name             TEXT NOT NULL,
+      linked_staff_id       INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      is_active             INTEGER NOT NULL DEFAULT 1,
+      must_change_password  INTEGER NOT NULL DEFAULT 0,
+      created_at            TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at            TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
 
   // Seed loan categories
@@ -277,7 +290,19 @@ async function initializeDatabase() {
       ['current_financial_period', new Date().toISOString().slice(0,7), 'Current active financial period']);
   }
 
-  // Seed default admin
+  // Seed default admin in admins table
+  const adminInAdminsTable = await getAsync("SELECT id FROM admins WHERE username = 'admin' LIMIT 1");
+  if (!adminInAdminsTable) {
+    const hash = bcrypt.hashSync('Admin@1234', 12);
+    await runAsync(`
+      INSERT INTO admins (username, email, password, full_name)
+      VALUES (?, ?, ?, ?)
+    `, ['admin', 'admin@welfare.org', hash, 'System Administrator']);
+
+    console.log('✅ Default admin created in admins table: admin / Admin@1234');
+  }
+
+  // Seed default admin in users table (legacy support)
   const adminExists = await getAsync("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
   if (!adminExists) {
     const hash = bcrypt.hashSync('Admin@1234', 12);
@@ -291,7 +316,7 @@ async function initializeDatabase() {
       VALUES (?, ?, ?)
     `, [adminUser.lastID, 'System', 'Administrator']);
 
-    console.log('✅ Default admin created: admin@welfare.org / Admin@1234');
+    console.log('✅ Default admin created in users table: admin@welfare.org / Admin@1234');
   }
   
   // Seed default landing page content
