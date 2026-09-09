@@ -4095,27 +4095,8 @@ async function loadAdminMgmt() {
         </td>
       </tr>
     `).join('');
-    
-    // Load staff list for the admin creation modal
-    await loadStaffForAdminLink();
   } catch(e) { 
     toast(e.message,'error'); 
-  }
-}
-
-async function loadStaffForAdminLink() {
-  try {
-    const staff = await api.get('/admin/staff');
-    const select = document.getElementById('ca-staff-link');
-    
-    if (staff && staff.length > 0) {
-      const options = staff.map(s => 
-        `<option value="${s.id}">${s.staff_number} - ${s.surname} ${s.other_names}</option>`
-      ).join('');
-      select.innerHTML = '<option value="">None - Standalone Admin</option>' + options;
-    }
-  } catch(e) {
-    console.error('Error loading staff for admin link:', e);
   }
 }
 
