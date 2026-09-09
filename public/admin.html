@@ -1787,16 +1787,6 @@ function initializeSearchableSelect(fieldId, staffData) {
     }
   });
 }
-      if (el && el.tagName === 'SELECT') {
-        const hasBlank = el.querySelector('option[value=""]');
-        el.innerHTML = (hasBlank ? '<option value="">Select staff</option>' : '') + opts;
-      }
-    });
-  } catch(e) { 
-    console.error('Load staff options error:', e);
-    toast(e.message,'error'); 
-  }
-}
 
 // -- Load Loan Categories ----------------------------------------------------
 let loanCategories = [];
