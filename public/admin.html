@@ -4120,7 +4120,7 @@ document.getElementById('createAdminForm')?.addEventListener('submit', async fun
   try {
     const payload = {
       linked_staff_id: parseInt(staffId),
-      username: staffNumber.toLowerCase(), // Use staff number as username
+      username: staffNumber, // Use staff number as username (preserve case)
       full_name: staffName,
       email: staffEmail,
       password: 'Admin@2026', // Default password
