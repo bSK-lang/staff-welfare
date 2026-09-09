@@ -65,8 +65,8 @@ Add these to your `.env` file:
 RESEND_API_KEY=your_resend_api_key_here
 
 # Base URL for constructing links in emails
-BASE_URL=http://localhost:3000
-# For production: BASE_URL=https://welfare.yourdomain.com
+BASE_URL=https://rmustaffwelfarefund.com
+# For local development: BASE_URL=http://localhost:3000
 ```
 
 ### Getting Your Resend API Key
@@ -133,8 +133,8 @@ await sendLoanApprovalNotification(
 ```javascript
 // Send email only for staff members being granted admin privileges
 if (linked_staff_id && require_password_change) {
-  const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
-  const adminLoginUrl = `${baseUrl}/admin-login.html`;
+  const baseUrl = process.env.BASE_URL || 'https://rmustaffwelfarefund.com';
+  const adminLoginUrl = `${baseUrl}/admin/login`;
   
   await sendAdminPrivilegesGranted(
     email,

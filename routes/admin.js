@@ -207,9 +207,9 @@ router.post('/admins', [
     // Send email notification if this is a staff member being granted admin privileges
     if (linked_staff_id && require_password_change) {
       try {
-        // Construct admin login URL
-        const baseUrl = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
-        const adminLoginUrl = `${baseUrl}/admin-login.html`;
+        // Construct admin login URL - use production domain format
+        const baseUrl = process.env.BASE_URL || 'https://rmustaffwelfarefund.com';
+        const adminLoginUrl = `${baseUrl}/admin/login`;
         
         await sendAdminPrivilegesGranted(
           email,
