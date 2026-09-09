@@ -1720,6 +1720,15 @@
         successEl.textContent = 'Profile updated successfully!';
         successEl.style.display = 'block';
         
+        // Reload the profile to get fresh data including the new picture
+        const updatedProfile = await api.get(`/profile/${UID}`);
+        
+        // Update profile picture in header immediately
+        const profilePicEl = document.getElementById('profile-pic');
+        if (updatedProfile.profile_picture) {
+          profilePicEl.innerHTML = `<img src="${updatedProfile.profile_picture}" style="width:100%;height:100%;object-fit:cover;">`;
+        }
+        
         // Refresh dashboard after 2 seconds
         setTimeout(() => {
           closeModal();
