@@ -1684,6 +1684,8 @@
       try {
         // First, upload profile picture if selected
         if (selectedProfilePicture) {
+          console.log('Uploading profile picture...', selectedProfilePicture.name, selectedProfilePicture.size);
+          
           const formData = new FormData();
           formData.append('profile_picture', selectedProfilePicture);
           
@@ -1696,13 +1698,22 @@
             body: formData
           });
           
+          console.log('Upload response status:', uploadResponse.status);
+          
           if (!uploadResponse.ok) {
-            const error = await uploadResponse.json();
+            const errorText = await uploadResponse.text();
+            console.error('Upload failed:', errorText);
+            let error;
+            try {
+              error = JSON.parse(errorText);
+            } catch (e) {
+              throw new Error(`Upload failed: ${uploadResponse.status} ${uploadResponse.statusText}`);
+            }
             throw new Error(error.error || 'Failed to upload profile picture');
           }
           
           const uploadResult = await uploadResponse.json();
-          console.log('Profile picture uploaded:', uploadResult);
+          console.log('Profile picture uploaded successfully:', uploadResult);
           
           selectedProfilePicture = null; // Clear after upload
         }

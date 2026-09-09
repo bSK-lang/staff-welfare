@@ -113,8 +113,23 @@ router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
 });
 
 // POST /api/profile/:userId/picture - Upload profile picture
-router.post('/:userId/picture', authenticateToken, requireOwnerOrAdmin, upload.single('profile_picture'), async (req, res) => {
+router.post('/:userId/picture', authenticateToken, requireOwnerOrAdmin, (req, res, next) => {
+  upload.single('profile_picture')(req, res, (err) => {
+    if (err instanceof multer.MulterError) {
+      console.log('Multer error:', err.message);
+      return res.status(400).json({ error: `Upload error: ${err.message}` });
+    } else if (err) {
+      console.log('Upload error:', err.message);
+      return res.status(400).json({ error: err.message });
+    }
+    next();
+  });
+}, async (req, res) => {
+  console.log('Profile picture upload request received for user:', req.params.userId);
+  console.log('File received:', req.file ? 'Yes' : 'No');
+  
   if (!req.file) {
+    console.log('No file in request');
     return res.status(400).json({ error: 'No file uploaded' });
   }
 
@@ -122,6 +137,8 @@ router.post('/:userId/picture', authenticateToken, requireOwnerOrAdmin, upload.s
   const userId = parseInt(req.params.userId);
 
   try {
+    console.log('Processing file:', req.file.originalname, 'Size:', req.file.size, 'Type:', req.file.mimetype);
+    
     // Convert image to base64 data URL
     const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
     
@@ -130,9 +147,11 @@ router.post('/:userId/picture', authenticateToken, requireOwnerOrAdmin, upload.s
     if (existing) {
       await db.prepare('UPDATE profiles SET profile_picture = ?, updated_at = datetime(\'now\') WHERE user_id = ?')
         .run(base64Image, userId);
+      console.log('Profile picture updated for user:', userId);
     } else {
       await db.prepare('INSERT INTO profiles (user_id, profile_picture) VALUES (?, ?)')
         .run(userId, base64Image);
+      console.log('Profile picture inserted for user:', userId);
     }
 
     res.json({ 
