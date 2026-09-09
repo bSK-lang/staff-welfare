@@ -993,3 +993,85 @@ body, html {
 .table-wrap, .table-wrap * {
   max-width: none;
 }
+
+
+/* ── Searchable Select Component ──────────────────────────────────────────── */
+.searchable-select {
+  position: relative;
+}
+
+.searchable-select-input {
+  width: 100%;
+  cursor: text;
+}
+
+.searchable-select-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  margin-top: -1px;
+}
+
+.searchable-select-dropdown.show {
+  display: block;
+}
+
+.searchable-select-option {
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 14px;
+}
+
+.searchable-select-option:last-child {
+  border-bottom: none;
+}
+
+.searchable-select-option:hover {
+  background-color: var(--bg-lighter);
+}
+
+.searchable-select-option.selected {
+  background-color: var(--primary);
+  color: white;
+}
+
+.searchable-select-option.highlighted {
+  background-color: var(--bg-lighter);
+}
+
+.searchable-select-option .staff-id {
+  font-weight: 600;
+  color: var(--primary);
+  margin-right: 8px;
+}
+
+.searchable-select-option.selected .staff-id {
+  color: white;
+}
+
+.searchable-select-option .staff-name {
+  color: var(--text);
+}
+
+.searchable-select-option.selected .staff-name {
+  color: white;
+}
+
+.searchable-select-no-results {
+  padding: 16px 12px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}

@@ -386,9 +386,17 @@
             <div class="form-grid">
               <div class="form-group">
                 <label>Staff Member *</label>
-                <select class="form-control" id="mc-staff" required>
-                  <option value="">Select staff</option>
-                </select>
+                <div class="searchable-select" id="mc-staff-wrapper">
+                  <input 
+                    type="text" 
+                    class="form-control searchable-select-input" 
+                    id="mc-staff-search" 
+                    placeholder="Search by name or welfare ID..." 
+                    autocomplete="off"
+                  />
+                  <input type="hidden" id="mc-staff" required />
+                  <div class="searchable-select-dropdown" id="mc-staff-dropdown"></div>
+                </div>
               </div>
               <div class="form-group">
                 <label>Month (YYYY-MM) *</label>
@@ -1662,8 +1670,128 @@ async function loadStaffOptions() {
     }
     allStaff = staffData;
     const opts = allStaff.map(s => `<option value="${s.id}">${s.staff_number} - ${s.surname} ${s.other_names}</option>`).join('');
-    ['mc-staff','loan-staff','repay-staff','ben-staff','oh-staff','mc-filter'].forEach(id => {
+    ['loan-staff','repay-staff','ben-staff','oh-staff','mc-filter'].forEach(id => {
       const el = document.getElementById(id);
+      if (el && el.tagName === 'SELECT') {
+        const hasBlank = el.querySelector('option[value=""]');
+        el.innerHTML = (hasBlank ? '<option value="">Select staff</option>' : '') + opts;
+      }
+    });
+    
+    // Initialize searchable select for mc-staff
+    initializeSearchableSelect('mc-staff', allStaff);
+    
+  } catch(e) { 
+    console.error('Load staff options error:', e);
+    toast(e.message,'error'); 
+  }
+}
+
+// Initialize searchable select dropdown
+function initializeSearchableSelect(fieldId, staffData) {
+  const searchInput = document.getElementById(`${fieldId}-search`);
+  const hiddenInput = document.getElementById(fieldId);
+  const dropdown = document.getElementById(`${fieldId}-dropdown`);
+  
+  if (!searchInput || !hiddenInput || !dropdown) return;
+  
+  let filteredStaff = staffData;
+  
+  // Render dropdown options
+  function renderOptions(staff) {
+    if (!staff || staff.length === 0) {
+      dropdown.innerHTML = '<div class="searchable-select-no-results">No staff found</div>';
+      return;
+    }
+    
+    dropdown.innerHTML = staff.map(s => `
+      <div class="searchable-select-option" data-id="${s.id}" data-name="${s.staff_number} - ${s.surname} ${s.other_names}">
+        <span class="staff-id">${s.staff_number}</span>
+        <span class="staff-name">${s.surname} ${s.other_names}</span>
+      </div>
+    `).join('');
+    
+    // Add click handlers
+    dropdown.querySelectorAll('.searchable-select-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const id = opt.dataset.id;
+        const name = opt.dataset.name;
+        hiddenInput.value = id;
+        searchInput.value = name;
+        dropdown.classList.remove('show');
+      });
+    });
+  }
+  
+  // Show dropdown on focus
+  searchInput.addEventListener('focus', () => {
+    renderOptions(filteredStaff);
+    dropdown.classList.add('show');
+  });
+  
+  // Filter on input
+  searchInput.addEventListener('input', (e) => {
+    const searchTerm = e.target.value.toLowerCase().trim();
+    
+    if (!searchTerm) {
+      filteredStaff = staffData;
+    } else {
+      filteredStaff = staffData.filter(s => {
+        const staffNumber = (s.staff_number || '').toLowerCase();
+        const surname = (s.surname || '').toLowerCase();
+        const otherNames = (s.other_names || '').toLowerCase();
+        const fullName = `${surname} ${otherNames}`.toLowerCase();
+        
+        return staffNumber.includes(searchTerm) || 
+               surname.includes(searchTerm) || 
+               otherNames.includes(searchTerm) ||
+               fullName.includes(searchTerm);
+      });
+    }
+    
+    renderOptions(filteredStaff);
+    dropdown.classList.add('show');
+  });
+  
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+      dropdown.classList.remove('show');
+    }
+  });
+  
+  // Handle keyboard navigation
+  searchInput.addEventListener('keydown', (e) => {
+    const options = dropdown.querySelectorAll('.searchable-select-option');
+    let highlighted = dropdown.querySelector('.searchable-select-option.highlighted');
+    let index = Array.from(options).indexOf(highlighted);
+    
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (highlighted) highlighted.classList.remove('highlighted');
+      index = Math.min(index + 1, options.length - 1);
+      if (options[index]) {
+        options[index].classList.add('highlighted');
+        options[index].scrollIntoView({ block: 'nearest' });
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (highlighted) highlighted.classList.remove('highlighted');
+      index = Math.max(index - 1, 0);
+      if (options[index]) {
+        options[index].classList.add('highlighted');
+        options[index].scrollIntoView({ block: 'nearest' });
+      }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (highlighted) {
+        highlighted.click();
+      }
+    } else if (e.key === 'Escape') {
+      dropdown.classList.remove('show');
+    }
+  });
+}
       if (el && el.tagName === 'SELECT') {
         const hasBlank = el.querySelector('option[value=""]');
         el.innerHTML = (hasBlank ? '<option value="">Select staff</option>' : '') + opts;
@@ -2551,6 +2679,7 @@ async function addContribution(e) {
     await api.post('/contributions', data);
     toast('Contribution recorded');
     document.getElementById('mcForm').reset();
+    document.getElementById('mc-staff-search').value = ''; // Clear searchable select
     loadContributionsMgmt();
     loadDashboard();
   } catch(e) { 
