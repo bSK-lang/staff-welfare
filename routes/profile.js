@@ -141,13 +141,20 @@ router.post('/:userId/picture', authenticateToken, requireOwnerOrAdmin, (req, re
     
     // Convert image to base64 data URL
     const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+    console.log('Base64 image length:', base64Image.length);
     
     // Update or insert profile with picture
-    const existing = await db.prepare('SELECT id FROM profiles WHERE user_id = ?').get(userId);
+    const existing = await db.prepare('SELECT id, profile_picture FROM profiles WHERE user_id = ?').get(userId);
+    console.log('Existing profile:', existing ? 'Found' : 'Not found');
+    
     if (existing) {
-      await db.prepare('UPDATE profiles SET profile_picture = ?, updated_at = datetime(\'now\') WHERE user_id = ?')
+      const updateResult = await db.prepare('UPDATE profiles SET profile_picture = ?, updated_at = datetime(\'now\') WHERE user_id = ?')
         .run(base64Image, userId);
-      console.log('Profile picture updated for user:', userId);
+      console.log('Profile picture updated for user:', userId, 'Changes:', updateResult.changes);
+      
+      // Verify the update
+      const verified = await db.prepare('SELECT profile_picture FROM profiles WHERE user_id = ?').get(userId);
+      console.log('Verification - profile_picture saved:', verified && verified.profile_picture ? 'Yes (length: ' + verified.profile_picture.length + ')' : 'No');
     } else {
       await db.prepare('INSERT INTO profiles (user_id, profile_picture) VALUES (?, ?)')
         .run(userId, base64Image);
