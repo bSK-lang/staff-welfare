@@ -761,7 +761,7 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">Admin Accounts</span>
-            <button class="btn btn-admin btn-sm" onclick="openModal('createAdminModal')">
+            <button class="btn btn-admin btn-sm" onclick="openCreateAdminModal()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
               Add Admin
             </button>
@@ -843,35 +843,52 @@
 <div class="modal-overlay" id="createAdminModal">
   <div class="modal">
     <div class="modal-header">
-      <span class="modal-title">?? Create Admin Account</span>
-      <button class="modal-close" onclick="closeModal('createAdminModal')">�</button>
+      <span class="modal-title">👤 Assign Admin Privileges</span>
+      <button class="modal-close" onclick="closeModal('createAdminModal')">×</button>
     </div>
     <div class="modal-body">
+      <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px;line-height:1.6;">
+        Select a staff member to grant admin access. They will retain their staff account and receive separate admin credentials.
+      </p>
+      
       <form id="createAdminForm">
-        <div class="form-group" style="margin-bottom:16px">
-          <label>Username * <small style="color:var(--text-muted)">(Used for admin login)</small></label>
-          <input type="text" class="form-control" id="ca-username" required minlength="3" placeholder="john.admin"/>
-        </div>
-        <div class="form-group" style="margin-bottom:16px">
-          <label>Full Name *</label>
-          <input type="text" class="form-control" id="ca-fullname" required placeholder="John Doe"/>
-        </div>
-        <div class="form-group" style="margin-bottom:16px">
-          <label>Email *</label>
-          <input type="email" class="form-control" id="ca-email" required placeholder="john.admin@welfare.org"/>
-        </div>
-        <div class="form-group" style="margin-bottom:16px">
-          <label>Password * <small style="color:var(--text-muted)">(Min 6 characters)</small></label>
-          <input type="password" class="form-control" id="ca-password" required minlength="6" placeholder="��������"/>
-        </div>
-        <div class="form-group" style="margin-bottom:16px">
-          <label>Link to Staff Member (Optional)</label>
-          <select class="form-control" id="ca-staff-link">
-            <option value="">None - Standalone Admin</option>
+        <div class="form-group" style="margin-bottom:20px">
+          <label style="font-weight:600;margin-bottom:8px;">Select Staff Member *</label>
+          <select class="form-control" id="ca-staff-select" required style="font-size:14px;">
+            <option value="">Choose a staff member...</option>
           </select>
-          <small style="color:var(--text-muted);font-size:11px">Select a staff member if this admin should be linked to an existing staff account</small>
+          <small style="color:var(--text-muted);font-size:12px;display:block;margin-top:6px;">
+            ℹ️ The selected staff member will receive admin login credentials via email
+          </small>
         </div>
-        <button type="submit" class="btn btn-admin" style="width:100%;margin-top:8px">Create Admin Account</button>
+        
+        <div id="ca-staff-info" style="display:none;background:#f8f9fa;border:1px solid #dee2e6;border-radius:6px;padding:12px;margin-bottom:20px;">
+          <div style="font-size:13px;color:#495057;margin-bottom:6px;">
+            <strong>Staff Details:</strong>
+          </div>
+          <div style="font-size:13px;color:#6c757d;">
+            <div><strong>Name:</strong> <span id="ca-info-name">-</span></div>
+            <div><strong>Email:</strong> <span id="ca-info-email">-</span></div>
+            <div><strong>Welfare ID:</strong> <span id="ca-info-staffno">-</span></div>
+          </div>
+        </div>
+        
+        <div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:12px;margin-bottom:16px;">
+          <div style="display:flex;gap:8px;align-items:start;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#856404" stroke-width="2" style="flex-shrink:0;margin-top:2px;">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <div style="font-size:13px;color:#856404;line-height:1.5;">
+              <strong>Default Password:</strong> A temporary password "Admin@2026" will be assigned. The user must change it upon first login.
+            </div>
+          </div>
+        </div>
+        
+        <button type="submit" class="btn btn-admin" style="width:100%;padding:12px;font-weight:600;">
+          Assign Admin Privileges
+        </button>
       </form>
     </div>
   </div>
@@ -3996,6 +4013,38 @@ setInterval(updateContactMessagesBadge, 60000); // Update every minute
 })();
 
 // -- Admin Accounts Management -------------------------------------------------
+async function openCreateAdminModal() {
+  // Load staff list first
+  await loadStaffOptions();
+  
+  // Populate the staff dropdown
+  const select = document.getElementById('ca-staff-select');
+  const opts = allStaff
+    .filter(s => s.staff_number !== 'ADMIN001') // Exclude system admin
+    .map(s => `<option value="${s.id}" data-name="${s.surname} ${s.other_names}" data-email="${s.email || ''}" data-staffno="${s.staff_number}">${s.staff_number} - ${s.surname} ${s.other_names}</option>`)
+    .join('');
+  
+  select.innerHTML = '<option value="">Choose a staff member...</option>' + opts;
+  
+  // Add change handler to show staff info
+  select.onchange = function() {
+    const selectedOption = this.options[this.selectedIndex];
+    const infoDiv = document.getElementById('ca-staff-info');
+    
+    if (this.value) {
+      document.getElementById('ca-info-name').textContent = selectedOption.getAttribute('data-name');
+      document.getElementById('ca-info-email').textContent = selectedOption.getAttribute('data-email') || 'No email';
+      document.getElementById('ca-info-staffno').textContent = selectedOption.getAttribute('data-staffno');
+      infoDiv.style.display = 'block';
+    } else {
+      infoDiv.style.display = 'none';
+    }
+  };
+  
+  // Open the modal
+  openModal('createAdminModal');
+}
+
 async function loadAdminMgmt() {
   try {
     const admins = await api.get('/admin/admins');
@@ -4074,29 +4123,35 @@ async function loadStaffForAdminLink() {
 document.getElementById('createAdminForm')?.addEventListener('submit', async function(e) {
   e.preventDefault();
   
-  const username = document.getElementById('ca-username').value.trim();
-  const fullName = document.getElementById('ca-fullname').value.trim();
-  const email = document.getElementById('ca-email').value.trim();
-  const password = document.getElementById('ca-password').value;
-  const linkedStaffId = document.getElementById('ca-staff-link').value;
+  const staffId = document.getElementById('ca-staff-select').value;
+  
+  if (!staffId) {
+    toast('Please select a staff member', 'error');
+    return;
+  }
+  
+  // Get selected staff details
+  const selectedOption = document.getElementById('ca-staff-select').options[document.getElementById('ca-staff-select').selectedIndex];
+  const staffName = selectedOption.getAttribute('data-name');
+  const staffEmail = selectedOption.getAttribute('data-email');
+  const staffNumber = selectedOption.getAttribute('data-staffno');
   
   try {
     const payload = {
-      username,
-      full_name: fullName,
-      email,
-      password
+      linked_staff_id: parseInt(staffId),
+      username: staffNumber.toLowerCase(), // Use staff number as username
+      full_name: staffName,
+      email: staffEmail,
+      password: 'Admin@2026', // Default password
+      require_password_change: true // Flag to force password change on first login
     };
-    
-    if (linkedStaffId) {
-      payload.linked_staff_id = parseInt(linkedStaffId);
-    }
     
     await api.post('/admin/admins', payload);
     
-    toast(`Admin account created successfully! Login: ${username}`);
+    toast(`Admin privileges assigned successfully!\n\nDefault credentials:\nUsername: ${payload.username}\nPassword: Admin@2026\n\nUser must change password on first login.`, 'success');
     closeModal('createAdminModal');
     document.getElementById('createAdminForm').reset();
+    document.getElementById('ca-staff-info').style.display = 'none';
     loadAdminMgmt(); // Reload list
   } catch(e) {
     toast(e.message, 'error');
