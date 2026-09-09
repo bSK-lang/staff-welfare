@@ -1278,6 +1278,69 @@
       closeSubcategoryModal();
     }
     
+    // Show loan application success modal
+    function showLoanSuccessModal() {
+      const overlay = document.createElement('div');
+      overlay.id = 'loan-success-modal-overlay';
+      overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:10001;display:flex;align-items:center;justify-content:center;animation:fadeIn 0.3s ease;';
+      
+      const modal = document.createElement('div');
+      modal.style.cssText = 'background:white;border-radius:12px;padding:32px;max-width:500px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,0.2);text-align:center;animation:slideUp 0.3s ease;';
+      
+      modal.innerHTML = `
+        <div style="margin-bottom:20px;">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" style="margin:0 auto;">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </div>
+        
+        <h2 style="font-size:24px;font-weight:700;color:#212529;margin-bottom:12px;">Application Submitted Successfully</h2>
+        
+        <p style="font-size:15px;color:#6c757d;line-height:1.6;margin-bottom:24px;">
+          Your loan application has been submitted. You will be notified via email once it has been reviewed and approved.
+        </p>
+        
+        <button onclick="closeLoanSuccessModal()" class="btn btn-primary" style="padding:12px 32px;font-size:15px;font-weight:600;">
+          OK
+        </button>
+      `;
+      
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+      
+      // Add CSS animation styles if not already present
+      if (!document.getElementById('modal-animations')) {
+        const style = document.createElement('style');
+        style.id = 'modal-animations';
+        style.textContent = `
+          @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
+          @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+          }
+        `;
+        document.head.appendChild(style);
+      }
+    }
+    
+    // Close loan success modal
+    function closeLoanSuccessModal() {
+      const overlay = document.getElementById('loan-success-modal-overlay');
+      if (overlay) {
+        overlay.style.animation = 'fadeOut 0.2s ease';
+        setTimeout(() => {
+          overlay.remove();
+          // Reset sub-category selection and refresh dashboard
+          selectedGroupSubcategory = null;
+          loadDashboard();
+        }, 200);
+      }
+    }
+
     // Close sub-category modal
     function closeSubcategoryModal() {
       const overlay = document.getElementById('subcategory-modal-overlay');
@@ -1334,22 +1397,15 @@
               </div>
               
               <div class="form-group">
-                <label for="loan-interest">Interest Rate (%) *</label>
-                <input type="number" id="loan-interest" class="form-control" 
-                       value="10" readonly>
-                <small>Interest rate is set by the secretariat</small>
-              </div>
-              
-              <div class="form-group">
                 <label for="loan-term">Loan Term (months) *</label>
                 <input type="number" id="loan-term" class="form-control" 
                        min="1" max="60" required value="12">
               </div>
               
               <div class="form-group">
-                <label for="loan-notes">Purpose / Notes</label>
-                <textarea id="loan-notes" class="form-control" rows="3" 
-                          placeholder="Describe the purpose of this loan..."></textarea>
+                <label for="loan-notes">Purpose / Notes *</label>
+                <textarea id="loan-notes" class="form-control" rows="3" required
+                          placeholder="Describe the reason for this loan..."></textarea>
               </div>
               
               <div class="info-box">
@@ -1418,26 +1474,18 @@
           user_id: UID,
           category_id: finalCategoryId,
           amount_disbursed: parseFloat(document.getElementById('loan-amount').value),
-          interest_rate: parseFloat(document.getElementById('loan-interest').value),
+          interest_rate: 10, // Default interest rate set by system
           loan_term_months: parseInt(document.getElementById('loan-term').value),
           notes: document.getElementById('loan-notes').value
         };
         
         await api.post('/loans', data);
         
-        successEl.textContent = 'Loan application submitted successfully! The secretariat will review your request.';
-        successEl.style.display = 'block';
+        // Close the loan application modal
+        closeModal();
         
-        // Reset form and clear sub-category selection
-        e.target.reset();
-        selectedGroupSubcategory = null;
-        document.getElementById('group-subcategory-display').style.display = 'none';
-        
-        // Close modal after 3 seconds
-        setTimeout(() => {
-          closeModal();
-          loadDashboard(); // Refresh dashboard
-        }, 3000);
+        // Show success modal
+        showLoanSuccessModal();
         
       } catch (err) {
         errorEl.textContent = err.message;
