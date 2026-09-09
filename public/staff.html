@@ -1397,56 +1397,58 @@
               
               <h4 style="font-size:14px;font-weight:600;color:#495057;margin:20px 0 12px;">Personal Information</h4>
               
-              <div class="form-row">
-                <div class="form-group" style="max-width:300px;">
+              <h4 style="font-size:14px;font-weight:600;color:#495057;margin:20px 0 12px;">Personal Information</h4>
+              
+              <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div class="form-group">
                   <label for="surname">Surname *</label>
                   <input type="text" id="surname" class="form-control" 
                          value="${profile.surname || ''}" required
                          oninput="capitalizeNames(this)">
                 </div>
-              </div>
-              
-              <div class="form-group" style="max-width:300px;">
-                <label for="other-names">Other Names *</label>
-                <input type="text" id="other-names" class="form-control" 
-                       value="${profile.other_names || ''}" required
-                       oninput="capitalizeNames(this)">
-              </div>
-              
-              <div class="form-row">
-                <div class="form-group" style="max-width:250px;">
-                  <label for="phone">Phone Number</label>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <span style="font-weight:600;color:#495057;">+233</span>
-                    <input type="tel" id="phone" class="form-control" 
-                           value="${(profile.phone || '').replace('+233', '').trim()}"
-                           maxlength="9" pattern="[0-9]{9}"
-                           placeholder="539082001"
-                           oninput="this.value = this.value.replace(/[^0-9]/g, '')">
-                  </div>
-                  <small style="color:#6c757d;font-size:11px;">9 digits only</small>
+                
+                <div class="form-group">
+                  <label for="other-names">Other Names *</label>
+                  <input type="text" id="other-names" class="form-control" 
+                         value="${profile.other_names || ''}" required
+                         oninput="capitalizeNames(this)">
                 </div>
               </div>
               
-              <div class="form-row">
-                <div class="form-group" style="max-width:300px;">
+              <div class="form-group" style="max-width:350px;">
+                <label for="phone">Phone Number</label>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="font-weight:600;color:#495057;padding:8px 12px;background:#f8f9fa;border:1px solid #dee2e6;border-radius:6px;">+233</span>
+                  <input type="tel" id="phone" class="form-control" 
+                         value="${(profile.phone || '').replace('+233', '').trim()}"
+                         maxlength="9" pattern="[0-9]{9}"
+                         placeholder="539082001"
+                         oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                </div>
+                <small style="color:#6c757d;font-size:11px;display:block;margin-top:4px;">9 digits only</small>
+              </div>
+              
+              <h4 style="font-size:14px;font-weight:600;color:#495057;margin:24px 0 12px;">Next of Kin Information</h4>
+              
+              <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;">
+                <div class="form-group">
                   <label for="next-of-kin">Next of Kin</label>
                   <input type="text" id="next-of-kin" class="form-control" 
                          value="${profile.next_of_kin || ''}" placeholder="Full name"
                          oninput="capitalizeNames(this)">
                 </div>
                 
-                <div class="form-group" style="max-width:250px;">
+                <div class="form-group">
                   <label for="next-of-kin-contact">Next of Kin Contact</label>
                   <div style="display:flex;align-items:center;gap:8px;">
-                    <span style="font-weight:600;color:#495057;">+233</span>
+                    <span style="font-weight:600;color:#495057;padding:8px 12px;background:#f8f9fa;border:1px solid #dee2e6;border-radius:6px;">+233</span>
                     <input type="tel" id="next-of-kin-contact" class="form-control"
                            value="${(profile.next_of_kin_contact || '').replace('+233', '').trim()}"
                            maxlength="9" pattern="[0-9]{9}"
                            placeholder="539082001"
                            oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                   </div>
-                  <small style="color:#6c757d;font-size:11px;">9 digits only</small>
+                  <small style="color:#6c757d;font-size:11px;display:block;margin-top:4px;">9 digits only</small>
                 </div>
               </div>
               
