@@ -1736,11 +1736,16 @@
         
         // Reload the profile to get fresh data including the new picture
         const updatedProfile = await api.get(`/profile/${UID}`);
+        console.log('Reloaded profile after upload:', updatedProfile);
+        console.log('Profile picture URL:', updatedProfile.profile_picture ? 'Present (' + updatedProfile.profile_picture.substring(0, 50) + '...)' : 'Not present');
         
         // Update profile picture in header immediately
         const profilePicEl = document.getElementById('profile-pic');
         if (updatedProfile.profile_picture) {
+          console.log('Updating profile picture in header');
           profilePicEl.innerHTML = `<img src="${updatedProfile.profile_picture}" style="width:100%;height:100%;object-fit:cover;">`;
+        } else {
+          console.log('No profile picture in reloaded data');
         }
         
         // Refresh dashboard after 2 seconds
