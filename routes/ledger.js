@@ -87,8 +87,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const interest        = dividend * profit;
     // Accrued Benefit = Accrued_Benefit + Monthly_Contribution + Interest
     const accruedBenefit  = accruedBase + contributions + interest;
-    // Revised Accrued Benefit = Accrued Benefit - Loan_Balance
-    const revisedAccrued  = Math.max(0, accruedBenefit - loanBalance);
+    // Revised Accrued Benefit = Accrued Benefit - Loan_Balance (allow negatives)
+    const revisedAccrued  = accruedBenefit - loanBalance;
 
     // Monthly breakdown
     const monthly = await db.prepare(`

@@ -1049,7 +1049,7 @@ router.get('/ledger/staff', async (req, res) => {
       // Calculate accrued benefit
       const contributions = mc?.t || 0;
       const accruedBenefit = contributions; // Can add interest calculation later
-      const revisedAccruedBenefit = Math.max(0, accruedBenefit - loanBalance);
+      const revisedAccruedBenefit = accruedBenefit - loanBalance; // Allow negative values
 
       rows.push({
         ...s,

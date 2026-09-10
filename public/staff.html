@@ -142,6 +142,28 @@
         height: 20px;
       }
     }
+    
+    /* Danger styles for deficit scenarios */
+    .summary-card.danger, .metric-card.danger {
+      background: #fee2e2;
+      border-color: #fecaca;
+      color: #dc2626;
+    }
+    
+    .info-box.danger {
+      background: #fee2e2;
+      border-left: 4px solid #dc2626;
+      color: #7f1d1d;
+    }
+    
+    .breakdown-row.danger .breakdown-value {
+      color: #dc2626;
+      font-weight: bold;
+    }
+    
+    .text-danger {
+      color: #dc2626;
+    }
   </style>
 </head>
 <body>
@@ -411,9 +433,20 @@
         const ledger = await api.get(`/ledger/${UID}`);
         const s = ledger.summary;
 
-        // Update metrics
+        // Update metrics with conditional styling for negative revised accrued benefit
         document.getElementById('metric-accrued').textContent = fmtCurrency(s.accrued_benefit);
-        document.getElementById('metric-revised').textContent = fmtCurrency(s.revised_accrued);
+        const revisedElement = document.getElementById('metric-revised');
+        revisedElement.textContent = fmtCurrency(s.revised_accrued);
+        
+        // Add visual indication for negative revised accrued benefit
+        const revisedCard = revisedElement.closest('.metric-card');
+        if (s.revised_accrued < 0) {
+          revisedCard.classList.remove('primary');
+          revisedCard.classList.add('danger');
+        } else {
+          revisedCard.classList.remove('danger');
+          revisedCard.classList.add('primary');
+        }
         document.getElementById('metric-contributions').textContent = fmtCurrency(s.monthly_contribution_total);
         document.getElementById('metric-loans').textContent = fmtCurrency(s.loan_balance);
 
@@ -1060,17 +1093,25 @@
       try {
         const ledger = await api.get(`/ledger/${UID}`);
         const s = ledger.summary;
+        const isNegative = s.revised_accrued < 0;
+        const cardClass = isNegative ? 'danger' : 'primary';
+        const statusText = isNegative ? 'Deficit (Outstanding Loans Exceed Accrued Benefits)' : 'Available for Withdrawal';
         
         let html = `
           <div class="modal-section">
-            <div class="summary-card primary">
+            <div class="summary-card ${cardClass}">
               <div class="summary-label">Revised Accrued Benefit</div>
               <div class="summary-value">${fmtCurrency(s.revised_accrued)}</div>
+              <div class="summary-desc">${statusText}</div>
             </div>
             
             <div class="description">
               <p><strong>What is Revised Accrued Benefit?</strong></p>
-              <p>This is your total accrued benefit after deducting any outstanding loan balances. It represents the actual amount you would receive if you were to withdraw your benefits today.</p>
+              <p>This is your total accrued benefit after deducting any outstanding loan balances.</p>
+              ${isNegative ? 
+                '<p style="color: var(--danger);"><strong>Note:</strong> A negative value means your outstanding loan balance exceeds your accrued benefits. You will need to make loan repayments or additional contributions to restore a positive balance.</p>' :
+                '<p>It represents the actual amount you would receive if you were to withdraw your benefits today.</p>'
+              }
             </div>
             
             <div class="breakdown-table">
@@ -1082,14 +1123,14 @@
                 <div class="breakdown-label">- Outstanding Loan Balance</div>
                 <div class="breakdown-value">${fmtCurrency(s.loan_balance)}</div>
               </div>
-              <div class="breakdown-row total primary">
+              <div class="breakdown-row total ${cardClass}">
                 <div class="breakdown-label"><strong>Revised Accrued Benefit</strong></div>
                 <div class="breakdown-value"><strong>${fmtCurrency(s.revised_accrued)}</strong></div>
               </div>
             </div>
             
             <div class="info-box">
-              <strong>Note:</strong> The revised accrued benefit is automatically calculated by subtracting your outstanding loan balances from your total accrued benefit.
+              <strong>Note:</strong> The revised accrued benefit is automatically calculated by subtracting your outstanding loan balances from your total accrued benefit. ${isNegative ? 'Negative values indicate you owe more than your current accrued benefits.' : ''}
             </div>
           </div>
         `;
@@ -1108,47 +1149,93 @@
       try {
         const ledger = await api.get(`/ledger/${UID}`);
         const s = ledger.summary;
+        const isNegative = s.revised_accrued < 0;
         
-        let html = `
-          <div class="modal-section">
-            <div class="summary-card primary">
-              <div class="summary-label">Available for Withdrawal</div>
-              <div class="summary-value">${fmtCurrency(s.revised_accrued)}</div>
-            </div>
-            
-            <form id="benefits-request-form" onsubmit="submitBenefitsRequest(event)">
+        let html;
+        
+        if (isNegative) {
+          // Show deficit notice instead of withdrawal form
+          html = `
+            <div class="modal-section">
+              <div class="summary-card danger">
+                <div class="summary-label">Current Balance Status</div>
+                <div class="summary-value">${fmtCurrency(s.revised_accrued)}</div>
+                <div class="summary-desc">Deficit - Outstanding Loans Exceed Benefits</div>
+              </div>
+              
+              <div class="info-box danger">
+                <strong>⚠️ Withdrawal Not Available</strong>
+                <p>You cannot request benefit withdrawals at this time because your outstanding loan balance (${fmtCurrency(s.loan_balance)}) exceeds your accrued benefits (${fmtCurrency(s.accrued_benefit)}).</p>
+              </div>
+              
+              <div class="breakdown-table">
+                <div class="breakdown-row positive">
+                  <div class="breakdown-label">Accrued Benefit</div>
+                  <div class="breakdown-value">${fmtCurrency(s.accrued_benefit)}</div>
+                </div>
+                <div class="breakdown-row negative">
+                  <div class="breakdown-label">Outstanding Loan Balance</div>
+                  <div class="breakdown-value">${fmtCurrency(s.loan_balance)}</div>
+                </div>
+                <div class="breakdown-row total danger">
+                  <div class="breakdown-label"><strong>Current Balance</strong></div>
+                  <div class="breakdown-value"><strong>${fmtCurrency(s.revised_accrued)}</strong></div>
+                </div>
+              </div>
+              
               <div class="info-box">
-                <strong>Benefit Withdrawal Request</strong>
-                <p>You can request to withdraw from your revised accrued benefit. The secretariat will review your request and process it accordingly.</p>
+                <strong>Next Steps:</strong>
+                <ul>
+                  <li>Make loan repayments to reduce your outstanding balance</li>
+                  <li>Continue making monthly contributions to increase your accrued benefits</li>
+                  <li>Once your accrued benefits exceed loan balances, withdrawals will become available</li>
+                </ul>
+              </div>
+            </div>
+          `;
+        } else {
+          // Show normal withdrawal form
+          html = `
+            <div class="modal-section">
+              <div class="summary-card primary">
+                <div class="summary-label">Available for Withdrawal</div>
+                <div class="summary-value">${fmtCurrency(s.revised_accrued)}</div>
               </div>
               
-              <div class="form-group">
-                <label for="benefit-amount">Amount to Withdraw *</label>
-                <input type="number" id="benefit-amount" class="form-control" 
-                       min="1" max="${s.revised_accrued}" step="0.01" required 
-                       placeholder="0.00">
-                <small>Maximum available: ${fmtCurrency(s.revised_accrued)}</small>
-              </div>
-              
-              <div class="form-group">
-                <label for="benefit-reason">Reason for Request *</label>
-                <textarea id="benefit-reason" class="form-control" rows="4" required
-                          placeholder="Please provide a reason for this withdrawal request..."></textarea>
-              </div>
-              
-              <div class="form-actions">
-                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-                <button type="submit" class="btn btn-primary">
-                  <span id="benefit-submit-text">Submit Request</span>
-                  <span id="benefit-submit-loader" class="spinner" style="display:none;"></span>
-                </button>
-              </div>
-              
-              <div id="benefit-error" class="error-message" style="display:none;"></div>
-              <div id="benefit-success" class="success-message" style="display:none;"></div>
-            </form>
-          </div>
-        `;
+              <form id="benefits-request-form" onsubmit="submitBenefitsRequest(event)">
+                <div class="info-box">
+                  <strong>Benefit Withdrawal Request</strong>
+                  <p>You can request to withdraw from your revised accrued benefit. The secretariat will review your request and process it accordingly.</p>
+                </div>
+                
+                <div class="form-group">
+                  <label for="benefit-amount">Amount to Withdraw *</label>
+                  <input type="number" id="benefit-amount" class="form-control" 
+                         min="1" max="${s.revised_accrued}" step="0.01" required 
+                         placeholder="0.00">
+                  <small>Maximum available: ${fmtCurrency(s.revised_accrued)}</small>
+                </div>
+                
+                <div class="form-group">
+                  <label for="benefit-reason">Reason for Request *</label>
+                  <textarea id="benefit-reason" class="form-control" rows="4" required
+                            placeholder="Please provide a reason for this withdrawal request..."></textarea>
+                </div>
+                
+                <div class="form-actions">
+                  <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                  <button type="submit" class="btn btn-primary">
+                    <span id="benefit-submit-text">Submit Request</span>
+                    <span id="benefit-submit-loader" class="spinner" style="display:none;"></span>
+                  </button>
+                </div>
+                
+                <div id="benefit-error" class="error-message" style="display:none;"></div>
+                <div id="benefit-success" class="success-message" style="display:none;"></div>
+              </form>
+            </div>
+          `;
+        }
         
         document.getElementById('modal-content').innerHTML = html;
       } catch (e) {

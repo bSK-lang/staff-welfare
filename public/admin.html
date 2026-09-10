@@ -3088,7 +3088,7 @@ async function loadStaffLedger() {
             <td class="text-right text-danger fw-bold">${fmtCurrency(s.loan_balance || 0)}</td>
             <td class="text-right">${fmtCurrency(s.benefits_withdrawn || 0)}</td>
             <td class="text-right text-primary fw-bold">${fmtCurrency(s.accrued_benefit || 0)}</td>
-            <td class="text-right text-success fw-bold">${fmtCurrency(s.revised_accrued_benefit || 0)}</td>
+            <td class="text-right fw-bold ${(s.revised_accrued_benefit || 0) < 0 ? 'text-danger' : 'text-success'}">${fmtCurrency(s.revised_accrued_benefit || 0)}</td>
           </tr>`;
         }).join('')
       : '<tr><td colspan="8" class="table-empty">No staff data</td></tr>';
