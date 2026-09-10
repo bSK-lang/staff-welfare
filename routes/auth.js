@@ -144,33 +144,87 @@ router.post('/admin-login', [
 // POST /api/auth/change-password
 const { authenticateToken } = require('../middleware/auth.js');
 router.post('/change-password', authenticateToken, [
-  body('current_password').notEmpty(),
-  body('new_password').isLength({ min: 6 })
+  body('current_password').notEmpty().withMessage('Current password is required'),
+  body('new_password').isLength({ min: 6 }).withMessage('New password must be at least 6 characters')
 ], async (req, res) => {
   const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+  if (!errors.isEmpty()) {
+    console.log('❌ Change password validation errors:', errors.array());
+    return res.status(400).json({ errors: errors.array() });
+  }
 
   const { current_password, new_password } = req.body;
   const db = getDb();
 
   try {
-    const userQuery = adaptQuery('SELECT * FROM users WHERE id = ?', [req.user.id]);
-    const user = await db.get(userQuery.sql, userQuery.params);
+    console.log(`🔐 Change password request for user ID: ${req.user.id}, type: ${req.user.type}`);
     
-    if (!bcrypt.compareSync(current_password, user.password)) {
+    let user = null;
+    let tableName = '';
+    
+    // Query the appropriate table based on user type
+    if (req.user.type === 'admin') {
+      tableName = 'admins';
+      const adminQuery = adaptQuery('SELECT * FROM admins WHERE id = ?', [req.user.id]);
+      user = await db.get(adminQuery.sql, adminQuery.params);
+      console.log(`📝 Admin user found: ${user ? 'Yes' : 'No'}`);
+    } else {
+      tableName = 'users';
+      const userQuery = adaptQuery('SELECT * FROM users WHERE id = ?', [req.user.id]);
+      user = await db.get(userQuery.sql, userQuery.params);
+      console.log(`📝 Staff user found: ${user ? 'Yes' : 'No'}`);
+    }
+    
+    if (!user) {
+      console.error(`❌ User not found in ${tableName} table for ID: ${req.user.id}`);
+      return res.status(404).json({ error: 'User account not found' });
+    }
+
+    if (!user.password) {
+      console.error(`❌ User has NULL password in ${tableName}:`, user.id);
+      return res.status(500).json({ error: 'Account setup incomplete. Please contact administrator.' });
+    }
+
+    // Verify current password
+    const passwordMatch = bcrypt.compareSync(current_password, user.password);
+    if (!passwordMatch) {
+      console.log(`❌ Current password incorrect for user ${user.id} (${req.user.type})`);
       return res.status(401).json({ error: 'Current password is incorrect' });
     }
 
+    console.log('✅ Current password verified, updating to new password...');
+
+    // Hash the new password
     const hash = bcrypt.hashSync(new_password, 12);
-    const updateQuery = adaptQuery(
-      'UPDATE users SET password = ?, must_change_password = 0, updated_at = datetime(\'now\') WHERE id = ?',
-      [hash, req.user.id]
-    );
-    await db.run(updateQuery.sql, updateQuery.params);
+    
+    // Update password and clear must_change_password flag
+    const { usePostgres } = require('../database/db-adapter.js');
+    let updateQuery;
+    
+    if (usePostgres) {
+      updateQuery = adaptQuery(
+        `UPDATE ${tableName} SET password = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [hash, req.user.id]
+      );
+    } else {
+      updateQuery = adaptQuery(
+        `UPDATE ${tableName} SET password = ?, must_change_password = 0, updated_at = datetime('now') WHERE id = ?`,
+        [hash, req.user.id]
+      );
+    }
+    
+    const result = await db.run(updateQuery.sql, updateQuery.params);
+    console.log(`✅ Password updated successfully for ${req.user.type} user ${req.user.id}, rows affected: ${result.changes || 'unknown'}`);
 
     res.json({ message: 'Password changed successfully' });
   } catch (err) {
-    res.status(500).json({ error: 'Server error' });
+    console.error('❌ Change password error:', err);
+    console.error('Error stack:', err.stack);
+    console.error('Request user:', req.user);
+    res.status(500).json({ 
+      error: 'Server error during password change. Please try again.',
+      debug: process.env.NODE_ENV === 'production' ? undefined : err.message
+    });
   }
 });
 
