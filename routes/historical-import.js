@@ -186,7 +186,7 @@ router.post('/loans', authenticateToken, requireAdmin, upload.single('file'), as
         const staff_id = String(row['Staff ID'] || row['staff_id'] || '').trim();
         const category = String(row['Category'] || row['category'] || '').trim();
         const amount_disbursed = parseFloat(row['Amount Disbursed'] || row['amount_disbursed'] || row['Amount'] || 0);
-        const interest_rate = parseFloat(row['Interest Rate'] || row['interest_rate'] || 10);
+        const interest_rate = parseFloat(row['Interest Rate'] || row['interest_rate'] || 10) / 100; // Convert percentage to decimal
         const loan_term_months = parseInt(row['Term (Months)'] || row['loan_term_months'] || row['Term'] || 12);
         const status = String(row['Status'] || row['status'] || 'active').toLowerCase();
         const notes = String(row['Notes'] || row['notes'] || '').trim();

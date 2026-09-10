@@ -121,11 +121,11 @@ router.post('/', authenticateToken, [
     // Staff cannot set interest rate - always use system default
     if (req.user.type === 'staff') {
       const defaultRate = await db.prepare("SELECT value FROM system_settings WHERE key = 'default_interest_rate'").get();
-      interest_rate = defaultRate ? parseFloat(defaultRate.value) : 10;
+      interest_rate = defaultRate ? parseFloat(defaultRate.value) : 0.10; // Default to 0.10 (10%) in decimal format
     } else if (!interest_rate) {
       // Admin didn't provide rate, use default
       const defaultRate = await db.prepare("SELECT value FROM system_settings WHERE key = 'default_interest_rate'").get();
-      interest_rate = defaultRate ? parseFloat(defaultRate.value) : 10;
+      interest_rate = defaultRate ? parseFloat(defaultRate.value) : 0.10; // Default to 0.10 (10%) in decimal format
     }
 
     // Calculate amount received (using interest rate as decimal, not percentage)

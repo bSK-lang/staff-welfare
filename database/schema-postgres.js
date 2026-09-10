@@ -316,7 +316,7 @@ async function initializeDatabase() {
     const setCount = await getQuery('SELECT COUNT(*) as count FROM system_settings');
     if (parseInt(setCount.count) === 0) {
       await query(`INSERT INTO system_settings (key, value, description) VALUES ($1, $2, $3)`,
-        ['default_interest_rate', '10', 'Default loan interest rate (%)']);
+        ['default_interest_rate', '0.10', 'Default loan interest rate (decimal format, e.g., 0.10 for 10%)']);
       await query(`INSERT INTO system_settings (key, value, description) VALUES ($1, $2, $3)`,
         ['default_loan_term', '12', 'Default loan term in months']);
       await query(`INSERT INTO system_settings (key, value, description) VALUES ($1, $2, $3)`,

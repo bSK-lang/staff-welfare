@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5"/>
-  <title>Staff Portal � RMU Staff Welfare Fund</title>
+  <title>Staff Portal - RMU Staff Welfare Fund</title>
   <link rel="icon" type="image/svg+xml" href="/images/favicon.svg"/>
   <link rel="stylesheet" href="/css/main.css"/>
   <style>
@@ -161,7 +161,7 @@
         <div class="profile-info">
           <div style="font-size: 11px; opacity: 0.85; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.5px;">Welcome</div>
           <h1 id="user-full-name">Staff Member</h1>
-          <p class="last-login">Last login <span id="last-login">�</span></p>
+          <p class="last-login">Last login <span id="last-login"> - </span></p>
         </div>
       </div>
       <div class="profile-right">
@@ -196,7 +196,7 @@
       <section style="margin: 24px 0;">
         <div style="display:inline-flex;align-items:center;gap:12px;background:white;padding:12px 20px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
           <span style="color:#6b8fa3;font-size:14px;">Welfare ID</span>
-          <strong id="staff-number" style="color:#1a5276;font-size:16px;">�</strong>
+          <strong id="staff-number" style="color:#1a5276;font-size:16px;"> - </strong>
         </div>
       </section>
 
@@ -204,24 +204,24 @@
       <section class="metrics-grid">
         <div class="metric-card success">
           <div class="metric-label">CONTRIBUTIONS TO DATE</div>
-          <div class="metric-value" id="metric-contributions">GH?0.00</div>
+          <div class="metric-value" id="metric-contributions">GHC 0.00</div>
           <div class="metric-desc">2026 scheme year</div>
         </div>
         
         <div class="metric-card accent">
           <div class="metric-label">ACCRUED BENEFIT</div>
-          <div class="metric-value" id="metric-accrued">GH?0.00</div>
+          <div class="metric-value" id="metric-accrued">GHC 0.00</div>
         </div>
         
         <div class="metric-card warning">
           <div class="metric-label">LOAN BALANCE</div>
-          <div class="metric-value" id="metric-loans">GH?0.00</div>
+          <div class="metric-value" id="metric-loans">GHC 0.00</div>
           <div class="metric-desc" id="loan-count">0 facilities on file</div>
         </div>
         
         <div class="metric-card primary">
           <div class="metric-label">REVISED ACCRUED BENEFIT</div>
-          <div class="metric-value" id="metric-revised">GH?0.00</div>
+          <div class="metric-value" id="metric-revised">GHC 0.00</div>
           <div class="metric-desc">After outstanding loans</div>
         </div>
       </section>
@@ -887,7 +887,7 @@
               <tr>
                 <td>${l.category_name}</td>
                 <td class="amount">${fmtCurrency(l.amount_disbursed)}</td>
-                <td>${l.interest_rate}%</td>
+                <td>${(l.interest_rate * 100).toFixed(1)}%</td>
                 <td class="amount primary">${fmtCurrency(l.amount_received)}</td>
                 <td><span class="badge badge-${l.status}">${l.status}</span></td>
                 <td>${formatDate(l.disbursement_date)}</td>
@@ -1208,6 +1208,40 @@
       const selectedOption = select.options[select.selectedIndex];
       const categoryName = selectedOption.getAttribute('data-name');
       
+      // Define maximum limits for each category
+      const maxLimits = {
+        'Emergency': 10000,
+        'Long Term': 20000,
+        'Vehicle': 100000,
+        'Construction': 200000,
+        'Group': 10000
+      };
+      
+      // Update amount field max attribute and helper text
+      const amountInput = document.getElementById('loan-amount');
+      const helperDiv = document.getElementById('amount-helper');
+      const helperCategory = document.getElementById('helper-category');
+      const helperMax = document.getElementById('helper-max');
+      
+      if (categoryName && maxLimits[categoryName]) {
+        const maxLimit = maxLimits[categoryName];
+        amountInput.setAttribute('max', maxLimit);
+        amountInput.setAttribute('data-category', categoryName);
+        amountInput.setAttribute('data-max-limit', maxLimit);
+        
+        helperCategory.textContent = categoryName;
+        helperMax.textContent = `GHC ${maxLimit.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        helperDiv.style.display = 'block';
+        
+        // Validate current amount if already entered
+        validateLoanAmount();
+      } else {
+        helperDiv.style.display = 'none';
+        amountInput.removeAttribute('max');
+        amountInput.removeAttribute('data-category');
+        amountInput.removeAttribute('data-max-limit');
+      }
+      
       if (categoryName === 'Group') {
         // Open sub-category modal
         openGroupSubcategoryModal();
@@ -1341,13 +1375,40 @@
       }
     }
 
+    // Validate loan amount against category limits
+    function validateLoanAmount() {
+      const amountInput = document.getElementById('loan-amount');
+      const errorDiv = document.getElementById('amount-error');
+      const errorMax = document.getElementById('error-max');
+      const errorCategory = document.getElementById('error-category');
+      
+      const amount = parseFloat(amountInput.value);
+      const maxLimit = parseFloat(amountInput.getAttribute('data-max-limit'));
+      const categoryName = amountInput.getAttribute('data-category');
+      
+      if (!amount || !maxLimit || !categoryName) {
+        errorDiv.style.display = 'none';
+        return true;
+      }
+      
+      if (amount > maxLimit) {
+        errorMax.textContent = `GHC ${maxLimit.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        errorCategory.textContent = categoryName;
+        errorDiv.style.display = 'block';
+        return false;
+      } else {
+        errorDiv.style.display = 'none';
+        return true;
+      }
+    }
+
     // Calculate interest rate based on loan term
     function getInterestRate(term) {
-      if (term <= 6) return 5;
-      if (term <= 12) return 10;
-      if (term <= 24) return 15;
-      if (term <= 36) return 18;
-      if (term <= 48) return 20;
+      if (term <= 6) return 0.05;   // 5% as decimal
+      if (term <= 12) return 0.10;  // 10% as decimal
+      if (term <= 24) return 0.15;  // 15% as decimal
+      if (term <= 36) return 0.18;  // 18% as decimal
+      if (term <= 48) return 0.20;  // 20% as decimal
       return null; // Invalid term
     }
     
@@ -1375,13 +1436,13 @@
       // Only calculate if both values are valid
       if (amount > 0 && term > 0) {
         const rate = getInterestRate(term);
-        const interest = amount * (rate / 100);
+        const interest = amount * rate; // rate is already decimal
         const total = amount + interest;
         const monthly = total / term;
         
         // Update summary display
         document.getElementById('summary-principal').textContent = fmtCurrency(amount);
-        document.getElementById('summary-rate').textContent = rate + '%';
+        document.getElementById('summary-rate').textContent = (rate * 100).toFixed(1) + '%'; // Convert back to percentage for display
         document.getElementById('summary-interest').textContent = fmtCurrency(interest);
         document.getElementById('summary-total').textContent = fmtCurrency(total);
         document.getElementById('summary-monthly').textContent = fmtCurrency(monthly);
@@ -1445,7 +1506,13 @@
                 <label for="loan-amount">Amount Requested *</label>
                 <input type="number" id="loan-amount" class="form-control" 
                        min="1" step="0.01" required placeholder="0.00"
-                       oninput="calculateLoanSummary()">
+                       oninput="validateLoanAmount(); calculateLoanSummary();">
+                <div id="amount-helper" style="display:none;color:#6c757d;font-size:13px;margin-top:6px;">
+                  Maximum amount for <span id="helper-category"></span> loans is <strong id="helper-max"></strong>
+                </div>
+                <div id="amount-error" style="display:none;color:#dc3545;font-size:13px;margin-top:6px;padding:8px;background:#fff5f5;border:1px solid #ffcdd2;border-radius:6px;">
+                  <strong>Amount Limit Exceeded:</strong> The requested amount exceeds the maximum allowed limit of <strong id="error-max"></strong> for <span id="error-category"></span> loans.
+                </div>
               </div>
               
               <div class="form-group">
@@ -1535,6 +1602,13 @@
       const submitLoader = document.getElementById('submit-loader');
       const errorEl = document.getElementById('loan-error');
       const successEl = document.getElementById('loan-success');
+      
+      // Validate loan amount before submission
+      if (!validateLoanAmount()) {
+        errorEl.textContent = 'Please correct the amount error before submitting.';
+        errorEl.style.display = 'block';
+        return;
+      }
       
       // Disable submit button
       submitBtn.disabled = true;
