@@ -467,6 +467,51 @@ a:hover { text-decoration: underline; }
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
+/* Membership Applications - Sticky Header and Scrollable Content */
+#sec-applications .card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 120px); /* Adjust based on your layout */
+}
+
+#sec-applications .card-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+#sec-applications .table-wrap {
+  flex: 1;
+  max-height: 500px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+#sec-applications table {
+  position: relative;
+}
+
+#sec-applications thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--card);
+  border-bottom: 2px solid var(--border);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Dark mode compatibility for Membership Applications sticky elements */
+[data-theme="dark"] #sec-applications .card-header,
+[data-theme="dark"] #sec-applications thead th {
+  background: var(--card);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
 /* Show scrollbar for tables on desktop */
 @media (min-width: 769px) {
   .table-wrap {
@@ -932,6 +977,15 @@ tbody tr:last-child td { border-bottom: none; }
   }
   
   #sec-staff .table-wrap {
+    max-height: 400px; /* Smaller scrollable area on mobile */
+  }
+  
+  /* Membership Applications mobile adjustments */
+  #sec-applications .card {
+    max-height: calc(100vh - 80px); /* Smaller on mobile */
+  }
+  
+  #sec-applications .table-wrap {
     max-height: 400px; /* Smaller scrollable area on mobile */
   }
   
