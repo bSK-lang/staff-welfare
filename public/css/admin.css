@@ -384,6 +384,34 @@ a:hover { text-decoration: underline; }
 /* ── Tables ──────────────────────────────────────────────────────────────── */
 .table-wrap { overflow-x: auto; }
 
+/* Per-Staff Financial Summary - Fixed Header with Scrollable Body */
+#sec-staff-ledger .table-wrap {
+  max-height: 600px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+#sec-staff-ledger table {
+  position: relative;
+}
+
+#sec-staff-ledger thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--card);
+  border-bottom: 2px solid var(--border);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Ensure dark mode compatibility for sticky header */
+[data-theme="dark"] #sec-staff-ledger thead th {
+  background: var(--card);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
 /* Show scrollbar for tables on desktop */
 @media (min-width: 769px) {
   .table-wrap {
@@ -830,6 +858,13 @@ tbody tr:last-child td { border-bottom: none; }
     -webkit-overflow-scrolling: touch;
     margin: 0 -12px;
     padding: 0 12px;
+  }
+  
+  /* Per-Staff Financial Summary mobile adjustments - preserve sticky header */
+  #sec-staff-ledger .table-wrap {
+    max-height: 500px; /* Slightly smaller on mobile */
+    margin: 0;
+    padding: 0;
   }
   
   /* Make tables more compact on mobile */
