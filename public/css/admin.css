@@ -429,7 +429,7 @@ a:hover { text-decoration: underline; }
 }
 
 /* Make search bar also sticky below the header */
-#sec-staff .card-header + div[style*="padding: 12px 20px"] {
+#sec-staff .card-header + div[style*="padding: 8px 20px"] {
   position: sticky;
   top: 72px; /* Adjust based on card-header height */
   z-index: 19;
@@ -461,7 +461,7 @@ a:hover { text-decoration: underline; }
 
 /* Dark mode compatibility for Staff Accounts sticky elements */
 [data-theme="dark"] #sec-staff .card-header,
-[data-theme="dark"] #sec-staff .card-header + div[style*="padding: 12px 20px"],
+[data-theme="dark"] #sec-staff .card-header + div[style*="padding: 8px 20px"],
 [data-theme="dark"] #sec-staff thead th {
   background: var(--card);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
@@ -927,7 +927,7 @@ tbody tr:last-child td { border-bottom: none; }
     max-height: calc(100vh - 80px); /* Smaller on mobile */
   }
   
-  #sec-staff .card-header + div[style*="padding: 12px 20px"] {
+  #sec-staff .card-header + div[style*="padding: 8px 20px"] {
     top: 56px; /* Adjust for smaller header on mobile */
   }
   
