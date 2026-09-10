@@ -38,9 +38,9 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     // Compute live balance for each loan using new formula
     const enriched = loans.map(loan => {
       const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
-      // New formula: loan_balance = loan_disbursed * (1 + interest_rate)
-      // where interest_rate is stored as decimal
-      const newLoanBalance = loan.amount_disbursed * (1 + (loan.interest_rate || 0));
+      // New formula: loan_balance = loan_disbursed * (1 + (interest_rate)/100)
+      // where interest_rate is stored as whole number percentage (e.g., 10 for 10%)
+      const newLoanBalance = loan.amount_disbursed * (1 + (loan.interest_rate || 0) / 100);
       
       return {
         ...loan,
@@ -121,15 +121,15 @@ router.post('/', authenticateToken, [
     // Staff cannot set interest rate - always use system default
     if (req.user.type === 'staff') {
       const defaultRate = await db.prepare("SELECT value FROM system_settings WHERE key = 'default_interest_rate'").get();
-      interest_rate = defaultRate ? parseFloat(defaultRate.value) : 0.10; // Default to 0.10 (10%) in decimal format
+      interest_rate = defaultRate ? parseFloat(defaultRate.value) : 10; // Default to 10 (10%) as whole number
     } else if (!interest_rate) {
       // Admin didn't provide rate, use default
       const defaultRate = await db.prepare("SELECT value FROM system_settings WHERE key = 'default_interest_rate'").get();
-      interest_rate = defaultRate ? parseFloat(defaultRate.value) : 0.10; // Default to 0.10 (10%) in decimal format
+      interest_rate = defaultRate ? parseFloat(defaultRate.value) : 10; // Default to 10 (10%) as whole number
     }
 
-    // Calculate amount received (using interest rate as decimal, not percentage)
-    const amount_received = parseFloat(amount_disbursed) * (1 + parseFloat(interest_rate));
+    // Calculate amount received (using interest rate as percentage, dividing by 100)
+    const amount_received = parseFloat(amount_disbursed) * (1 + parseFloat(interest_rate) / 100);
 
     const status = req.user.type === 'admin' ? 'active' : 'pending';
 

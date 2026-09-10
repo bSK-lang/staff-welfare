@@ -52,9 +52,9 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       loanRecovered += rep.recovered;
       loanRefunded += rep.refunded;
       
-      // New loan balance formula: loan_disbursed * (1 + interest_rate)
-      // where interest_rate is stored as decimal (e.g., 0.10 for 10%)
-      loanBalance += loan.amount_disbursed * (1 + (loan.interest_rate || 0));
+      // New loan balance formula: loan_disbursed * (1 + (interest_rate)/100)
+      // where interest_rate is stored as whole number percentage (e.g., 10 for 10%)
+      loanBalance += loan.amount_disbursed * (1 + (loan.interest_rate || 0) / 100);
     });
 
     // Ensure loan balance is not negative

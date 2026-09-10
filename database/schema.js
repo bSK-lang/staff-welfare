@@ -283,7 +283,7 @@ async function initializeDatabase() {
   const setCount = await getAsync('SELECT COUNT(*) as count FROM system_settings');
   if (setCount.count === 0) {
     await runAsync(`INSERT INTO system_settings (key, value, description) VALUES (?, ?, ?)`,
-      ['default_interest_rate', '0.10', 'Default loan interest rate (decimal format, e.g., 0.10 for 10%)']);
+      ['default_interest_rate', '10', 'Default loan interest rate (percentage format, e.g., 10 for 10%)']);
     await runAsync(`INSERT INTO system_settings (key, value, description) VALUES (?, ?, ?)`,
       ['default_loan_term', '12', 'Default loan term in months']);
     await runAsync(`INSERT INTO system_settings (key, value, description) VALUES (?, ?, ?)`,

@@ -1035,11 +1035,11 @@ router.get('/ledger/staff', async (req, res) => {
         WHERE user_id=? AND status IN ('active','closed')
       `).all(s.id);
       
-      // Calculate loan balance using new formula: loan_disbursed * (1 + interest_rate)
-      // where interest_rate is now stored as decimal (e.g., 0.10 for 10%)
+      // Calculate loan balance using new formula: loan_disbursed * (1 + (interest_rate)/100)
+      // where interest_rate is now stored as whole number percentage (e.g., 10 for 10%)
       let loanBalance = 0;
       loanDetails.forEach(loan => {
-        loanBalance += loan.amount_disbursed * (1 + (loan.interest_rate || 0));
+        loanBalance += loan.amount_disbursed * (1 + (loan.interest_rate || 0) / 100);
       });
       loanBalance = Math.max(0, loanBalance);
       

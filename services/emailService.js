@@ -616,7 +616,7 @@ async function sendAdminPrivilegesGranted(recipientEmail, fullName, adminUsernam
  */
 function calculateMonthlyPayment(principal, annualRate, months) {
   if (annualRate === 0) return principal / months;
-  const monthlyRate = annualRate / 12; // annualRate is already decimal (e.g., 0.10 for 10%)
+  const monthlyRate = (annualRate / 100) / 12; // annualRate is now whole number (e.g., 10 for 10%), so divide by 100 first
   return (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
 }
 
@@ -668,7 +668,7 @@ function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, intere
                   </tr>
                   <tr>
                     <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Interest Rate</td>
-                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${(interestRate * 100).toFixed(1)}% per annum</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${interestRate.toFixed(1)}% per annum</td>
                   </tr>
                   <tr>
                     <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Repayment Period</td>
@@ -742,7 +742,7 @@ We are pleased to inform you that your loan application has been approved and is
 LOAN SUMMARY:
 Loan Category: ${categoryName}
 Approved Amount: GHC ${approvedAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-Interest Rate: ${(interestRate * 100).toFixed(1)}% per annum
+Interest Rate: ${interestRate.toFixed(1)}% per annum
 Repayment Period: ${loanTermMonths} months
 Interest Charges: GHC ${interestAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 
