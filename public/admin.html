@@ -1611,8 +1611,13 @@ const sectionTitles = {
 
 const _origShow = showSection;
 window.showSection = function(id) {
+  // Call the original showSection function from ui.js first
   _origShow(id);
+  
+  // Update the topbar title
   document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin Dashboard';
+  
+  // Load section-specific data
   if (id === 'sec-dashboard')          loadDashboard();
   if (id === 'sec-pending-loans')      loadPendingLoans();
   if (id === 'sec-applications')       loadApplications();
@@ -1632,30 +1637,6 @@ window.showSection = function(id) {
   }
   if (id === 'sec-staff-ledger')       loadStaffLedger();
   if (id === 'sec-audit-log')          loadAuditLog();
-  if (id === 'sec-historical-import')  loadHistoricalImport();
-  if (id === 'sec-settings')           loadSettings();
-  if (id === 'sec-admin-mgmt')         loadAdminMgmt();
-  _origShow(id);
-  document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin';
-  // Lazy load
-  if (id === 'sec-dashboard')          loadDashboard();
-  if (id === 'sec-pending-loans')      loadPendingLoans();
-  if (id === 'sec-applications')       loadApplications();
-  if (id === 'sec-contact-messages')   loadContactMessages();
-  if (id === 'sec-staff')              loadStaffList();
-  if (id === 'sec-contributions-mgmt') { 
-    try { loadContributionsMgmt(); } catch(e) { console.error('Contributions error:', e); }
-  }
-  if (id === 'sec-loans-mgmt') { 
-    try { loadLoansMgmt(); } catch(e) { console.error('Loans error:', e); }
-  }
-  if (id === 'sec-benefits-mgmt') { 
-    try { loadBenefitsMgmt(); } catch(e) { console.error('Benefits error:', e); }
-  }
-  if (id === 'sec-overheads-mgmt') { 
-    try { loadOverheadsMgmt(); } catch(e) { console.error('Overheads error:', e); }
-  }
-  if (id === 'sec-staff-ledger')       loadStaffLedger();
   if (id === 'sec-historical-import')  loadHistoricalImport();
   if (id === 'sec-settings')           loadSettings();
   if (id === 'sec-admin-mgmt')         loadAdminMgmt();
@@ -2575,73 +2556,87 @@ async function loadContributionsMgmt() {
   try {
     await loadStaffOptions();
     
-    // Initialize the contributions view
-    const filterElement = document.getElementById('mc-filter');
-    if (filterElement) {
-      const filter = filterElement.value;
-      if (!filter) {
-        const tableElement = document.getElementById('mc-mgmt-table');
-        if (tableElement) {
-          tableElement.innerHTML = '<tr><td colspan="5" class="table-empty">Select a staff member to view contributions</td></tr>';
-        }
-        return;
-      }
-      
-      const data = await api.get(`/contributions/${filter}`);
-      const tbody = document.getElementById('mc-mgmt-table');
-      
-      if (!tbody) {
-        console.error('Contributions table element not found');
-        return;
-      }
-      
-      // Check if data and contributions property exist
-      if (!data || !data.contributions) {
-        tbody.innerHTML = '<tr><td colspan="5" class="table-empty">Unable to load contributions</td></tr>';
-        return;
-      }
-      
-      if (data.contributions.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found for this staff member</td></tr>';
-        return;
-      }
-      
-      // Render contributions table
-      tbody.innerHTML = data.contributions.map(c => `
-        <tr>
-          <td>${c.month}</td>
-          <td class="text-right">${fmtCurrency(c.amount)}</td>
-          <td>${new Date(c.created_at).toLocaleDateString()}</td>
-          <td>${c.recorded_by_name || 'Unknown'}</td>
-          <td>
-            <button class="btn btn-sm btn-danger" onclick="deleteContribution(${c.id})">
-              Delete
-            </button>
+    // Get recent contributions data from the ledger endpoint
+    const data = await api.get('/admin/ledger');
+    const tbody = document.getElementById('mc-mgmt-table');
+    
+    if (!tbody) {
+      console.error('Contributions table element not found');
+      return;
+    }
+    
+    // Check if data exists and has staff_ledger
+    if (!data || !data.staff_ledger || !Array.isArray(data.staff_ledger)) {
+      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found</td></tr>';
+      return;
+    }
+    
+    // Extract contributions from staff ledger data
+    const staffWithContributions = data.staff_ledger.filter(s => s.contributions > 0);
+    
+    if (staffWithContributions.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found</td></tr>';
+      return;
+    }
+    
+    // Render contributions table matching the header: Date, Staff, Month, Amount, Actions
+    // Note: The ledger endpoint provides totals, not individual month entries
+    tbody.innerHTML = staffWithContributions.map(s => `
+      <tr>
+        <td>—</td>
+        <td>${s.staff_number}<br/><small style="color:var(--text-muted)">${s.surname} ${s.other_names}</small></td>
+        <td>Total</td>
+        <td class="text-right">${fmtCurrency(s.contributions)}</td>
+        <td>
+          <button class="btn btn-sm btn-primary" onclick="viewIndividualContributions(${s.id})">
+            View Details
+          </button>
+        </td>
+      </tr>
+    `).join('');
+    
+  } catch (error) {
+    console.error('Error loading contributions management:', error);
+    const tbody = document.getElementById('mc-mgmt-table');
+    if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
+    }
+    toast('Error loading contributions data', 'error');
+  }
+}
           </td>
         </tr>
       `).join('');
-    }
+    
   } catch (error) {
     console.error('Error loading contributions management:', error);
-    const tableElement = document.getElementById('mc-mgmt-table');
-    if (tableElement) {
-      tableElement.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
+    const tbody = document.getElementById('mc-mgmt-table');
+    if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
     }
+    toast('Error loading contributions data', 'error');
   }
 }
+
+// View individual contributions for a specific staff member
+async function viewIndividualContributions(staffId) {
+  try {
+    const data = await api.get(`/contributions/${staffId}`);
     
-    tbody.innerHTML = data.contributions.length
-      ? data.contributions.map(c => `<tr>
-          <td>${fmtDate(c.created_at)}</td>
-          <td>${c.staff_school_id||''}</td>
-          <td>${fmtMonth(c.month)}</td>
-          <td class="text-right fw-bold">${fmtCurrency(c.amount)}</td>
-          <td><button class="btn btn-danger btn-sm" onclick="deleteContribution(${c.id})">Delete</button></td>
-        </tr>`).join('')
-      : '<tr><td colspan="5" class="table-empty">No contributions yet</td></tr>';
-  } catch(e) { 
-    console.error('Error loading contributions:', e);
-    toast(e.message,'error'); 
+    if (!data.contributions || data.contributions.length === 0) {
+      toast('No individual contribution records found for this staff member', 'info');
+      return;
+    }
+    
+    // Create a simple modal or alert with the contribution details
+    const contributionList = data.contributions.map(c => 
+      `${fmtMonth(c.month)}: ${fmtCurrency(c.amount)} (${fmtDate(c.created_at)})`
+    ).join('\n');
+    
+    alert(`Individual Contributions:\n\n${contributionList}\n\nTotal: ${fmtCurrency(data.total)}`);
+  } catch (error) {
+    console.error('Error loading individual contributions:', error);
+    toast('Error loading individual contributions', 'error');
   }
 }
 

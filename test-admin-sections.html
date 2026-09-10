@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Sections Test</title>
+    <style>
+        .section { 
+            display: none; 
+            padding: 20px;
+            border: 1px solid #ccc;
+            margin: 10px 0;
+        }
+        .section.active { 
+            display: block; 
+            background: #f0f8ff;
+        }
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            cursor: pointer;
+        }
+        .nav-item.active {
+            background: #007bff;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>Admin Section Test</h1>
+    
+    <div>
+        <button class="nav-item active" data-section="sec-dashboard" onclick="showSection('sec-dashboard')">Dashboard</button>
+        <button class="nav-item" data-section="sec-contributions-mgmt" onclick="showSection('sec-contributions-mgmt')">Contributions</button>
+        <button class="nav-item" data-section="sec-loans-mgmt" onclick="showSection('sec-loans-mgmt')">Loans</button>
+        <button class="nav-item" data-section="sec-benefits-mgmt" onclick="showSection('sec-benefits-mgmt')">Benefits</button>
+        <button class="nav-item" data-section="sec-overheads-mgmt" onclick="showSection('sec-overheads-mgmt')">Overheads</button>
+    </div>
+
+    <div class="section active" id="sec-dashboard">
+        <h2>Dashboard Section</h2>
+        <p>This is the dashboard content. It should be visible by default.</p>
+    </div>
+
+    <div class="section" id="sec-contributions-mgmt">
+        <h2>Contributions Management</h2>
+        <p>This is the contributions management content. Should show when Contributions button is clicked.</p>
+    </div>
+
+    <div class="section" id="sec-loans-mgmt">
+        <h2>Loans Management</h2>
+        <p>This is the loans management content. Should show when Loans button is clicked.</p>
+    </div>
+
+    <div class="section" id="sec-benefits-mgmt">
+        <h2>Benefits Management</h2>
+        <p>This is the benefits management content. Should show when Benefits button is clicked.</p>
+    </div>
+
+    <div class="section" id="sec-overheads-mgmt">
+        <h2>Overheads Management</h2>
+        <p>This is the overheads management content. Should show when Overheads button is clicked.</p>
+    </div>
+
+    <script>
+        // Simplified showSection function similar to ui.js
+        function showSection(id) {
+            console.log('showSection called with id:', id);
+            
+            // Remove active class from all sections and nav items
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+            // Add active class to target section and nav item
+            const section = document.getElementById(id);
+            if (section) {
+                section.classList.add('active');
+                console.log('Section found and activated:', id);
+            } else {
+                console.error('Section not found:', id);
+            }
+
+            const navItem = document.querySelector(`.nav-item[data-section="${id}"]`);
+            if (navItem) {
+                navItem.classList.add('active');
+                console.log('Nav item found and activated:', id);
+            } else {
+                console.error('Nav item not found:', id);
+            }
+        }
+    </script>
+</body>
+</html>
