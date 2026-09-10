@@ -100,6 +100,10 @@ async function initializeDatabase() {
   console.log('🔄 Initializing PostgreSQL database...');
 
   try {
+    // Create the connection pool first
+    const pool = getPool();
+    console.log('✅ PostgreSQL pool created');
+    
     // In Vercel, just verify connection and return immediately
     // Don't do ANY queries - just get the pool
     if (process.env.VERCEL) {
@@ -107,8 +111,14 @@ async function initializeDatabase() {
       return getDb();
     }
     
-    // Quick connection test for other environments
-    const testQuery = await query('SELECT NOW() as time');
+    // Quick connection test for other environments with timeout
+    console.log('🔍 Testing PostgreSQL connection...');
+    const testQuery = await Promise.race([
+      query('SELECT NOW() as time'),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Connection test timeout after 3s')), 3000)
+      )
+    ]);
     console.log('✅ PostgreSQL connection verified at', testQuery.rows[0].time);
     
     // ALWAYS skip table creation in serverless/cloud environments

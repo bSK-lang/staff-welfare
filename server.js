@@ -35,7 +35,7 @@ async function ensureDbInitialized() {
     // If initialization failed, allow retry after 2 seconds (reduced from 5)
     const now = Date.now();
     if (now - dbInitError.timestamp < 2000) {
-      throw new Error('Database initialization failed. Please try again in a moment.');
+      throw new Error(`Database initialization failed: ${dbInitError.message}. Please try again in a moment.`);
     }
     // Reset error and allow retry
     console.log('⚠️  Retrying database initialization after previous failure');
@@ -45,8 +45,24 @@ async function ensureDbInitialized() {
   
   if (!dbInitPromise) {
     console.log('🔄 Initializing database...');
+    
+    // Add comprehensive error logging for Vercel debugging
+    console.log('Environment check:');
+    console.log('- NODE_ENV:', process.env.NODE_ENV);
+    console.log('- DATABASE_URL exists:', !!process.env.DATABASE_URL);
+    console.log('- VERCEL:', process.env.VERCEL);
+    console.log('- AWS_LAMBDA_FUNCTION_NAME:', process.env.AWS_LAMBDA_FUNCTION_NAME);
+    
     dbInitPromise = Promise.race([
-      initializeDatabase(),
+      initializeDatabase().catch(err => {
+        console.error('❌ Database initialization error details:', {
+          message: err.message,
+          stack: err.stack,
+          code: err.code,
+          errno: err.errno
+        });
+        throw err;
+      }),
       new Promise((_, reject) => 
         setTimeout(() => reject(new Error('Database initialization timeout after 5s')), 5000)
       )
@@ -55,7 +71,8 @@ async function ensureDbInitialized() {
       console.log('✅ Database ready');
     }).catch(err => {
       console.error('❌ Database initialization failed:', err.message);
-      dbInitError = { message: err.message, timestamp: Date.now() };
+      console.error('Full error:', err);
+      dbInitError = { message: err.message, timestamp: Date.now(), fullError: err };
       dbInitPromise = null;
       throw err;
     });
@@ -81,6 +98,56 @@ app.get('/api/ping', (req, res) => {
     dbInitialized: dbInitialized,
     dbError: dbInitError ? dbInitError.message : null
   });
+});
+
+// Database health check endpoint
+app.get('/api/health', async (req, res) => {
+  try {
+    console.log('🩺 Health check requested');
+    
+    if (!dbInitialized) {
+      console.log('⚠️  Database not initialized, attempting init...');
+      await ensureDbInitialized();
+    }
+    
+    const { getDb } = require('./database/db-adapter.js');
+    const db = getDb();
+    
+    // Test database connection
+    const testQuery = usePostgres 
+      ? 'SELECT NOW() as test_time' 
+      : 'SELECT datetime("now") as test_time';
+    
+    const result = await Promise.race([
+      usePostgres 
+        ? db.query(testQuery)
+        : db.get(testQuery),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Health check timeout')), 3000)
+      )
+    ]);
+    
+    const testTime = usePostgres ? result.rows[0].test_time : result.test_time;
+    
+    res.json({
+      status: 'healthy',
+      timestamp: Date.now(),
+      database: usePostgres ? 'PostgreSQL' : 'SQLite',
+      dbInitialized: true,
+      testTime: testTime,
+      environment: process.env.NODE_ENV || 'development'
+    });
+    
+  } catch (error) {
+    console.error('❌ Health check failed:', error);
+    res.status(500).json({
+      status: 'unhealthy',
+      timestamp: Date.now(),
+      error: error.message,
+      dbInitialized: dbInitialized,
+      dbError: dbInitError?.message
+    });
+  }
 });
 
 // Test DB connection endpoint
@@ -252,8 +319,77 @@ app.get('/admin', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-app.get('/admin/login', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'admin', 'login.html'));
+app.get('/admin/login', async (req, res) => {
+  try {
+    console.log('📍 Admin login page requested');
+    console.log('Request headers:', {
+      userAgent: req.headers['user-agent'],
+      origin: req.headers.origin,
+      referer: req.headers.referer
+    });
+    
+    // Ensure database is initialized before serving the page
+    await ensureDbInitialized();
+    console.log('✅ Database verified for admin login page');
+    
+    const filePath = path.join(__dirname, 'public', 'admin', 'login.html');
+    console.log('📄 Serving file:', filePath);
+    
+    // Check if file exists
+    const fs = require('fs');
+    if (!fs.existsSync(filePath)) {
+      console.error('❌ Admin login file not found:', filePath);
+      return res.status(404).send(`
+        <h1>Admin Login Page Not Found</h1>
+        <p>The admin login page could not be found.</p>
+        <p>Expected location: ${filePath}</p>
+        <a href="/login">← Go to Staff Login</a>
+      `);
+    }
+    
+    res.sendFile(filePath);
+    console.log('✅ Admin login page served successfully');
+    
+  } catch (error) {
+    console.error('❌ Error serving admin login page:', error);
+    console.error('Error stack:', error.stack);
+    
+    // Send error page instead of crashing
+    res.status(500).send(`
+      <html>
+        <head>
+          <title>Admin Login - Service Error</title>
+          <style>
+            body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+            .error { background: #fee; border: 1px solid #fcc; padding: 15px; border-radius: 5px; }
+            .retry { background: #def; border: 1px solid #bce; padding: 10px; border-radius: 5px; margin-top: 15px; }
+          </style>
+        </head>
+        <body>
+          <h1>🔧 Admin Login - Temporary Service Issue</h1>
+          <div class="error">
+            <p><strong>Service Error:</strong> Unable to load the admin login page.</p>
+            <p><strong>Error:</strong> ${error.message}</p>
+          </div>
+          <div class="retry">
+            <p><strong>Please try:</strong></p>
+            <ul>
+              <li><a href="/admin/login">Refresh this page</a></li>
+              <li><a href="/login">Use Staff Login</a></li>
+              <li>Wait a moment and try again</li>
+            </ul>
+          </div>
+          <script>
+            // Auto-retry after 5 seconds
+            setTimeout(() => {
+              console.log('Auto-retrying admin login page...');
+              window.location.reload();
+            }, 5000);
+          </script>
+        </body>
+      </html>
+    `);
+  }
 });
 
 app.get('/staff', (req, res) => {

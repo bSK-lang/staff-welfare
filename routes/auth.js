@@ -73,57 +73,128 @@ router.post('/login', [
 
 // POST /api/auth/admin-login - Admin login (uses username)
 router.post('/admin-login', [
-  body('username').notEmpty(),
-  body('password').notEmpty()
+  body('username').notEmpty().withMessage('Username is required'),
+  body('password').notEmpty().withMessage('Password is required')
 ], async (req, res) => {
+  // Add comprehensive error handling for Vercel
+  console.log('🔐 Admin login attempt - Environment check');
+  console.log('NODE_ENV:', process.env.NODE_ENV);
+  console.log('DATABASE_URL exists:', !!process.env.DATABASE_URL);
+  console.log('JWT_SECRET exists:', !!process.env.JWT_SECRET);
+  
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
+    console.log('❌ Validation errors:', errors.array());
     return res.status(400).json({ errors: errors.array() });
   }
 
   const { username, password } = req.body;
-  const db = getDb();
+  
+  // Guard against missing environment variables
+  if (!process.env.JWT_SECRET) {
+    console.error('❌ JWT_SECRET environment variable not set');
+    return res.status(500).json({ error: 'Server configuration error. Contact administrator.' });
+  }
+
+  let db;
+  try {
+    console.log('🔍 Getting database connection...');
+    db = getDb();
+    if (!db) {
+      throw new Error('Database connection failed');
+    }
+    console.log('✅ Database connection obtained');
+  } catch (dbError) {
+    console.error('❌ Database connection error:', dbError);
+    return res.status(500).json({ 
+      error: 'Database connection failed. Please try again.',
+      debug: process.env.NODE_ENV === 'production' ? undefined : dbError.message 
+    });
+  }
 
   try {
-    // Find admin by username (case-insensitive)
+    console.log('🔍 Searching for admin user:', username);
+    
+    // Find admin by username (case-insensitive) with timeout protection
     const query = adaptQuery('SELECT * FROM admins WHERE LOWER(username) = LOWER(?)', [username]);
-    const admin = await db.get(query.sql, query.params);
+    console.log('📝 Executing query:', query.sql, query.params);
+    
+    const admin = await Promise.race([
+      db.get(query.sql, query.params),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Database query timeout')), 10000)
+      )
+    ]);
+    
+    console.log('📊 Admin search result:', admin ? 'Found' : 'Not found');
 
     if (!admin) {
+      console.log('❌ Admin not found for username:', username);
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
     if (!admin.is_active) {
+      console.log('❌ Admin account deactivated:', username);
       return res.status(403).json({ error: 'Account is deactivated. Contact system administrator.' });
     }
 
     if (!admin.password) {
-      console.error('Admin has NULL password:', admin.username);
+      console.error('❌ Admin has NULL password:', admin.username);
       return res.status(500).json({ error: 'Account setup incomplete.' });
     }
 
-    const passwordMatch = bcrypt.compareSync(password, admin.password);
+    console.log('🔐 Verifying password...');
+    let passwordMatch;
+    try {
+      passwordMatch = bcrypt.compareSync(password, admin.password);
+    } catch (bcryptError) {
+      console.error('❌ Bcrypt comparison error:', bcryptError);
+      return res.status(500).json({ error: 'Password verification failed.' });
+    }
+    
     if (!passwordMatch) {
+      console.log('❌ Password mismatch for admin:', username);
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    const token = jwt.sign(
-      { id: admin.id, type: 'admin', username: admin.username },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
-    );
+    console.log('🎫 Generating JWT token...');
+    let token;
+    try {
+      token = jwt.sign(
+        { id: admin.id, type: 'admin', username: admin.username },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
+      );
+    } catch (jwtError) {
+      console.error('❌ JWT signing error:', jwtError);
+      return res.status(500).json({ error: 'Token generation failed.' });
+    }
 
-    // Log admin login to audit log
-    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress || req.ip;
-    const userAgent = req.headers['user-agent'] || 'Unknown';
-    
-    const auditQuery = adaptQuery(
-      `INSERT INTO admin_audit_log (admin_id, action, ip_address, user_agent, session_token)
-       VALUES (?, ?, ?, ?, ?)`,
-      [admin.id, 'login', ipAddress, userAgent, token.substring(0, 20)]
-    );
-    await db.run(auditQuery.sql, auditQuery.params);
+    console.log('📝 Logging admin login to audit log...');
+    // Log admin login to audit log with error protection
+    try {
+      const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress || req.ip || 'unknown';
+      const userAgent = req.headers['user-agent'] || 'Unknown';
+      
+      const auditQuery = adaptQuery(
+        `INSERT INTO admin_audit_log (admin_id, action, ip_address, user_agent, session_token)
+         VALUES (?, ?, ?, ?, ?)`,
+        [admin.id, 'login', ipAddress, userAgent, token.substring(0, 20)]
+      );
+      
+      await Promise.race([
+        db.run(auditQuery.sql, auditQuery.params),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Audit log timeout')), 5000)
+        )
+      ]);
+      console.log('✅ Audit log entry created');
+    } catch (auditError) {
+      console.error('⚠️  Audit log failed (non-critical):', auditError.message);
+      // Don't fail the login for audit log issues
+    }
 
+    console.log('✅ Admin login successful for:', username);
     res.json({
       token,
       must_change_password: Boolean(admin.must_change_password),
@@ -136,8 +207,26 @@ router.post('/admin-login', [
       }
     });
   } catch (err) {
-    console.error('Admin login error:', err);
-    res.status(500).json({ error: 'Server error: ' + err.message });
+    console.error('❌ Admin login error:', err);
+    console.error('Error stack:', err.stack);
+    console.error('Request info:', {
+      username: username || 'undefined',
+      userAgent: req.headers['user-agent'],
+      ip: req.ip || req.connection.remoteAddress
+    });
+    
+    // Provide specific error messages for common issues
+    if (err.message.includes('timeout')) {
+      return res.status(500).json({ error: 'Request timeout. Please try again.' });
+    }
+    if (err.message.includes('connection')) {
+      return res.status(500).json({ error: 'Database connection issue. Please try again.' });
+    }
+    
+    res.status(500).json({ 
+      error: 'Login failed. Please try again.',
+      debug: process.env.NODE_ENV === 'production' ? undefined : err.message
+    });
   }
 });
 

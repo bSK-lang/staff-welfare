@@ -619,8 +619,6 @@ function calculateMonthlyPayment(principal, annualRate, months) {
   const monthlyRate = annualRate / 12; // annualRate is already decimal (e.g., 0.10 for 10%)
   return (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
 }
-  return (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
-}
 
 /**
  * Generate HTML for loan approval email
