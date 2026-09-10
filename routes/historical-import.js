@@ -237,8 +237,8 @@ router.post('/loans', authenticateToken, requireAdmin, upload.single('file'), as
           categoryObj = { id: result.lastInsertRowid };
         }
 
-        // Calculate loan details
-        const amount_received = amount_disbursed * (1 + interest_rate / 100);
+        // Calculate loan details (using interest rate as decimal)
+        const amount_received = amount_disbursed * (1 + interest_rate);
         const monthly_repayment = amount_received / loan_term_months;
 
         // Insert loan with custom date if provided

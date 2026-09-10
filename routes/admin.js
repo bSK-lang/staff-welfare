@@ -1028,13 +1028,28 @@ router.get('/ledger/staff', async (req, res) => {
       const lrec = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM loan_repayments WHERE user_id=? AND type='recovery'").get(s.id);
       const bw   = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM benefits_withdrawn WHERE user_id=?").get(s.id);
       
-      // Calculate loan balance (ensure it's never negative)
-      const lbal = Math.max(0, (lr?.t || 0) - (lrec?.t || 0));
+      // Get loan details with interest rates to calculate new loan balance formula
+      const loanDetails = await db.prepare(`
+        SELECT amount_disbursed, interest_rate 
+        FROM loans 
+        WHERE user_id=? AND status IN ('active','closed')
+      `).all(s.id);
+      
+      // Calculate loan balance using new formula: loan_disbursed * (1 + interest_rate)
+      // where interest_rate is now stored as decimal (e.g., 0.10 for 10%)
+      let loanBalance = 0;
+      loanDetails.forEach(loan => {
+        loanBalance += loan.amount_disbursed * (1 + (loan.interest_rate || 0));
+      });
+      loanBalance = Math.max(0, loanBalance);
+      
+      // Old calculation (commented out for reference)
+      // const lbal = Math.max(0, (lr?.t || 0) - (lrec?.t || 0));
       
       // Calculate accrued benefit
       const contributions = mc?.t || 0;
       const accruedBenefit = contributions; // Can add interest calculation later
-      const revisedAccruedBenefit = Math.max(0, accruedBenefit - lbal);
+      const revisedAccruedBenefit = Math.max(0, accruedBenefit - loanBalance);
 
       rows.push({
         ...s,
@@ -1042,7 +1057,7 @@ router.get('/ledger/staff', async (req, res) => {
         loan_disbursed: ld?.t || 0,
         loan_received: lr?.t || 0,
         loan_recovered: lrec?.t || 0,
-        loan_balance: lbal,
+        loan_balance: loanBalance, // Using new formula
         benefits_withdrawn: bw?.t || 0,
         accrued_benefit: accruedBenefit,
         revised_accrued_benefit: revisedAccruedBenefit,

@@ -15,9 +15,9 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     ).get(uid);
     const contributions = contributionsRow.total;
 
-    // Loans
+    // Loans (include interest rate for new loan balance calculation)
     const loanRows = await db.prepare(`
-      SELECT l.id, l.amount_disbursed, l.amount_received, l.category_id
+      SELECT l.id, l.amount_disbursed, l.amount_received, l.interest_rate, l.category_id
       FROM loans l
       WHERE l.user_id = ? AND l.status IN ('active','closed')
     `).all(uid);
@@ -43,6 +43,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     let loanReceived = 0;
     let loanRecovered = 0;
     let loanRefunded = 0;
+    let loanBalance = 0; // Using new formula
 
     loanRows.forEach(loan => {
       loanDisbursed += loan.amount_disbursed;
@@ -50,9 +51,17 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
       loanRecovered += rep.recovered;
       loanRefunded += rep.refunded;
+      
+      // New loan balance formula: loan_disbursed * (1 + interest_rate)
+      // where interest_rate is stored as decimal (e.g., 0.10 for 10%)
+      loanBalance += loan.amount_disbursed * (1 + (loan.interest_rate || 0));
     });
 
-    const loanBalance = Math.max(0, loanReceived - loanRecovered);
+    // Ensure loan balance is not negative
+    loanBalance = Math.max(0, loanBalance);
+
+    // Old calculation (commented for reference)
+    // const loanBalance = Math.max(0, loanReceived - loanRecovered);
 
     // Benefits
     const benefitsRow = await db.prepare(

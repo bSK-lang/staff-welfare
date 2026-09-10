@@ -35,14 +35,20 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       if (r.type === 'refund') repaymentMap[r.loan_id].refunded = r.total;
     });
 
-    // Compute live balance for each loan
+    // Compute live balance for each loan using new formula
     const enriched = loans.map(loan => {
       const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
+      // New formula: loan_balance = loan_disbursed * (1 + interest_rate)
+      // where interest_rate is stored as decimal
+      const newLoanBalance = loan.amount_disbursed * (1 + (loan.interest_rate || 0));
+      
       return {
         ...loan,
         total_recovered: rep.recovered,
         total_refunded: rep.refunded,
-        loan_balance: Math.max(0, loan.amount_received - rep.recovered),
+        loan_balance: Math.max(0, newLoanBalance),
+        // Keep old balance for reference (can remove later)
+        old_loan_balance: Math.max(0, loan.amount_received - rep.recovered),
       };
     });
 
@@ -122,8 +128,8 @@ router.post('/', authenticateToken, [
       interest_rate = defaultRate ? parseFloat(defaultRate.value) : 10;
     }
 
-    // Calculate amount received
-    const amount_received = parseFloat(amount_disbursed) * (1 + parseFloat(interest_rate) / 100);
+    // Calculate amount received (using interest rate as decimal, not percentage)
+    const amount_received = parseFloat(amount_disbursed) * (1 + parseFloat(interest_rate));
 
     const status = req.user.type === 'admin' ? 'active' : 'pending';
 
