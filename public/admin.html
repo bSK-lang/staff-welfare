@@ -1618,10 +1618,18 @@ window.showSection = function(id) {
   if (id === 'sec-applications')       loadApplications();
   if (id === 'sec-contact-messages')   loadContactMessages();
   if (id === 'sec-staff')              loadStaffList();
-  if (id === 'sec-contributions-mgmt') loadContributionsMgmt();
-  if (id === 'sec-loans-mgmt')         loadLoansMgmt();
-  if (id === 'sec-benefits-mgmt')      loadBenefitsMgmt();
-  if (id === 'sec-overheads-mgmt')     loadOverheadsMgmt();
+  if (id === 'sec-contributions-mgmt') { 
+    try { loadContributionsMgmt(); } catch(e) { console.error('Contributions error:', e); }
+  }
+  if (id === 'sec-loans-mgmt') { 
+    try { loadLoansMgmt(); } catch(e) { console.error('Loans error:', e); }
+  }
+  if (id === 'sec-benefits-mgmt') { 
+    try { loadBenefitsMgmt(); } catch(e) { console.error('Benefits error:', e); }
+  }
+  if (id === 'sec-overheads-mgmt') { 
+    try { loadOverheadsMgmt(); } catch(e) { console.error('Overheads error:', e); }
+  }
   if (id === 'sec-staff-ledger')       loadStaffLedger();
   if (id === 'sec-audit-log')          loadAuditLog();
   if (id === 'sec-historical-import')  loadHistoricalImport();
@@ -1635,10 +1643,18 @@ window.showSection = function(id) {
   if (id === 'sec-applications')       loadApplications();
   if (id === 'sec-contact-messages')   loadContactMessages();
   if (id === 'sec-staff')              loadStaffList();
-  if (id === 'sec-contributions-mgmt') loadContributionsMgmt();
-  if (id === 'sec-loans-mgmt')         loadLoansMgmt();
-  if (id === 'sec-benefits-mgmt')      loadBenefitsMgmt();
-  if (id === 'sec-overheads-mgmt')     loadOverheadsMgmt();
+  if (id === 'sec-contributions-mgmt') { 
+    try { loadContributionsMgmt(); } catch(e) { console.error('Contributions error:', e); }
+  }
+  if (id === 'sec-loans-mgmt') { 
+    try { loadLoansMgmt(); } catch(e) { console.error('Loans error:', e); }
+  }
+  if (id === 'sec-benefits-mgmt') { 
+    try { loadBenefitsMgmt(); } catch(e) { console.error('Benefits error:', e); }
+  }
+  if (id === 'sec-overheads-mgmt') { 
+    try { loadOverheadsMgmt(); } catch(e) { console.error('Overheads error:', e); }
+  }
   if (id === 'sec-staff-ledger')       loadStaffLedger();
   if (id === 'sec-historical-import')  loadHistoricalImport();
   if (id === 'sec-settings')           loadSettings();
@@ -2556,21 +2572,63 @@ async function resetPasswordFromDetails() {
 
 // -- Contributions Management ------------------------------------------------
 async function loadContributionsMgmt() {
-  await loadStaffOptions();
-  const filter = document.getElementById('mc-filter').value;
-  if (!filter) {
-    document.getElementById('mc-mgmt-table').innerHTML = '<tr><td colspan="5" class="table-empty">Select a staff member to view contributions</td></tr>';
-    return;
-  }
   try {
-    const data = await api.get(`/contributions/${filter}`);
-    const tbody = document.getElementById('mc-mgmt-table');
+    await loadStaffOptions();
     
-    // Check if data and contributions property exist
-    if (!data || !data.contributions) {
-      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">Unable to load contributions</td></tr>';
-      return;
+    // Initialize the contributions view
+    const filterElement = document.getElementById('mc-filter');
+    if (filterElement) {
+      const filter = filterElement.value;
+      if (!filter) {
+        const tableElement = document.getElementById('mc-mgmt-table');
+        if (tableElement) {
+          tableElement.innerHTML = '<tr><td colspan="5" class="table-empty">Select a staff member to view contributions</td></tr>';
+        }
+        return;
+      }
+      
+      const data = await api.get(`/contributions/${filter}`);
+      const tbody = document.getElementById('mc-mgmt-table');
+      
+      if (!tbody) {
+        console.error('Contributions table element not found');
+        return;
+      }
+      
+      // Check if data and contributions property exist
+      if (!data || !data.contributions) {
+        tbody.innerHTML = '<tr><td colspan="5" class="table-empty">Unable to load contributions</td></tr>';
+        return;
+      }
+      
+      if (data.contributions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found for this staff member</td></tr>';
+        return;
+      }
+      
+      // Render contributions table
+      tbody.innerHTML = data.contributions.map(c => `
+        <tr>
+          <td>${c.month}</td>
+          <td class="text-right">${fmtCurrency(c.amount)}</td>
+          <td>${new Date(c.created_at).toLocaleDateString()}</td>
+          <td>${c.recorded_by_name || 'Unknown'}</td>
+          <td>
+            <button class="btn btn-sm btn-danger" onclick="deleteContribution(${c.id})">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `).join('');
     }
+  } catch (error) {
+    console.error('Error loading contributions management:', error);
+    const tableElement = document.getElementById('mc-mgmt-table');
+    if (tableElement) {
+      tableElement.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
+    }
+  }
+}
     
     tbody.innerHTML = data.contributions.length
       ? data.contributions.map(c => `<tr>
@@ -2881,8 +2939,34 @@ async function handleContributionsBulkUpload(event) {
 
 // -- Loans Management --------------------------------------------------------
 async function loadLoansMgmt() {
-  await loadStaffOptions();
-  await loadLoanCategories();
+  try {
+    await loadStaffOptions();
+    await loadLoanCategories();
+    
+    // Show a simple message since this section only has a form
+    console.log('Loans Management loaded successfully');
+    
+    // Initialize form if needed
+    const loanForm = document.getElementById('loanForm');
+    if (loanForm) {
+      // Clear form if it exists
+      loanForm.reset();
+      
+      // Set default values
+      const interestRateField = document.getElementById('loan-rate');
+      if (interestRateField && !interestRateField.value) {
+        interestRateField.value = '0.10';
+      }
+      
+      const loanTermField = document.getElementById('loan-term');
+      if (loanTermField && !loanTermField.value) {
+        loanTermField.value = '12';
+      }
+    }
+  } catch (error) {
+    console.error('Error loading loans management:', error);
+    toast('Error loading Loans Management. Please refresh the page.', 'error');
+  }
 }
 
 async function disburseLoan(e) {
@@ -2947,7 +3031,22 @@ async function recordRepayment(e) {
 
 // -- Benefits Management -----------------------------------------------------
 async function loadBenefitsMgmt() {
-  await loadStaffOptions();
+  try {
+    await loadStaffOptions();
+    
+    // Show a simple message since this section only has a form
+    console.log('Benefits Management loaded successfully');
+    
+    // Initialize form if needed
+    const benefitForm = document.getElementById('benefitForm');
+    if (benefitForm) {
+      // Clear form if it exists
+      benefitForm.reset();
+    }
+  } catch (error) {
+    console.error('Error loading benefits management:', error);
+    toast('Error loading Benefits Management. Please refresh the page.', 'error');
+  }
 }
 
 async function recordBenefit(e) {
@@ -2971,7 +3070,22 @@ async function recordBenefit(e) {
 
 // -- Overheads Management ----------------------------------------------------
 async function loadOverheadsMgmt() {
-  await loadStaffOptions();
+  try {
+    await loadStaffOptions();
+    
+    // Show a simple message since this section only has a form
+    console.log('Overheads Management loaded successfully');
+    
+    // Initialize form if needed
+    const overheadForm = document.getElementById('overheadForm');
+    if (overheadForm) {
+      // Clear form if it exists
+      overheadForm.reset();
+    }
+  } catch (error) {
+    console.error('Error loading overheads management:', error);
+    toast('Error loading Overheads Management. Please refresh the page.', 'error');
+  }
 }
 
 async function recordOverhead(e) {
