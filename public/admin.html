@@ -1952,10 +1952,10 @@ async function loadStaffList() {
     ? allStaff.map(s => `<tr>
         <td>${s.staff_number}</td>
         <td>${s.staff_school_id||''}</td>
-        <td>${s.email||''}</td>
-        <td>${s.surname||''}</td>
-        <td>${s.other_names||''}</td>
-        <td>${s.phone||''}</td>
+        <td class="email-cell" title="${s.email||''}">${s.email||''}</td>
+        <td class="name-cell" title="${s.surname||''}">${s.surname||''}</td>
+        <td class="name-cell" title="${s.other_names||''}">${s.other_names||''}</td>
+        <td class="phone-cell" title="${s.phone||''}">${s.phone||''}</td>
         <td>${s.is_active ? '<span class="badge badge-green">Active</span>' : '<span class="badge badge-grey">Inactive</span>'}</td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">

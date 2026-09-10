@@ -417,6 +417,8 @@ a:hover { text-decoration: underline; }
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 120px); /* Adjust based on your layout */
+  overflow: hidden; /* Prevent content from bleeding outside card borders */
+  border-radius: 8px; /* Ensure rounded corners */
 }
 
 #sec-staff .card-header {
@@ -426,6 +428,7 @@ a:hover { text-decoration: underline; }
   background: var(--card);
   border-bottom: 1px solid var(--border);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0; /* Prevent header from shrinking */
 }
 
 /* Make search bar also sticky below the header */
@@ -435,19 +438,22 @@ a:hover { text-decoration: underline; }
   z-index: 19;
   background: var(--card);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  flex-shrink: 0; /* Prevent search bar from shrinking */
 }
 
 #sec-staff .table-wrap {
   flex: 1;
-  max-height: 500px;
+  max-height: calc(100vh - 250px); /* More conservative height calculation */
   overflow-y: auto;
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 0 0 6px 6px; /* Round bottom corners only */
+  position: relative; /* Ensure proper stacking context */
 }
 
 #sec-staff table {
   position: relative;
+  width: 100%;
+  min-width: 900px; /* Minimum width to prevent cramping */
 }
 
 #sec-staff thead th {
@@ -457,6 +463,29 @@ a:hover { text-decoration: underline; }
   background: var(--card);
   border-bottom: 2px solid var(--border);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  white-space: nowrap; /* Prevent header text wrapping */
+}
+
+/* Text truncation for long content */
+#sec-staff .email-cell {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#sec-staff .name-cell {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#sec-staff .phone-cell {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Dark mode compatibility for Staff Accounts sticky elements */
@@ -970,6 +999,7 @@ tbody tr:last-child td { border-bottom: none; }
   /* Staff Accounts mobile adjustments */
   #sec-staff .card {
     max-height: calc(100vh - 80px); /* Smaller on mobile */
+    overflow: hidden; /* Maintain overflow protection on mobile */
   }
   
   #sec-staff .card-header + div[style*="padding: 8px 20px"] {
@@ -977,7 +1007,20 @@ tbody tr:last-child td { border-bottom: none; }
   }
   
   #sec-staff .table-wrap {
-    max-height: 400px; /* Smaller scrollable area on mobile */
+    max-height: calc(100vh - 200px); /* More conservative mobile height */
+  }
+  
+  /* More aggressive text truncation on mobile */
+  #sec-staff .email-cell {
+    max-width: 120px; /* Smaller on mobile */
+  }
+  
+  #sec-staff .name-cell {
+    max-width: 100px; /* Smaller on mobile */
+  }
+  
+  #sec-staff .phone-cell {
+    max-width: 110px; /* Smaller on mobile */
   }
   
   /* Membership Applications mobile adjustments */
