@@ -412,6 +412,61 @@ a:hover { text-decoration: underline; }
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
+/* Staff Accounts - Sticky Header and Scrollable Content */
+#sec-staff .card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 120px); /* Adjust based on your layout */
+}
+
+#sec-staff .card-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Make search bar also sticky below the header */
+#sec-staff .card-header + div[style*="padding: 16px 20px"] {
+  position: sticky;
+  top: 72px; /* Adjust based on card-header height */
+  z-index: 19;
+  background: var(--card);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+#sec-staff .table-wrap {
+  flex: 1;
+  max-height: 500px;
+  overflow-y: auto;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+#sec-staff table {
+  position: relative;
+}
+
+#sec-staff thead th {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: var(--card);
+  border-bottom: 2px solid var(--border);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Dark mode compatibility for Staff Accounts sticky elements */
+[data-theme="dark"] #sec-staff .card-header,
+[data-theme="dark"] #sec-staff .card-header + div[style*="padding: 16px 20px"],
+[data-theme="dark"] #sec-staff thead th {
+  background: var(--card);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
 /* Show scrollbar for tables on desktop */
 @media (min-width: 769px) {
   .table-wrap {
@@ -865,6 +920,19 @@ tbody tr:last-child td { border-bottom: none; }
     max-height: 500px; /* Slightly smaller on mobile */
     margin: 0;
     padding: 0;
+  }
+  
+  /* Staff Accounts mobile adjustments */
+  #sec-staff .card {
+    max-height: calc(100vh - 80px); /* Smaller on mobile */
+  }
+  
+  #sec-staff .card-header + div[style*="padding: 16px 20px"] {
+    top: 56px; /* Adjust for smaller header on mobile */
+  }
+  
+  #sec-staff .table-wrap {
+    max-height: 400px; /* Smaller scrollable area on mobile */
   }
   
   /* Make tables more compact on mobile */
