@@ -256,7 +256,6 @@
                   <th>Date</th>
                   <th>Name</th>
                   <th>Email</th>
-                  <th>Phone</th>
                   <th>RMU Staff ID</th>
                   <th>Department/Unit</th>
                   <th class="text-right">Monthly Contribution</th>
@@ -264,7 +263,7 @@
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="applications-table"><tr><td colspan="10" class="table-empty">Loading�</td></tr></tbody>
+              <tbody id="applications-table"><tr><td colspan="9" class="table-empty">Loading�</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -318,7 +317,12 @@
           </div>
           
           <!-- Search Bar -->
-          <div style="padding: 8px 20px; border-bottom: 1px solid var(--border);">
+          <div style="padding: 12px 20px; border-bottom: 1px solid var(--border);">
+            <div class="form-group" style="margin: 0;">
+              <label style="margin-bottom: 6px; display: block; font-size: 13px;">
+                <i class="fa-solid fa-search" style="margin-right: 6px; color: var(--text-muted);"></i>
+                Search Staff
+              </label>
             <div style="display: flex; gap: 8px; align-items: center; max-width: 500px;">
               <div style="position: relative; flex: 1;">
                 <input 
@@ -3460,7 +3464,7 @@ let allApplicationsData = [];
 async function loadApplications(status = null) {
   const filter = status || currentApplicationFilter;
   const tbody = document.getElementById('applications-table');
-  tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Loading�</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Loading�</td></tr>';
   
   try {
     const queryParam = filter === 'all' ? '' : `?status=${filter}`;
@@ -3477,7 +3481,7 @@ async function loadApplications(status = null) {
     
   } catch (err) {
     console.error('Error loading applications:', err);
-    document.getElementById('applications-table').innerHTML = '<tr><td colspan="10" class="table-empty text-danger">Failed to load applications</td></tr>';
+    document.getElementById('applications-table').innerHTML = '<tr><td colspan="9" class="table-empty text-danger">Failed to load applications</td></tr>';
   }
 }
 
@@ -3485,7 +3489,7 @@ function renderApplications(applications) {
   const tbody = document.getElementById('applications-table');
   
   if (!applications || applications.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="10" class="table-empty">No applications found</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="table-empty">No applications found</td></tr>';
     return;
   }
   
@@ -3500,7 +3504,6 @@ function renderApplications(applications) {
           <td>${new Date(app.created_at).toLocaleDateString()}</td>
           <td>${app.full_name}</td>
           <td>${app.email}</td>
-          <td>${app.phone}</td>
           <td>${app.employee_id}</td>
           <td>${app.department}</td>
           <td class="text-right">${fmtCurrency(app.monthly_contribution)}</td>
@@ -4188,3 +4191,4 @@ async function deleteAdmin(adminId, username) {
 </script>
 </body>
 </html>
+
