@@ -2698,11 +2698,14 @@ async function loadContributionsMgmt() {
   try {
     await loadStaffOptions();
     
+    // Get selected staff filter
+    const filterSelect = document.getElementById('mc-filter');
+    const selectedUserId = filterSelect ? filterSelect.value : '';
+    
     // Get recent contributions - individual monthly records
     const data = await api.get('/admin/contributions/recent');
     console.log('📊 Recent contributions data received:', data);
-    console.log('📊 Type check:', typeof data, 'Is array:', Array.isArray(data));
-    console.log('📊 Length:', data ? data.length : 'undefined');
+    console.log('📊 Selected user filter:', selectedUserId);
     
     const tbody = document.getElementById('mc-mgmt-table');
     
@@ -2720,11 +2723,18 @@ async function loadContributionsMgmt() {
       return;
     }
     
-    const contributions = data.contributions;
+    let contributions = data.contributions;
+    
+    // Filter by selected staff member if a filter is selected
+    if (selectedUserId) {
+      contributions = contributions.filter(c => c.user_id == selectedUserId);
+      console.log('📊 Filtered contributions count:', contributions.length);
+    }
+    
     console.log('📊 Contributions count:', contributions.length);
     
     if (contributions.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions recorded yet</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found for selected staff</td></tr>';
       console.log('⚠️ No contribution records');
       return;
     }
