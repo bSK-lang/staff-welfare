@@ -21,6 +21,9 @@
     .app-shell { opacity: 0; }
     .app-shell.authenticated { opacity: 1; transition: opacity 0.2s ease; }
     
+    /* Debug: Make content visible after 3 seconds if authentication fails */
+    .app-shell.debug-visible { opacity: 1; background: #ffe6e6; }
+    
     /* Staff Details Modal - Read-only field styling */
     .form-control-static {
       padding: 10px 12px;
@@ -1369,33 +1372,71 @@
 <script src="/js/ui.js?v=2"></script>
 <script>
 // -- Auth Guard --------------------------------------------------------------
+console.log('🔐 Admin auth guard starting...');
+
 const currentUser = getUser();
+console.log('👤 Current user:', currentUser);
+
 if (!currentUser || (currentUser.type !== 'admin' && currentUser.role !== 'admin')) {
+  console.log('❌ Auth failed - redirecting to admin login');
+  console.log('User type:', currentUser?.type, 'User role:', currentUser?.role);
+  
   // Only save redirect if not from browser back/forward navigation
   if (performance.navigation.type !== 2) {
     // Removed: No longer saving redirect URL - always go to dashboard after login
     // sessionStorage.setItem('redirect_after_login', window.location.pathname);
   }
+  
+  console.log('🔄 Redirecting to /admin/login');
   window.location.replace('/admin/login'); // Redirect to admin login, not staff login
 } else {
+  console.log('✅ Auth successful - showing admin dashboard');
+  
   // Show app shell after authentication verified
   document.querySelector('.app-shell').classList.add('authenticated');
+  console.log('👁️ App shell authenticated class added');
   
   // Restore last active section from sessionStorage
   const lastSection = sessionStorage.getItem('admin_active_section');
+  console.log('📄 Last section from storage:', lastSection);
+  
   if (lastSection && document.getElementById(lastSection)) {
     // Use setTimeout to ensure DOM is ready and avoid blocking
     setTimeout(() => {
       try {
+        console.log('🔧 Restoring section:', lastSection);
         showSection(lastSection);
       } catch (err) {
-        console.error('Error restoring section:', err);
+        console.error('❌ Error restoring section:', err);
         // Fall back to dashboard if restore fails
+        console.log('🔧 Falling back to dashboard');
         showSection('sec-dashboard');
       }
     }, 100);
+  } else {
+    console.log('🔧 No saved section or element not found - defaulting to dashboard');
+    setTimeout(() => {
+      showSection('sec-dashboard');
+    }, 100);
   }
 }
+
+// Debug: Make page visible after 5 seconds if authentication hasn't worked
+setTimeout(() => {
+  const appShell = document.querySelector('.app-shell');
+  if (!appShell.classList.contains('authenticated')) {
+    console.log('🐛 DEBUG: Making page visible due to auth timeout');
+    appShell.classList.add('debug-visible');
+    
+    // Also try to show dashboard
+    setTimeout(() => {
+      if (window.showSection) {
+        console.log('🐛 DEBUG: Attempting to show dashboard section');
+        showSection('sec-dashboard');
+      }
+    }, 500);
+  }
+}, 5000);
 
 // -- Utility Functions -------------------------------------------------------
 function escapeHtml(text) {

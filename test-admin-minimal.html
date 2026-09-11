@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Test - Minimal</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .app-shell { opacity: 0; }
+        .app-shell.authenticated { opacity: 1; transition: opacity 0.2s ease; }
+        .debug { background: #ffe6e6; padding: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <h1>Admin Dashboard Test</h1>
+        <p>This content should become visible when authenticated.</p>
+        <div id="debug-info" class="debug">
+            <h3>Debug Information</h3>
+            <div id="token-info">Token: <span id="token-value">Loading...</span></div>
+            <div id="user-info">User: <span id="user-value">Loading...</span></div>
+            <div id="auth-status">Auth Status: <span id="auth-value">Checking...</span></div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        console.log('🧪 Admin test page loaded');
+        
+        // Check if API functions are available
+        if (typeof getUser !== 'function') {
+            console.error('❌ getUser function not available');
+            document.getElementById('auth-value').textContent = 'ERROR: getUser not available';
+        } else {
+            console.log('✅ getUser function available');
+            
+            // Get token info
+            const token = getToken ? getToken() : 'getToken not available';
+            document.getElementById('token-value').textContent = token ? 'Present' : 'None';
+            
+            // Get user info
+            const currentUser = getUser();
+            document.getElementById('user-value').textContent = currentUser ? 
+                JSON.stringify(currentUser) : 'None';
+            
+            // Check authentication
+            if (!currentUser) {
+                document.getElementById('auth-value').textContent = 'No user data';
+                console.log('❌ No user found - would redirect to login');
+            } else if (currentUser.type !== 'admin' && currentUser.role !== 'admin') {
+                document.getElementById('auth-value').textContent = 'Not admin user';
+                console.log('❌ User is not admin:', currentUser);
+            } else {
+                document.getElementById('auth-value').textContent = 'Authenticated as admin';
+                console.log('✅ User is admin:', currentUser);
+                
+                // Make page visible
+                document.querySelector('.app-shell').classList.add('authenticated');
+            }
+        }
+        
+        // Debug timeout
+        setTimeout(() => {
+            const appShell = document.querySelector('.app-shell');
+            if (!appShell.classList.contains('authenticated')) {
+                console.log('🐛 Making page visible for debugging');
+                appShell.style.opacity = '1';
+                appShell.style.background = '#ffe6e6';
+            }
+        }, 3000);
+    </script>
+</body>
+</html>
