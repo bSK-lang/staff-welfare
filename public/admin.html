@@ -2684,19 +2684,6 @@ async function loadContributionsMgmt() {
     toast('Error loading contributions data', 'error');
   }
 }
-          </td>
-        </tr>
-      `).join('');
-    
-  } catch (error) {
-    console.error('Error loading contributions management:', error);
-    const tbody = document.getElementById('mc-mgmt-table');
-    if (tbody) {
-      tbody.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
-    }
-    toast('Error loading contributions data', 'error');
-  }
-}
 
 // View individual contributions for a specific staff member
 async function viewIndividualContributions(staffId) {
