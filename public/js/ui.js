@@ -96,6 +96,9 @@ function showSection(id) {
   }
 }
 
+// Explicitly expose to window for admin.html to override
+window.showSection = showSection;
+
 // ── Formatting helpers ────────────────────────────────────────────────────
 function fmt(n, decimals = 2) {
   if (n == null || isNaN(n)) return '';
