@@ -2044,9 +2044,9 @@ async function loadPendingLoans() {
           <td>${l.staff_number}<br/><small style="color:var(--text-muted)">${l.staff_name}</small></td>
           <td>${l.category}</td>
           <td class="text-right fw-bold">${fmtCurrency(l.amount_disbursed)}</td>
-          <td>${fmt(l.interest_rate, 1)}%</td>
+          <td>${fmt(l.interest_rate < 1 ? l.interest_rate * 100 : l.interest_rate, 1)}%</td>
           <td>${l.loan_term_months}m</td>
-          <td class="text-right fw-bold text-success">${fmtCurrency(l.amount_disbursed * (1 + l.interest_rate / 100))}</td>
+          <td class="text-right fw-bold text-success">${fmtCurrency(l.amount_disbursed * (1 + (l.interest_rate < 1 ? l.interest_rate * 100 : l.interest_rate) / 100))}</td>
           <td>
             <button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>
             <button class="btn btn-danger btn-sm" onclick="rejectLoan(${l.id})">Reject</button>

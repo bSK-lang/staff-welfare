@@ -39,8 +39,11 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const enriched = loans.map(loan => {
       const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
       // New formula: loan_balance = loan_disbursed * (1 + (interest_rate)/100)
-      // where interest_rate is stored as whole number percentage (e.g., 10 for 10%)
-      const newLoanBalance = loan.amount_disbursed * (1 + (loan.interest_rate || 0) / 100);
+      // Handle both old decimal format (0.10) and new whole number format (10)
+      // If rate is less than 1, assume it's old decimal format, otherwise it's percentage
+      const rate = loan.interest_rate || 0;
+      const ratePercent = rate < 1 ? rate * 100 : rate;
+      const newLoanBalance = loan.amount_disbursed * (1 + ratePercent / 100);
       
       return {
         ...loan,

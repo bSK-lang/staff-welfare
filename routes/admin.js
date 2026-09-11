@@ -1036,10 +1036,14 @@ router.get('/ledger/staff', async (req, res) => {
       `).all(s.id);
       
       // Calculate total loan amount owed (principal + interest)
-      // interest_rate is stored as whole number percentage (e.g., 10 for 10%)
+      // Handle both old decimal format (0.10) and new whole number format (10)
+      // If rate is less than 1, assume it's old decimal format, otherwise it's percentage
       let totalLoanOwed = 0;
       loanDetails.forEach(loan => {
-        totalLoanOwed += loan.amount_disbursed * (1 + (loan.interest_rate || 0) / 100);
+        const rate = loan.interest_rate || 0;
+        // If rate is < 1, it's in decimal format (0.10 = 10%), convert to percentage
+        const ratePercent = rate < 1 ? rate * 100 : rate;
+        totalLoanOwed += loan.amount_disbursed * (1 + ratePercent / 100);
       });
       
       // Calculate actual loan balance: total owed minus repayments made
