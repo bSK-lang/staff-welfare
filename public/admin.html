@@ -28,22 +28,6 @@
     /* Debug: Make content visible after 3 seconds if authentication fails */
     .app-shell.debug-visible { opacity: 1 !important; background: #ffe6e6; }
     
-    /* EMERGENCY DEBUG: Force visibility with backgrounds */
-    .page-content {
-      background: #f0f0f0 !important;
-      min-height: 500px !important;
-    }
-    .section.active {
-      background: #e0ffe0 !important;
-      min-height: 400px !important;
-      border: 3px solid red !important;
-    }
-    .card {
-      background: #fff !important;
-      border: 2px solid blue !important;
-      min-height: 100px !important;
-    }
-    
     /* Staff Details Modal - Read-only field styling */
     .form-control-static {
       padding: 10px 12px;
@@ -1510,10 +1494,8 @@ setTimeout(() => {
 
 // CRITICAL: Ensure all modals are hidden on page load
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('🔧 Ensuring all modals are closed on page load');
   document.querySelectorAll('.modal-overlay').forEach(modal => {
     modal.classList.remove('open');
-    console.log('✅ Closed modal:', modal.id);
   });
 });
 
@@ -1747,8 +1729,6 @@ const _origShow = (typeof showSection !== 'undefined') ? showSection : function(
 };
 
 window.showSection = function(id) {
-  console.log('🔧 showSection called with id:', id);
-  
   // Call the original showSection function from ui.js first
   _origShow(id);
   
@@ -1756,42 +1736,6 @@ window.showSection = function(id) {
   document.querySelectorAll('.modal-overlay').forEach(modal => {
     modal.classList.remove('open');
   });
-  
-  // Debug: Check if section exists and is now active
-  const targetSection = document.getElementById(id);
-  if (targetSection) {
-    console.log('✅ Section found:', id);
-    console.log('📏 Section has active class:', targetSection.classList.contains('active'));
-    console.log('📏 Section display style:', window.getComputedStyle(targetSection).display);
-    console.log('📏 Section has children:', targetSection.children.length);
-    console.log('📏 Section innerHTML length:', targetSection.innerHTML.length);
-  } else {
-    console.error('❌ Section NOT found:', id);
-  }
-  
-  // Debug: Check page-content container
-  const pageContent = document.querySelector('.page-content');
-  if (pageContent) {
-    console.log('📦 page-content display:', window.getComputedStyle(pageContent).display);
-    console.log('📦 page-content height:', window.getComputedStyle(pageContent).height);
-    console.log('📦 page-content overflow:', window.getComputedStyle(pageContent).overflow);
-    console.log('📦 page-content position:', window.getComputedStyle(pageContent).position);
-  }
-  
-  // Debug: Check main-content container
-  const mainContent = document.querySelector('.main-content');
-  if (mainContent) {
-    console.log('🏗️ main-content display:', window.getComputedStyle(mainContent).display);
-    console.log('🏗️ main-content flex-direction:', window.getComputedStyle(mainContent).flexDirection);
-    console.log('🏗️ main-content height:', window.getComputedStyle(mainContent).height);
-  }
-  
-  // Debug: Check app-shell
-  const appShell = document.querySelector('.app-shell');
-  if (appShell) {
-    console.log('🐚 app-shell display:', window.getComputedStyle(appShell).display);
-    console.log('🐚 app-shell opacity:', window.getComputedStyle(appShell).opacity);
-  }
   
   // Update the topbar title
   document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin Dashboard';
