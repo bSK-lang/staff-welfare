@@ -2682,8 +2682,9 @@ async function loadContributionsMgmt() {
   try {
     await loadStaffOptions();
     
-    // Get recent contributions data from the ledger endpoint
-    const data = await api.get('/admin/ledger');
+    // Get contributions data - use the /contributions endpoint which has the actual list
+    // The /admin/ledger endpoint only has summary totals, not individual records
+    const data = await api.get('/contributions');
     console.log('📊 Contributions data received:', data);
     
     const tbody = document.getElementById('mc-mgmt-table');
@@ -2695,33 +2696,31 @@ async function loadContributionsMgmt() {
     
     console.log('✅ Table element found:', tbody);
     
-    // Check if data exists and has staff_ledger
-    if (!data || !data.staff_ledger || !Array.isArray(data.staff_ledger)) {
+    // Check if data exists and has contributions array
+    if (!data || !data.contributions || !Array.isArray(data.contributions)) {
       tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found</td></tr>';
-      console.log('⚠️ No staff_ledger data');
+      console.log('⚠️ No contributions data in response');
       return;
     }
     
-    // Extract contributions from staff ledger data
-    const staffWithContributions = data.staff_ledger.filter(s => s.contributions > 0);
-    console.log('📊 Staff with contributions:', staffWithContributions.length);
+    const contributions = data.contributions;
+    console.log('📊 Contributions count:', contributions.length);
     
-    if (staffWithContributions.length === 0) {
+    if (contributions.length === 0) {
       tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found</td></tr>';
-      console.log('⚠️ No staff have contributions');
+      console.log('⚠️ No contributions records');
       return;
     }
     
     // Render contributions table matching the header: Date, Staff, Month, Amount, Actions
-    // Note: The ledger endpoint provides totals, not individual month entries
-    tbody.innerHTML = staffWithContributions.map(s => `
+    tbody.innerHTML = contributions.map(c => `
       <tr>
-        <td>—</td>
-        <td>${s.staff_number}<br/><small style="color:var(--text-muted)">${s.surname} ${s.other_names}</small></td>
-        <td>Total</td>
-        <td class="text-right">${fmtCurrency(s.contributions)}</td>
+        <td>${new Date(c.created_at).toLocaleDateString()}</td>
+        <td>${c.staff_number}<br/><small style="color:var(--text-muted)">${c.surname} ${c.other_names}</small></td>
+        <td>${c.month}</td>
+        <td class="text-right">${fmtCurrency(c.amount)}</td>
         <td>
-          <button class="btn btn-sm btn-primary" onclick="viewIndividualContributions(${s.id})">
+          <button class="btn btn-sm btn-primary" onclick="viewContributionDetails(${c.id})">
             View Details
           </button>
         </td>
