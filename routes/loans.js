@@ -156,13 +156,25 @@ router.post('/', authenticateToken, [
   }
 });
 
-// PUT /api/loans/:id/approve - admin approves a loan
-router.put('/:id/approve', authenticateToken, requireAdmin, async (req, res) => {
+// PUT /api/loans/:id/approve - admin approves a loan and sets interest rate
+router.put('/:id/approve', authenticateToken, requireAdmin, [
+  body('interest_rate').isFloat({ min: 0 }).withMessage('Interest rate must be a positive number')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
   const db = getDb();
+  const { interest_rate } = req.body;
+
   try {
     const loan = await db.prepare("SELECT * FROM loans WHERE id = ?").get(req.params.id);
     if (!loan) return res.status(404).json({ error: 'Loan not found' });
     if (loan.status !== 'pending') return res.status(400).json({ error: 'Loan is not pending approval' });
+
+    // Calculate amount received with the admin-provided interest rate
+    const amount_received = parseFloat(loan.amount_disbursed) * (1 + parseFloat(interest_rate) / 100);
 
     // Get loan category name and staff member details
     const loanDetails = await db.prepare(`
@@ -177,19 +189,26 @@ router.put('/:id/approve', authenticateToken, requireAdmin, async (req, res) => 
       WHERE l.id = ?
     `).get(req.params.id);
 
+    // Update loan with interest rate and amount received
     await db.prepare(`
-      UPDATE loans SET status = 'active', approved_by = ?, disbursement_date = date('now'),
-      updated_at = datetime('now') WHERE id = ?
-    `).run(req.user.id, req.params.id);
+      UPDATE loans 
+      SET status = 'active', 
+          interest_rate = ?,
+          amount_received = ?,
+          approved_by = ?, 
+          disbursement_date = date('now'),
+          updated_at = datetime('now') 
+      WHERE id = ?
+    `).run(parseFloat(interest_rate), amount_received, req.user.id, req.params.id);
 
-    // Send email notification
+    // Send email notification with the approved interest rate
     try {
       await sendLoanApprovalNotification(
         loanDetails.email,
         loanDetails.full_name,
         loanDetails.amount_disbursed,
         loanDetails.category_name,
-        loanDetails.interest_rate,
+        parseFloat(interest_rate), // Use admin-provided rate
         loanDetails.loan_term_months
       );
       console.log('✅ Loan approval email sent to:', loanDetails.email);
@@ -198,7 +217,11 @@ router.put('/:id/approve', authenticateToken, requireAdmin, async (req, res) => 
       // Don't fail the approval if email fails
     }
 
-    res.json({ message: 'Loan approved and disbursed' });
+    res.json({ 
+      message: 'Loan approved and disbursed',
+      interest_rate: parseFloat(interest_rate),
+      amount_received 
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });

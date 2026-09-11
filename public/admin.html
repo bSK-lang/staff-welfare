@@ -2051,10 +2051,22 @@ async function loadPendingLoans() {
 }
 
 async function approveLoan(id) {
-  if (!confirmAction('Approve and disburse this loan?')) return;
+  // Prompt admin to enter interest rate
+  const interestRate = prompt('Enter interest rate for this loan (e.g., 10 for 10%):');
+  
+  if (interestRate === null) return; // User cancelled
+  
+  const rate = parseFloat(interestRate);
+  if (isNaN(rate) || rate < 0) {
+    toast('Invalid interest rate. Please enter a positive number.', 'error');
+    return;
+  }
+  
+  if (!confirmAction(`Approve this loan with ${rate}% interest rate?`)) return;
+  
   try {
-    await api.put(`/loans/${id}/approve`);
-    toast('Loan approved and disbursed');
+    await api.put(`/loans/${id}/approve`, { interest_rate: rate });
+    toast(`Loan approved at ${rate}% interest. Notification email sent to staff.`);
     loadPendingLoans();
     loadDashboard();
   } catch(e) { toast(e.message,'error'); }
