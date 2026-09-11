@@ -3297,9 +3297,16 @@ async function recordOverhead(e) {
 
 // -- Staff Ledger ------------------------------------------------------------
 async function loadStaffLedger() {
+  console.log('🔄 loadStaffLedger called');
   try {
     const data = await api.get('/admin/ledger/staff');
+    console.log('📊 Staff ledger data:', data);
     const tbody = document.getElementById('staff-ledger-table');
+    
+    if (!tbody) {
+      console.error('❌ staff-ledger-table not found');
+      return;
+    }
     
     // Apply natural/alphanumeric sorting by Welfare ID
     const sortedData = data.sort((a, b) => {
@@ -3326,7 +3333,12 @@ async function loadStaffLedger() {
           </tr>`;
         }).join('')
       : '<tr><td colspan="8" class="table-empty">No staff data</td></tr>';
-  } catch(e) { toast(e.message,'error'); }
+    
+    console.log('✅ Staff ledger table updated with', sortedData.length, 'rows');
+  } catch(e) { 
+    console.error('❌ Error loading staff ledger:', e);
+    toast(e.message,'error'); 
+  }
 }
 
 // -- Audit Log / Timestamp ----------------------------------------------------
