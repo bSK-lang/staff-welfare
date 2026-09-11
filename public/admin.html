@@ -2698,11 +2698,11 @@ async function loadContributionsMgmt() {
   try {
     await loadStaffOptions();
     
-    // Get staff ledger data - this has contributions per staff member
-    const staff_ledger = await api.get('/admin/ledger/staff');
-    console.log('📊 Staff ledger data received:', staff_ledger);
-    console.log('📊 Type check:', typeof staff_ledger, 'Is array:', Array.isArray(staff_ledger));
-    console.log('📊 Length:', staff_ledger ? staff_ledger.length : 'undefined');
+    // Get recent contributions - individual monthly records
+    const data = await api.get('/admin/contributions/recent');
+    console.log('📊 Recent contributions data received:', data);
+    console.log('📊 Type check:', typeof data, 'Is array:', Array.isArray(data));
+    console.log('📊 Length:', data ? data.length : 'undefined');
     
     const tbody = document.getElementById('mc-mgmt-table');
     
@@ -2714,29 +2714,34 @@ async function loadContributionsMgmt() {
     console.log('✅ Table element found:', tbody);
     
     // Check if data exists
-    if (!staff_ledger || !Array.isArray(staff_ledger)) {
-      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No staff data found</td></tr>';
-      console.log('⚠️ No staff ledger data in response');
+    if (!data || !data.contributions || !Array.isArray(data.contributions)) {
+      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found</td></tr>';
+      console.log('⚠️ No contributions data in response');
       return;
     }
     
-    console.log('📊 Staff count:', staff_ledger.length);
+    const contributions = data.contributions;
+    console.log('📊 Contributions count:', contributions.length);
     
-    if (staff_ledger.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No staff members found</td></tr>';
-      console.log('⚠️ No staff records');
+    if (contributions.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions recorded yet</td></tr>';
+      console.log('⚠️ No contribution records');
       return;
     }
     
-    // Render contributions table - showing total contributions per staff
-    // The table header is: Staff Number, Name, Total Contributions, Loan Balance, Available Benefit
-    tbody.innerHTML = staff_ledger.map(s => `
+    // Render contributions table - showing individual monthly contribution records
+    // Table header: Date, Staff, Month, Amount, Actions
+    tbody.innerHTML = contributions.map(c => `
       <tr>
-        <td>${s.staff_number || '—'}</td>
-        <td>${s.surname || ''} ${s.other_names || ''}</td>
-        <td class="text-right">${fmtCurrency(s.contributions || 0)}</td>
-        <td class="text-right">${fmtCurrency(s.loan_balance || 0)}</td>
-        <td class="text-right">${fmtCurrency(s.revised_accrued_benefit || 0)}</td>
+        <td>${fmtDate(c.created_at)}</td>
+        <td>${c.staff_number}<br/><small style="color:var(--text-muted)">${c.surname} ${c.other_names}</small></td>
+        <td>${fmtMonth(c.month)}</td>
+        <td class="text-right">${fmtCurrency(c.amount)}</td>
+        <td>
+          <button class="btn btn-sm btn-danger" onclick="deleteContribution(${c.id})">
+            Delete
+          </button>
+        </td>
       </tr>
     `).join('');
     

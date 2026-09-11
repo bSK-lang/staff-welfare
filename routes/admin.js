@@ -1071,6 +1071,38 @@ router.get('/ledger/staff', async (req, res) => {
   }
 });
 
+// GET /api/admin/contributions/recent  – all recent monthly contributions
+router.get('/contributions/recent', async (req, res) => {
+  const db = getDb();
+  
+  try {
+    const contributions = await db.prepare(`
+      SELECT 
+        mc.id,
+        mc.user_id,
+        mc.amount,
+        mc.month,
+        mc.notes,
+        mc.created_at,
+        u.staff_number,
+        p.surname,
+        p.other_names,
+        recorder.staff_number as recorded_by_staff
+      FROM monthly_contributions mc
+      LEFT JOIN users u ON u.id = mc.user_id
+      LEFT JOIN profiles p ON p.user_id = mc.user_id
+      LEFT JOIN users recorder ON recorder.id = mc.recorded_by
+      ORDER BY mc.created_at DESC, mc.month DESC
+      LIMIT 500
+    `).all();
+    
+    res.json({ contributions });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // ── System Settings ──────────────────────────────────────────────────────────
 
 // GET /api/admin/settings
