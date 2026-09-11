@@ -28,6 +28,22 @@
     /* Debug: Make content visible after 3 seconds if authentication fails */
     .app-shell.debug-visible { opacity: 1 !important; background: #ffe6e6; }
     
+    /* EMERGENCY DEBUG: Force visibility with backgrounds */
+    .page-content {
+      background: #f0f0f0 !important;
+      min-height: 500px !important;
+    }
+    .section.active {
+      background: #e0ffe0 !important;
+      min-height: 400px !important;
+      border: 3px solid red !important;
+    }
+    .card {
+      background: #fff !important;
+      border: 2px solid blue !important;
+      min-height: 100px !important;
+    }
+    
     /* Staff Details Modal - Read-only field styling */
     .form-control-static {
       padding: 10px 12px;
