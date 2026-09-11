@@ -1714,6 +1714,8 @@ const _origShow = (typeof showSection !== 'undefined') ? showSection : function(
 };
 
 window.showSection = function(id) {
+  console.log('🔧 showSection called with id:', id);
+  
   // Call the original showSection function from ui.js first
   _origShow(id);
   
@@ -1721,6 +1723,25 @@ window.showSection = function(id) {
   document.querySelectorAll('.modal-overlay').forEach(modal => {
     modal.classList.remove('open');
   });
+  
+  // Debug: Check if section exists and is now active
+  const targetSection = document.getElementById(id);
+  if (targetSection) {
+    console.log('✅ Section found:', id);
+    console.log('📏 Section has active class:', targetSection.classList.contains('active'));
+    console.log('📏 Section display style:', window.getComputedStyle(targetSection).display);
+    console.log('📏 Section has children:', targetSection.children.length);
+    console.log('📏 Section innerHTML length:', targetSection.innerHTML.length);
+  } else {
+    console.error('❌ Section NOT found:', id);
+  }
+  
+  // Debug: Check page-content container
+  const pageContent = document.querySelector('.page-content');
+  if (pageContent) {
+    console.log('📦 page-content display:', window.getComputedStyle(pageContent).display);
+    console.log('📦 page-content height:', window.getComputedStyle(pageContent).height);
+  }
   
   // Update the topbar title
   document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin Dashboard';
