@@ -1368,6 +1368,32 @@
   </div>
 </div>
 
+<script>
+console.log('📍 Current page location:', window.location.href);
+console.log('📍 Base URL:', document.baseURI);
+console.log('📍 Script loading from admin.html...');
+
+// Test if we can load a simple script
+fetch('/js/api.js')
+  .then(response => {
+    console.log('📜 API.js fetch response:', response.status, response.statusText);
+    console.log('📜 Content-Type:', response.headers.get('Content-Type'));
+    return response.text();
+  })
+  .then(text => {
+    console.log('📜 API.js content preview:', text.substring(0, 100));
+    if (text.startsWith('<')) {
+      console.error('❌ API.js returned HTML instead of JavaScript!');
+      console.log('🔍 Full HTML content:', text);
+    } else {
+      console.log('✅ API.js returned JavaScript correctly');
+    }
+  })
+  .catch(error => {
+    console.error('❌ Failed to fetch API.js:', error);
+  });
+</script>
+
 <script src="/js/api.js"></script>
 <script src="/js/ui.js?v=2"></script>
 <script>
