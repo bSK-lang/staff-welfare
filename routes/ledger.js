@@ -52,12 +52,14 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       loanRecovered += rep.recovered;
       loanRefunded += rep.refunded;
       
-      // New loan balance formula: loan_disbursed * (1 + (interest_rate)/100)
+      // Calculate loan balance: total owed minus repayments
       // Handle both old decimal format (0.10) and new whole number format (10)
-      // If rate is less than 1, assume it's old decimal format, otherwise it's percentage
       const rate = loan.interest_rate || 0;
       const ratePercent = rate < 1 ? rate * 100 : rate;
-      loanBalance += loan.amount_disbursed * (1 + ratePercent / 100);
+      const totalOwed = loan.amount_disbursed * (1 + ratePercent / 100);
+      const loanRepaid = rep.recovered || 0;
+      const thisLoanBalance = Math.max(0, totalOwed - loanRepaid);
+      loanBalance += thisLoanBalance;
     });
 
     // Ensure loan balance is not negative
