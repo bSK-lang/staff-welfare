@@ -1923,7 +1923,13 @@ async function loadLoanCategories() {
   if (loanCategories.length) return;
   try {
     loanCategories = await api.get('/loans/categories/all');
-    const opts = loanCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    
+    // Filter to show only main categories (not sub-categories)
+    const mainCategories = loanCategories.filter(c => 
+      ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group'].includes(c.name)
+    );
+    
+    const opts = mainCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
     document.getElementById('loan-cat').innerHTML = '<option value="">Select category</option>' + opts;
   } catch(e) { toast(e.message,'error'); }
 }
