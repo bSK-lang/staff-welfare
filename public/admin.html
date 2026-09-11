@@ -1452,7 +1452,19 @@ if (!currentUser || (currentUser.type !== 'admin' && currentUser.role !== 'admin
   
   // CRITICAL: Force opacity to 1 to ensure visibility
   appShell.style.opacity = '1';
+  appShell.style.setProperty('opacity', '1', 'important');
   console.log('✅ Forced app-shell opacity to 1');
+  
+  // SUPER AGGRESSIVE: Keep forcing opacity every 100ms for 2 seconds
+  let forceCount = 0;
+  const forceOpacity = setInterval(() => {
+    appShell.style.setProperty('opacity', '1', 'important');
+    forceCount++;
+    if (forceCount >= 20) {
+      clearInterval(forceOpacity);
+      console.log('✅ Stopped forcing opacity after', forceCount, 'attempts');
+    }
+  }, 100);
   
   // Restore last active section from sessionStorage
   const lastSection = sessionStorage.getItem('admin_active_section');
