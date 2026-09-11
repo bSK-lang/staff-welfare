@@ -2689,13 +2689,15 @@ async function resetPasswordFromDetails() {
 
 // -- Contributions Management ------------------------------------------------
 async function loadContributionsMgmt() {
-  console.log('📊 loadContributionsMgmt called');
+  console.log('📊 loadContributionsMgmt called [VERSION 2024-11-09]');
   try {
     await loadStaffOptions();
     
     // Get staff ledger data - this has contributions per staff member
     const staff_ledger = await api.get('/admin/ledger/staff');
     console.log('📊 Staff ledger data received:', staff_ledger);
+    console.log('📊 Type check:', typeof staff_ledger, 'Is array:', Array.isArray(staff_ledger));
+    console.log('📊 Length:', staff_ledger ? staff_ledger.length : 'undefined');
     
     const tbody = document.getElementById('mc-mgmt-table');
     
