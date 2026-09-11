@@ -1729,6 +1729,8 @@ const _origShow = (typeof showSection !== 'undefined') ? showSection : function(
 };
 
 window.showSection = function(id) {
+  console.log('🔧 showSection wrapper called with id:', id);
+  
   // Call the original showSection function from ui.js first
   _origShow(id);
   
@@ -1740,6 +1742,8 @@ window.showSection = function(id) {
   // Update the topbar title
   document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin Dashboard';
   
+  console.log('🔧 About to load section-specific data for:', id);
+  
   // Load section-specific data
   if (id === 'sec-dashboard')          loadDashboard();
   if (id === 'sec-pending-loans')      loadPendingLoans();
@@ -1747,7 +1751,14 @@ window.showSection = function(id) {
   if (id === 'sec-contact-messages')   loadContactMessages();
   if (id === 'sec-staff')              loadStaffList();
   if (id === 'sec-contributions-mgmt') { 
-    try { loadContributionsMgmt(); } catch(e) { console.error('Contributions error:', e); }
+    console.log('🔧 Section contributions-mgmt triggered');
+    try { 
+      console.log('🔧 About to call loadContributionsMgmt');
+      loadContributionsMgmt(); 
+      console.log('🔧 loadContributionsMgmt call completed');
+    } catch(e) { 
+      console.error('❌ Contributions error:', e); 
+    }
   }
   if (id === 'sec-loans-mgmt') { 
     try { loadLoansMgmt(); } catch(e) { console.error('Loans error:', e); }
