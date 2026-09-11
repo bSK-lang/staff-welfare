@@ -456,9 +456,9 @@
                 <input type="number" class="form-control" id="loan-amt" min="0.01" step="0.01" required/>
               </div>
               <div class="form-group">
-                <label>Interest Rate (decimal format) *</label>
-                <input type="number" class="form-control" id="loan-rate" min="0" max="1" step="0.01" value="0.10" required/>
-                <small class="text-muted">Enter as decimal (e.g., 0.10 for 10%, 0.05 for 5%)</small>
+                <label>Interest Rate (%) *</label>
+                <input type="number" class="form-control" id="loan-rate" min="0" max="100" step="0.1" value="10" required/>
+                <small class="text-muted">Enter as percentage (e.g., 10 for 10%, 5 for 5%)</small>
               </div>
               <div class="form-group">
                 <label>Loan Term (months) *</label>
@@ -2044,9 +2044,9 @@ async function loadPendingLoans() {
           <td>${l.staff_number}<br/><small style="color:var(--text-muted)">${l.staff_name}</small></td>
           <td>${l.category}</td>
           <td class="text-right fw-bold">${fmtCurrency(l.amount_disbursed)}</td>
-          <td>${fmt(l.interest_rate * 100, 1)}%</td>
+          <td>${fmt(l.interest_rate, 1)}%</td>
           <td>${l.loan_term_months}m</td>
-          <td class="text-right fw-bold text-success">${fmtCurrency(l.amount_disbursed * (1 + l.interest_rate))}</td>
+          <td class="text-right fw-bold text-success">${fmtCurrency(l.amount_disbursed * (1 + l.interest_rate / 100))}</td>
           <td>
             <button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>
             <button class="btn btn-danger btn-sm" onclick="rejectLoan(${l.id})">Reject</button>
@@ -3159,7 +3159,7 @@ async function loadLoansMgmt() {
       // Set default values
       const interestRateField = document.getElementById('loan-rate');
       if (interestRateField && !interestRateField.value) {
-        interestRateField.value = '0.10';
+        interestRateField.value = '10'; // Whole number (10%)
       }
       
       const loanTermField = document.getElementById('loan-term');
