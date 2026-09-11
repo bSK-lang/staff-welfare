@@ -295,10 +295,12 @@ app.use(express.static(path.join(__dirname, 'public'), {
 
 // Debug middleware to log all requests (can be removed in production)
 app.use((req, res, next) => {
-  if (req.path.startsWith('/js/') || req.path.startsWith('/css/') || req.path.includes('admin')) {
-    console.log(`📍 Request: ${req.method} ${req.path} from ${req.get('Referer') || 'direct'}`);
-    console.log(`   Accept: ${req.get('Accept') || 'none'}`);
-  }
+  // Log all requests, not just admin-related ones
+  console.log(`📍 Request: ${req.method} ${req.path}`);
+  console.log(`   Referer: ${req.get('Referer') || 'direct'}`);
+  console.log(`   Accept: ${req.get('Accept') || 'none'}`);
+  console.log(`   User-Agent: ${req.get('User-Agent')?.substring(0, 50) || 'none'}...`);
+  console.log('---');
   next();
 });
 
