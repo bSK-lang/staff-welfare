@@ -2678,29 +2678,37 @@ async function resetPasswordFromDetails() {
 
 // -- Contributions Management ------------------------------------------------
 async function loadContributionsMgmt() {
+  console.log('📊 loadContributionsMgmt called');
   try {
     await loadStaffOptions();
     
     // Get recent contributions data from the ledger endpoint
     const data = await api.get('/admin/ledger');
+    console.log('📊 Contributions data received:', data);
+    
     const tbody = document.getElementById('mc-mgmt-table');
     
     if (!tbody) {
-      console.error('Contributions table element not found');
+      console.error('❌ Contributions table element not found');
       return;
     }
+    
+    console.log('✅ Table element found:', tbody);
     
     // Check if data exists and has staff_ledger
     if (!data || !data.staff_ledger || !Array.isArray(data.staff_ledger)) {
       tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found</td></tr>';
+      console.log('⚠️ No staff_ledger data');
       return;
     }
     
     // Extract contributions from staff ledger data
     const staffWithContributions = data.staff_ledger.filter(s => s.contributions > 0);
+    console.log('📊 Staff with contributions:', staffWithContributions.length);
     
     if (staffWithContributions.length === 0) {
       tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found</td></tr>';
+      console.log('⚠️ No staff have contributions');
       return;
     }
     
@@ -2721,13 +2729,14 @@ async function loadContributionsMgmt() {
     `).join('');
     
   } catch (error) {
-    console.error('Error loading contributions management:', error);
+    console.error('❌ Error loading contributions management:', error);
     const tbody = document.getElementById('mc-mgmt-table');
     if (tbody) {
       tbody.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
     }
     toast('Error loading contributions data', 'error');
   }
+  console.log('📊 loadContributionsMgmt finished');
 }
 
 // View individual contributions for a specific staff member
