@@ -770,25 +770,14 @@ tbody tr:last-child td { border-bottom: none; }
 }
 
 /* ── Section pages ───────────────────────────────────────────────────────── */
-.section { display: none; }
-.section.active { display: block; min-height: 400px; }
-
-/* DEBUG: Make contributions section visible with background */
-#sec-contributions-mgmt.active {
-  display: block !important;
-  min-height: 600px !important;
-  background: var(--bg) !important;
+.section { 
+  display: none; 
 }
 
-#sec-contributions-mgmt .card {
-  background: var(--card) !important;
-  min-height: 400px !important;
-}
-
-#sec-contributions-mgmt .table-wrap {
-  min-height: 300px !important;
-  overflow-y: auto !important;
-  background: white !important;
+.section.active { 
+  display: block; 
+  width: 100%;
+  min-height: 400px; 
 }
 
 /* ── Utility ─────────────────────────────────────────────────────────────── */
