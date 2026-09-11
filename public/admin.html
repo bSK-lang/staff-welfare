@@ -7,8 +7,12 @@
   <link rel="icon" type="image/svg+xml" href="/images/favicon.svg"/>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <link rel="stylesheet" href="/css/admin.css"/>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" 
+          onload="console.log('✅ jsPDF loaded successfully')" 
+          onerror="console.error('❌ Failed to load jsPDF')"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"
+          onload="console.log('✅ jsPDF AutoTable loaded successfully')"
+          onerror="console.error('❌ Failed to load jsPDF AutoTable')"></script>
   <style>
     .sidebar { background: linear-gradient(180deg, #1e3a8a 0%, #1e40af 100%); }
     .sidebar-brand .brand-icon { background: rgba(255,255,255,.12); }
@@ -2803,8 +2807,38 @@ async function downloadContributionsTemplate() {
 }
 
 // Download staff list as PDF
+// Check if jsPDF is ready
+function checkJsPDFReady() {
+  return new Promise((resolve, reject) => {
+    if (window.jspdf && window.jspdf.jsPDF) {
+      console.log('✅ jsPDF ready');
+      resolve(true);
+    } else {
+      console.log('⏳ Waiting for jsPDF to load...');
+      let attempts = 0;
+      const maxAttempts = 10;
+      
+      const checkInterval = setInterval(() => {
+        attempts++;
+        if (window.jspdf && window.jspdf.jsPDF) {
+          clearInterval(checkInterval);
+          console.log('✅ jsPDF ready after waiting');
+          resolve(true);
+        } else if (attempts >= maxAttempts) {
+          clearInterval(checkInterval);
+          console.error('❌ jsPDF failed to load after timeout');
+          reject(new Error('jsPDF failed to load'));
+        }
+      }, 500);
+    }
+  });
+}
+
 async function downloadStaffPDF() {
   try {
+    // Wait for jsPDF to be ready
+    await checkJsPDFReady();
+    
     // Load staff list if not already loaded
     await loadStaffOptions();
     
@@ -2827,8 +2861,21 @@ async function downloadStaffPDF() {
     const withoutContribution = staffOnly.filter(s => !s.monthly_contribution || s.monthly_contribution === 0).length;
     const withoutStartMonth = staffOnly.filter(s => !s.deduction_start_month).length;
 
-    // Initialize jsPDF
+    // Initialize jsPDF with error handling
+    if (!window.jspdf) {
+      console.error('❌ jsPDF library not loaded');
+      toast('PDF generation unavailable. Please refresh the page.', 'error');
+      return;
+    }
+    
     const { jsPDF } = window.jspdf;
+    if (!jsPDF) {
+      console.error('❌ jsPDF constructor not available');
+      toast('PDF generation unavailable. Please refresh the page.', 'error');
+      return;
+    }
+    
+    console.log('✅ jsPDF available, creating document');
     const doc = new jsPDF('portrait'); // Use portrait orientation
 
     // Add header

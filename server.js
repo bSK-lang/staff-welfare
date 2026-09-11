@@ -231,7 +231,7 @@ app.use(helmet({
       fontSrc: ["'self'", "https://cdnjs.cloudflare.com"],
       imgSrc: ["'self'", "data:", "https://cdnjs.cloudflare.com"],
       frameSrc: ["https://www.google.com"],
-      connectSrc: ["'self'", "https://cdnjs.cloudflare.com"],
+      connectSrc: ["'self'", "https://cdnjs.cloudflare.com"],  // This was the missing piece!
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
       formAction: ["'self'"],
@@ -362,7 +362,7 @@ app.get('/login', (req, res) => {
 // Admin dashboard routes - handle both /admin and /admin/
 app.get('/admin', (req, res) => {
   console.log('📍 Serving admin dashboard for:', req.path);
-  // Override CSP for admin page to allow inline scripts
+  // Override CSP for admin page to allow inline scripts and cdnjs
   res.setHeader('Content-Security-Policy', 
     "default-src 'self'; " +
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; " +
@@ -371,7 +371,7 @@ app.get('/admin', (req, res) => {
     "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
     "font-src 'self' https://cdnjs.cloudflare.com; " +
     "img-src 'self' data: https://cdnjs.cloudflare.com; " +
-    "connect-src 'self'; " +
+    "connect-src 'self' https://cdnjs.cloudflare.com; " +
     "object-src 'none'; " +
     "base-uri 'self'; " +
     "form-action 'self'; " +
@@ -382,7 +382,7 @@ app.get('/admin', (req, res) => {
 
 app.get('/admin/', (req, res) => {
   console.log('📍 Serving admin dashboard for:', req.path);
-  // Override CSP for admin page to allow inline scripts
+  // Override CSP for admin page to allow inline scripts and cdnjs
   res.setHeader('Content-Security-Policy', 
     "default-src 'self'; " +
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; " +
@@ -391,7 +391,7 @@ app.get('/admin/', (req, res) => {
     "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
     "font-src 'self' https://cdnjs.cloudflare.com; " +
     "img-src 'self' data: https://cdnjs.cloudflare.com; " +
-    "connect-src 'self'; " +
+    "connect-src 'self' https://cdnjs.cloudflare.com; " +
     "object-src 'none'; " +
     "base-uri 'self'; " +
     "form-action 'self'; " +
