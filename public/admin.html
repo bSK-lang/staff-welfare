@@ -2591,11 +2591,13 @@ async function toggleStaffFromDetails() {
   if (!staff) return;
   
   const action = staff.is_active ? 'deactivate' : 'activate';
-  if (!confirm(`Are you sure you want to ${action} this staff account?`)) return;
+  if (!confirm('Are you sure you want to ' + action + ' this staff account?')) return;
   
   try {
-    const result = await api.put(`/admin/staff/${currentStaffDetailsId}/toggle`);
-    toast(result.message || `Account ${action}d successfully!`, 'success');
+    console.log('🔧 About to make API call to toggle staff');
+    const result = await api.put('/admin/staff/' + currentStaffDetailsId + '/toggle');
+    console.log('🔧 API call result:', result);
+    toast(result.message || 'Account ' + action + 'd successfully!', 'success');
     allStaff = []; // reset cache
     await loadStaffList();
     
