@@ -265,7 +265,24 @@ app.use('/api/migrations',    migrationsRoutes);
 app.use('/api/contact',       contactRoutes);
 
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
-app.use(express.static(path.join(__dirname, 'public')));
+// Serve static files from public directory
+app.use(express.static(path.join(__dirname, 'public'), {
+  // Add proper headers for JavaScript files
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.js')) {
+      res.set('Content-Type', 'application/javascript');
+      console.log('📜 Serving JS file:', filePath);
+    }
+  }
+}));
+
+// Debug middleware to log all requests (can be removed in production)
+app.use((req, res, next) => {
+  if (req.path.startsWith('/js/') || req.path.startsWith('/css/') || req.path.includes('admin')) {
+    console.log(`📍 Request: ${req.method} ${req.path} from ${req.get('Referer') || 'direct'}`);
+  }
+  next();
+});
 
 // ── Clean URL Routes for Legal Pages ──────────────────────────────────────────
 app.get('/privacy-policy', (req, res) => {
@@ -315,7 +332,14 @@ app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
+// Admin dashboard routes - handle both /admin and /admin/
 app.get('/admin', (req, res) => {
+  console.log('📍 Serving admin dashboard for:', req.path);
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+app.get('/admin/', (req, res) => {
+  console.log('📍 Serving admin dashboard for:', req.path);
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
@@ -458,10 +482,15 @@ app.get('/resources.html', (req, res) => {
   res.redirect(301, '/resources');
 });
 
-// SPA fallback — serve index for any non-API route
+// SPA fallback — serve index for any non-API route (but not admin routes)
 app.get('*', (req, res) => {
-  if (!req.path.startsWith('/api')) {
+  if (!req.path.startsWith('/api') && !req.path.startsWith('/admin')) {
+    console.log('📍 Fallback route serving index.html for:', req.path);
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  } else {
+    // If it's an admin route that didn't match, send 404
+    console.log('❌ Unmatched route:', req.path);
+    res.status(404).send('Page not found');
   }
 });
 
