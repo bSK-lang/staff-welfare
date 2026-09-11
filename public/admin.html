@@ -1741,6 +1741,23 @@ window.showSection = function(id) {
   if (pageContent) {
     console.log('📦 page-content display:', window.getComputedStyle(pageContent).display);
     console.log('📦 page-content height:', window.getComputedStyle(pageContent).height);
+    console.log('📦 page-content overflow:', window.getComputedStyle(pageContent).overflow);
+    console.log('📦 page-content position:', window.getComputedStyle(pageContent).position);
+  }
+  
+  // Debug: Check main-content container
+  const mainContent = document.querySelector('.main-content');
+  if (mainContent) {
+    console.log('🏗️ main-content display:', window.getComputedStyle(mainContent).display);
+    console.log('🏗️ main-content flex-direction:', window.getComputedStyle(mainContent).flexDirection);
+    console.log('🏗️ main-content height:', window.getComputedStyle(mainContent).height);
+  }
+  
+  // Debug: Check app-shell
+  const appShell = document.querySelector('.app-shell');
+  if (appShell) {
+    console.log('🐚 app-shell display:', window.getComputedStyle(appShell).display);
+    console.log('🐚 app-shell opacity:', window.getComputedStyle(appShell).opacity);
   }
   
   // Update the topbar title
