@@ -1028,23 +1028,22 @@ router.get('/ledger/staff', async (req, res) => {
       const lrec = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM loan_repayments WHERE user_id=? AND type='recovery'").get(s.id);
       const bw   = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM benefits_withdrawn WHERE user_id=?").get(s.id);
       
-      // Get loan details with interest rates to calculate new loan balance formula
+      // Get loan details with interest rates to calculate loan balance
       const loanDetails = await db.prepare(`
         SELECT amount_disbursed, interest_rate 
         FROM loans 
         WHERE user_id=? AND status IN ('active','closed')
       `).all(s.id);
       
-      // Calculate loan balance using new formula: loan_disbursed * (1 + (interest_rate)/100)
-      // where interest_rate is now stored as whole number percentage (e.g., 10 for 10%)
-      let loanBalance = 0;
+      // Calculate total loan amount owed (principal + interest)
+      // interest_rate is stored as whole number percentage (e.g., 10 for 10%)
+      let totalLoanOwed = 0;
       loanDetails.forEach(loan => {
-        loanBalance += loan.amount_disbursed * (1 + (loan.interest_rate || 0) / 100);
+        totalLoanOwed += loan.amount_disbursed * (1 + (loan.interest_rate || 0) / 100);
       });
-      loanBalance = Math.max(0, loanBalance);
       
-      // Old calculation (commented out for reference)
-      // const lbal = Math.max(0, (lr?.t || 0) - (lrec?.t || 0));
+      // Calculate actual loan balance: total owed minus repayments made
+      const loanBalance = Math.max(0, totalLoanOwed - (lrec?.t || 0));
       
       // Calculate accrued benefit
       const contributions = mc?.t || 0;
@@ -1057,7 +1056,7 @@ router.get('/ledger/staff', async (req, res) => {
         loan_disbursed: ld?.t || 0,
         loan_received: lr?.t || 0,
         loan_recovered: lrec?.t || 0,
-        loan_balance: loanBalance, // Using new formula
+        loan_balance: loanBalance,
         benefits_withdrawn: bw?.t || 0,
         accrued_benefit: accruedBenefit,
         revised_accrued_benefit: revisedAccruedBenefit,
