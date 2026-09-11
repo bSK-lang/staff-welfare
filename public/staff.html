@@ -1489,17 +1489,7 @@
       }
     }
 
-    // Calculate interest rate based on loan term
-    function getInterestRate(term) {
-      if (term <= 6) return 0.05;   // 5% as decimal
-      if (term <= 12) return 0.10;  // 10% as decimal
-      if (term <= 24) return 0.15;  // 15% as decimal
-      if (term <= 36) return 0.18;  // 18% as decimal
-      if (term <= 48) return 0.20;  // 20% as decimal
-      return null; // Invalid term
-    }
-    
-    // Calculate and display loan summary in real-time
+    // Calculate and display loan summary WITHOUT interest (admin sets rate during approval)
     function calculateLoanSummary() {
       const amountInput = document.getElementById('loan-amount');
       const termInput = document.getElementById('loan-term');
@@ -1520,19 +1510,13 @@
         termInput.setCustomValidity('');
       }
       
-      // Only calculate if both values are valid
+      // Only display amount and term - interest rate will be set by admin
       if (amount > 0 && term > 0) {
-        const rate = getInterestRate(term);
-        const interest = amount * rate; // rate is already decimal
-        const total = amount + interest;
-        const monthly = total / term;
-        
-        // Update summary display
         document.getElementById('summary-principal').textContent = fmtCurrency(amount);
-        document.getElementById('summary-rate').textContent = (rate * 100).toFixed(1) + '%'; // Convert back to percentage for display
-        document.getElementById('summary-interest').textContent = fmtCurrency(interest);
-        document.getElementById('summary-total').textContent = fmtCurrency(total);
-        document.getElementById('summary-monthly').textContent = fmtCurrency(monthly);
+        document.getElementById('summary-rate').textContent = 'To be set by admin';
+        document.getElementById('summary-interest').textContent = 'TBD';
+        document.getElementById('summary-total').textContent = 'TBD';
+        document.getElementById('summary-monthly').textContent = 'TBD';
         
         summaryDiv.style.display = 'block';
       } else {
@@ -1724,13 +1708,12 @@
           finalCategoryId = selectedGroupSubcategory.id;
         }
         
-        // Get loan term and calculate interest rate
+        // Get loan term (interest rate will be set by admin during approval)
         const term = parseInt(document.getElementById('loan-term').value);
-        const interestRate = getInterestRate(term);
         
-        // Validate term (should already be caught by input validation, but double-check)
-        if (!interestRate || term > 48) {
-          errorEl.textContent = 'Invalid loan term. Maximum allowable duration is 48 months.';
+        // Validate term
+        if (term > 48 || term < 1) {
+          errorEl.textContent = 'Invalid loan term. Duration must be between 1 and 48 months.';
           errorEl.style.display = 'block';
           submitBtn.disabled = false;
           submitText.style.display = 'inline';
@@ -1742,7 +1725,6 @@
           user_id: UID,
           category_id: finalCategoryId,
           amount_disbursed: parseFloat(document.getElementById('loan-amount').value),
-          interest_rate: interestRate, // Dynamic interest rate based on term
           loan_term_months: term,
           notes: document.getElementById('loan-notes').value
         };
