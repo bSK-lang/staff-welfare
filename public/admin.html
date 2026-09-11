@@ -1475,6 +1475,20 @@ setTimeout(() => {
   }
 }, 5000);
 
+// CRITICAL: Ensure all modals are hidden on page load
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('🔧 Ensuring all modals are closed on page load');
+  document.querySelectorAll('.modal-overlay').forEach(modal => {
+    modal.classList.remove('open');
+    console.log('✅ Closed modal:', modal.id);
+  });
+});
+
+// Also ensure modals are closed immediately (in case DOMContentLoaded already fired)
+document.querySelectorAll('.modal-overlay').forEach(modal => {
+  modal.classList.remove('open');
+});
+
 // -- Utility Functions -------------------------------------------------------
 function escapeHtml(text) {
   if (!text) return '';
@@ -1702,6 +1716,11 @@ const _origShow = (typeof showSection !== 'undefined') ? showSection : function(
 window.showSection = function(id) {
   // Call the original showSection function from ui.js first
   _origShow(id);
+  
+  // CRITICAL: Close all modals when navigating to a new section
+  document.querySelectorAll('.modal-overlay').forEach(modal => {
+    modal.classList.remove('open');
+  });
   
   // Update the topbar title
   document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin Dashboard';

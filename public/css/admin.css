@@ -626,7 +626,7 @@ tbody tr:last-child td { border-bottom: none; }
 
 /* ── Modals ──────────────────────────────────────────────────────────────── */
 .modal-overlay {
-  display: none;
+  display: none !important; /* Force hide by default */
   position: fixed;
   inset: 0;
   background: rgba(0,0,0,.5);
@@ -636,7 +636,7 @@ tbody tr:last-child td { border-bottom: none; }
   padding: 20px;
 }
 
-.modal-overlay.open { display: flex; }
+.modal-overlay.open { display: flex !important; /* Force show when open */ }
 
 .modal {
   background: var(--card);
