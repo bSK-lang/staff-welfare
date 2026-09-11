@@ -264,6 +264,22 @@ app.use('/api/applications',  applicationsRoutes);
 app.use('/api/migrations',    migrationsRoutes);
 app.use('/api/contact',       contactRoutes);
 
+// Move static file serving to the very top, right after API routes
+// This ensures static files are served before any other route matching
+app.use('/js', express.static(path.join(__dirname, 'public/js'), {
+  setHeaders: (res, filePath) => {
+    res.set('Content-Type', 'application/javascript');
+    console.log('📜 Serving JS from dedicated route:', filePath);
+  }
+}));
+
+app.use('/css', express.static(path.join(__dirname, 'public/css'), {
+  setHeaders: (res, filePath) => {
+    res.set('Content-Type', 'text/css');
+    console.log('🎨 Serving CSS from dedicated route:', filePath);
+  }
+}));
+
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 // Serve static files from public directory
 app.use(express.static(path.join(__dirname, 'public'), {
@@ -280,7 +296,15 @@ app.use(express.static(path.join(__dirname, 'public'), {
 app.use((req, res, next) => {
   if (req.path.startsWith('/js/') || req.path.startsWith('/css/') || req.path.includes('admin')) {
     console.log(`📍 Request: ${req.method} ${req.path} from ${req.get('Referer') || 'direct'}`);
+    console.log(`   Accept: ${req.get('Accept') || 'none'}`);
   }
+  next();
+});
+
+// Special handler to ensure JS files are served with correct content-type
+app.get('/js/*.js', (req, res, next) => {
+  console.log('🔧 Explicit JS handler for:', req.path);
+  res.set('Content-Type', 'application/javascript');
   next();
 });
 
@@ -341,6 +365,12 @@ app.get('/admin', (req, res) => {
 app.get('/admin/', (req, res) => {
   console.log('📍 Serving admin dashboard for:', req.path);
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+// Emergency admin page without external JS dependencies
+app.get('/admin/simple', (req, res) => {
+  console.log('📍 Serving emergency admin page');
+  res.sendFile(path.join(__dirname, 'public', 'admin-simple.html'));
 });
 
 app.get('/admin/login', async (req, res) => {

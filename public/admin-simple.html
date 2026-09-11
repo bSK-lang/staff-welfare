@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Emergency Access</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8fafc;
+            color: #334155;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: #1e40af;
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+        .header h1 { font-size: 1.5rem; font-weight: 600; }
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card h2 {
+            color: #1e40af;
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+        }
+        .btn {
+            background: #3b82f6;
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+        .btn:hover { background: #2563eb; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .nav {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .nav-btn {
+            background: #e2e8f0;
+            color: #475569;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .nav-btn.active {
+            background: #1e40af;
+            color: white;
+        }
+        .debug {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+        .success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛠️ Admin Dashboard - Emergency Access</h1>
+            <p>Simplified admin interface without external dependencies</p>
+        </div>
+
+        <div id="debug-info" class="debug">
+            <h3>🔍 Debug Information</h3>
+            <p><strong>Token:</strong> <span id="token-status">Checking...</span></p>
+            <p><strong>User:</strong> <span id="user-status">Checking...</span></p>
+            <p><strong>Auth Status:</strong> <span id="auth-status">Checking...</span></p>
+        </div>
+
+        <div class="nav">
+            <button class="nav-btn active" onclick="showSection('dashboard')">Dashboard</button>
+            <button class="nav-btn" onclick="showSection('staff')">Staff</button>
+            <button class="nav-btn" onclick="showSection('contributions')">Contributions</button>
+            <button class="nav-btn" onclick="showSection('loans')">Loans</button>
+        </div>
+
+        <div id="dashboard" class="section active">
+            <div class="card">
+                <h2>📊 Dashboard</h2>
+                <p>Welcome to the emergency admin interface. This page loads without external JavaScript dependencies.</p>
+                <div id="stats-container">
+                    <p>Loading statistics...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="staff" class="section">
+            <div class="card">
+                <h2>👥 Staff Management</h2>
+                <p>Staff management interface</p>
+                <button class="btn" onclick="loadStaffData()">Load Staff Data</button>
+                <div id="staff-container"></div>
+            </div>
+        </div>
+
+        <div id="contributions" class="section">
+            <div class="card">
+                <h2>💰 Contributions Management</h2>
+                <p>Contributions management interface</p>
+                <button class="btn" onclick="loadContributions()">Load Contributions</button>
+                <div id="contributions-container"></div>
+            </div>
+        </div>
+
+        <div id="loans" class="section">
+            <div class="card">
+                <h2>🏦 Loans Management</h2>
+                <p>Loans management interface</p>
+                <button class="btn" onclick="loadLoans()">Load Loans</button>
+                <div id="loans-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inline API functions to avoid external dependencies
+        const API_BASE = '/api';
+
+        function getToken() {
+            return localStorage.getItem('wf_token');
+        }
+
+        function getUser() {
+            try { return JSON.parse(localStorage.getItem('wf_user')); }
+            catch { return null; }
+        }
+
+        async function apiFetch(path, options = {}) {
+            const token = getToken();
+            const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+
+            try {
+                const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+                
+                if (res.status === 401) {
+                    window.location.href = '/admin/login';
+                    return;
+                }
+
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    throw new Error(data.error || 'Request failed');
+                }
+                return data;
+            } catch (err) {
+                throw err;
+            }
+        }
+
+        // Section management
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+            
+            console.log('Switched to section:', sectionId);
+        }
+
+        // Check authentication on load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Emergency admin page loaded');
+            
+            const token = getToken();
+            const user = getUser();
+            
+            document.getElementById('token-status').textContent = token ? 'Present' : 'Missing';
+            document.getElementById('user-status').textContent = user ? 
+                `${user.username || user.email} (${user.role || user.type})` : 'Not logged in';
+            
+            if (!user) {
+                document.getElementById('auth-status').textContent = 'Not authenticated';
+                document.getElementById('debug-info').innerHTML += 
+                    '<p><strong>Action needed:</strong> <a href="/admin/login">Login as admin</a></p>';
+            } else if (user.type !== 'admin' && user.role !== 'admin') {
+                document.getElementById('auth-status').textContent = 'Not an admin user';
+            } else {
+                document.getElementById('auth-status').textContent = 'Authenticated ✅';
+                document.getElementById('debug-info').className = 'success';
+                loadDashboardData();
+            }
+        });
+
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                const data = await apiFetch('/admin/ledger');
+                document.getElementById('stats-container').innerHTML = `
+                    <h3>Quick Stats</h3>
+                    <p><strong>Staff Count:</strong> ${data.staff_count || 0}</p>
+                    <p><strong>Total Contributions:</strong> GHC ${data.total_contributions || 0}</p>
+                    <p><strong>Loans Disbursed:</strong> GHC ${data.loan_disbursed || 0}</p>
+                    <p><strong>Benefits Withdrawn:</strong> GHC ${data.benefits_withdrawn || 0}</p>
+                `;
+            } catch (error) {
+                document.getElementById('stats-container').innerHTML = 
+                    `<p style="color: red;">Error loading stats: ${error.message}</p>`;
+            }
+        }
+
+        // Load staff data
+        async function loadStaffData() {
+            try {
+                const data = await apiFetch('/admin/staff');
+                const container = document.getElementById('staff-container');
+                container.innerHTML = `
+                    <h3>Staff List (${data.length} total)</h3>
+                    ${data.slice(0, 10).map(s => `
+                        <div style="border: 1px solid #e2e8f0; padding: 10px; margin: 5px 0; border-radius: 4px;">
+                            <strong>${s.staff_number}</strong> - ${s.surname} ${s.other_names}
+                            <br><small>${s.email}</small>
+                        </div>
+                    `).join('')}
+                    ${data.length > 10 ? `<p><em>... and ${data.length - 10} more</em></p>` : ''}
+                `;
+            } catch (error) {
+                document.getElementById('staff-container').innerHTML = 
+                    `<p style="color: red;">Error loading staff: ${error.message}</p>`;
+            }
+        }
+
+        // Load contributions
+        async function loadContributions() {
+            document.getElementById('contributions-container').innerHTML = 
+                '<p>Contributions management functionality would go here.</p>';
+        }
+
+        // Load loans
+        async function loadLoans() {
+            document.getElementById('loans-container').innerHTML = 
+                '<p>Loans management functionality would go here.</p>';
+        }
+    </script>
+</body>
+</html>
