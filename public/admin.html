@@ -23,10 +23,10 @@
     
     /* Hide content until authenticated */
     .app-shell { opacity: 0; }
-    .app-shell.authenticated { opacity: 1; transition: opacity 0.2s ease; }
+    .app-shell.authenticated { opacity: 1 !important; transition: opacity 0.2s ease; }
     
     /* Debug: Make content visible after 3 seconds if authentication fails */
-    .app-shell.debug-visible { opacity: 1; background: #ffe6e6; }
+    .app-shell.debug-visible { opacity: 1 !important; background: #ffe6e6; }
     
     /* Staff Details Modal - Read-only field styling */
     .form-control-static {
@@ -1430,8 +1430,13 @@ if (!currentUser || (currentUser.type !== 'admin' && currentUser.role !== 'admin
   console.log('✅ Auth successful - showing admin dashboard');
   
   // Show app shell after authentication verified
-  document.querySelector('.app-shell').classList.add('authenticated');
+  const appShell = document.querySelector('.app-shell');
+  appShell.classList.add('authenticated');
   console.log('👁️ App shell authenticated class added');
+  
+  // CRITICAL: Force opacity to 1 to ensure visibility
+  appShell.style.opacity = '1';
+  console.log('✅ Forced app-shell opacity to 1');
   
   // Restore last active section from sessionStorage
   const lastSection = sessionStorage.getItem('admin_active_section');
