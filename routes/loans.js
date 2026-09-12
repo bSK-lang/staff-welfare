@@ -385,10 +385,19 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
       const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
       const loanBalance = Math.max(0, totalOwed - rep.recovered);
       
+      // Build staff name from available fields
+      let staffName = 'N/A';
+      if (loan.first_name || loan.surname) {
+        const firstName = loan.first_name || '';
+        const surname = loan.surname || '';
+        const otherNames = loan.other_names || '';
+        staffName = `${surname} ${firstName} ${otherNames}`.trim();
+      }
+      
       return {
         id: loan.id,
-        welfareId: loan.welfareId || 'N/A',
-        staffName: `${loan.surname || ''} ${loan.other_names || ''}`.trim() || 'N/A',
+        welfareId: loan.welfareId || loan.staff_number || `USER${loan.user_id}`,
+        staffName: staffName,
         amount_disbursed: parseFloat(loan.amount_disbursed),
         loan_balance: loanBalance,
         category_name: loan.category_name,
