@@ -341,7 +341,7 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
         l.status,
         l.created_at,
         l.user_id,
-        u.staff_number as welfareId,
+        u.staff_number,
         p.surname,
         p.first_name,
         p.other_names,
@@ -396,7 +396,7 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
       
       return {
         id: loan.id,
-        welfareId: loan.welfareId || loan.staff_number || `USER${loan.user_id}`,
+        welfareId: loan.staff_number || `USER${loan.user_id}`,
         staffName: staffName,
         amount_disbursed: parseFloat(loan.amount_disbursed),
         loan_balance: loanBalance,
