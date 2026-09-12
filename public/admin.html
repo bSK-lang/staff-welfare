@@ -3200,38 +3200,15 @@ async function loadRecentLoans() {
   const tbody = document.getElementById('recent-loans-table');
   
   try {
-    const data = await api.get('/admin/ledger/staff');
+    // Use the new efficient endpoint that gets all loans in one call
+    const loans = await api.get('/loans/recent/all');
     
-    // Get all loans from all staff
-    const allLoans = [];
-    for (const staff of data) {
-      // Get detailed loan info for this staff member
-      try {
-        const loansData = await api.get(`/loans/${staff.user_id}`);
-        loansData.loans.forEach(loan => {
-          allLoans.push({
-            ...loan,
-            welfareId: staff.staff_number,
-            staffName: `${staff.surname || ''} ${staff.other_names || ''}`.trim() || 'N/A',
-          });
-        });
-      } catch (err) {
-        console.warn(`Failed to load loans for staff ${staff.user_id}:`, err);
-      }
-    }
-    
-    // Sort by created date (most recent first)
-    allLoans.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    
-    // Take only the 20 most recent
-    const recentLoans = allLoans.slice(0, 20);
-    
-    if (recentLoans.length === 0) {
+    if (loans.length === 0) {
       tbody.innerHTML = '<tr><td colspan="8" class="table-empty">No loans found</td></tr>';
       return;
     }
     
-    tbody.innerHTML = recentLoans.map(loan => {
+    tbody.innerHTML = loans.map(loan => {
       const statusClass = loan.status === 'active' ? 'success' : 
                          loan.status === 'closed' ? 'muted' : 
                          loan.status === 'pending' ? 'warning' : 'danger';

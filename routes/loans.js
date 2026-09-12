@@ -327,4 +327,81 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   }
 });
 
+// GET /api/loans/recent/all - admin gets all recent loans with staff details
+router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  
+  try {
+    const loans = await db.prepare(`
+      SELECT 
+        l.id,
+        l.amount_disbursed,
+        l.amount_received,
+        l.interest_rate,
+        l.status,
+        l.created_at,
+        l.user_id,
+        u.staff_number as welfareId,
+        p.surname,
+        p.first_name,
+        p.other_names,
+        lc.name as category_name
+      FROM loans l
+      JOIN users u ON u.id = l.user_id
+      LEFT JOIN profiles p ON p.user_id = l.user_id
+      JOIN loan_categories lc ON lc.id = l.category_id
+      ORDER BY l.created_at DESC
+      LIMIT 20
+    `).all();
+    
+    // Get repayments for all these loans in one query
+    const loanIds = loans.map(l => l.id);
+    let repayments = [];
+    
+    if (loanIds.length > 0) {
+      // For PostgreSQL we need to handle the IN clause differently
+      const placeholders = loanIds.map((_, i) => `?`).join(',');
+      repayments = await db.prepare(`
+        SELECT loan_id, type, SUM(amount) as total
+        FROM loan_repayments
+        WHERE loan_id IN (${placeholders})
+        GROUP BY loan_id, type
+      `).all(...loanIds);
+    }
+    
+    // Build repayment map
+    const repaymentMap = {};
+    repayments.forEach(r => {
+      if (!repaymentMap[r.loan_id]) repaymentMap[r.loan_id] = { recovered: 0, refunded: 0 };
+      if (r.type === 'recovery') repaymentMap[r.loan_id].recovered = parseFloat(r.total);
+      if (r.type === 'refund') repaymentMap[r.loan_id].refunded = parseFloat(r.total);
+    });
+    
+    // Calculate loan balance for each loan
+    const enrichedLoans = loans.map(loan => {
+      const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
+      const rate = loan.interest_rate || 0;
+      const ratePercent = rate < 1 ? rate * 100 : rate;
+      const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
+      const loanBalance = Math.max(0, totalOwed - rep.recovered);
+      
+      return {
+        id: loan.id,
+        welfareId: loan.welfareId || 'N/A',
+        staffName: `${loan.surname || ''} ${loan.other_names || ''}`.trim() || 'N/A',
+        amount_disbursed: parseFloat(loan.amount_disbursed),
+        loan_balance: loanBalance,
+        category_name: loan.category_name,
+        status: loan.status,
+        created_at: loan.created_at
+      };
+    });
+    
+    res.json(enrichedLoans);
+  } catch (err) {
+    console.error('Error fetching recent loans:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 module.exports = router;
