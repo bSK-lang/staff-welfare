@@ -1200,6 +1200,19 @@
   </div>
 </div>
 
+<!-- Loan Approval Modal -->
+<div class="modal-overlay" id="loanApprovalModal" onclick="if(event.target === this) closeLoanApprovalModal()">
+  <div class="modal" style="max-width: 600px;">
+    <div class="modal-header">
+      <span class="modal-title">Approve Loan Application</span>
+      <button class="modal-close" onclick="closeLoanApprovalModal()">×</button>
+    </div>
+    <div class="modal-body" id="loanApprovalModalContent">
+      <!-- Content will be populated by JavaScript -->
+    </div>
+  </div>
+</div>
+
 <!-- Application Details Modal -->
 <div class="modal-overlay" id="applicationDetailsModal" onclick="if(event.target === this) closeApplicationDetailsModal()">
   <div class="modal" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
@@ -2090,7 +2103,8 @@ async function openLoanApprovalModal(button) {
   const category = button.dataset.category;
   const termMonths = parseInt(button.dataset.term);
   
-  const modalHtml = `
+  const modalContent = document.getElementById('loanApprovalModalContent');
+  modalContent.innerHTML = `
     <div style="padding:20px">
       <h3 style="margin-top:0;color:var(--primary)">Approve Loan Application</h3>
       
@@ -2137,7 +2151,7 @@ async function openLoanApprovalModal(button) {
       </div>
       
       <div style="display:flex;gap:12px;margin-top:24px;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-ghost" onclick="closeLoanApprovalModal()">Cancel</button>
         <button class="btn btn-success" onclick="confirmLoanApproval(${loanId})">
           <i class="fa-solid fa-check"></i> Approve Loan
         </button>
@@ -2145,10 +2159,15 @@ async function openLoanApprovalModal(button) {
     </div>
   `;
   
-  openModal('Approve Loan Application', modalHtml);
+  // Show the modal
+  document.getElementById('loanApprovalModal').classList.add('show');
   
   // Trigger initial calculation
   setTimeout(() => calculateLoanRepayment(amountDisbursed, termMonths), 100);
+}
+
+function closeLoanApprovalModal() {
+  document.getElementById('loanApprovalModal').classList.remove('show');
 }
 
 function calculateLoanRepayment(principal, termMonths) {
@@ -2189,7 +2208,7 @@ async function confirmLoanApproval(loanId) {
   try {
     await api.put(`/loans/${loanId}/approve`, { interest_rate: interestRate });
     toast(`Loan approved successfully! Notification email sent to staff member.`, 'success');
-    closeModal();
+    closeLoanApprovalModal();
     loadPendingLoans();
     loadDashboard();
   } catch(e) { 
