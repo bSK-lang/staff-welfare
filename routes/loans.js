@@ -297,4 +297,34 @@ router.get('/categories/all', authenticateToken, async (req, res) => {
   }
 });
 
+// DELETE /api/loans/:id - admin deletes a loan (and associated repayments)
+router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  const loanId = parseInt(req.params.id);
+  
+  try {
+    // Check if loan exists
+    const loan = await db.prepare('SELECT * FROM loans WHERE id = ?').get(loanId);
+    if (!loan) {
+      return res.status(404).json({ error: 'Loan not found' });
+    }
+    
+    // Delete associated repayments first (due to foreign key constraints)
+    await db.prepare('DELETE FROM loan_repayments WHERE loan_id = ?').run(loanId);
+    
+    // Delete the loan
+    await db.prepare('DELETE FROM loans WHERE id = ?').run(loanId);
+    
+    console.log(`✅ Loan ${loanId} and its repayments deleted by admin ${req.user.id}`);
+    
+    res.json({ 
+      message: 'Loan and associated repayments deleted successfully',
+      loanId: loanId
+    });
+  } catch (err) {
+    console.error('Error deleting loan:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 module.exports = router;
