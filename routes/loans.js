@@ -185,10 +185,11 @@ router.put('/:id/approve', authenticateToken, requireAdmin, [
         l.*,
         lc.name as category_name,
         u.email,
-        u.full_name
+        p.first_name || ' ' || p.surname as full_name
       FROM loans l
       JOIN loan_categories lc ON lc.id = l.category_id
       JOIN users u ON u.id = l.user_id
+      LEFT JOIN profiles p ON p.user_id = l.user_id
       WHERE l.id = ?
     `).get(req.params.id);
 
@@ -199,8 +200,8 @@ router.put('/:id/approve', authenticateToken, requireAdmin, [
           interest_rate = ?,
           amount_received = ?,
           approved_by = ?, 
-          disbursement_date = date('now'),
-          updated_at = datetime('now') 
+          disbursement_date = CURRENT_DATE,
+          updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(parseFloat(interest_rate), amount_received, req.user.id, req.params.id);
 
