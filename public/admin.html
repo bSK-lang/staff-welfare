@@ -2068,7 +2068,13 @@ async function loadPendingLoans() {
           <td class="text-right fw-bold">${fmtCurrency(l.amount_disbursed)}</td>
           <td>${l.loan_term_months} months</td>
           <td>
-            <button class="btn btn-success btn-sm" onclick="openLoanApprovalModal(${l.id}, '${l.staff_name}', ${l.amount_disbursed}, '${l.category}', ${l.loan_term_months})">Approve</button>
+            <button class="btn btn-success btn-sm" 
+              data-loan-id="${l.id}"
+              data-staff-name="${escapeHtml(l.staff_name)}"
+              data-amount="${l.amount_disbursed}"
+              data-category="${escapeHtml(l.category)}"
+              data-term="${l.loan_term_months}"
+              onclick="openLoanApprovalModal(this)">Approve</button>
             <button class="btn btn-danger btn-sm" onclick="rejectLoan(${l.id})">Reject</button>
           </td>
         </tr>`).join('')
@@ -2076,7 +2082,14 @@ async function loadPendingLoans() {
   } catch(e) { toast(e.message,'error'); }
 }
 
-async function openLoanApprovalModal(loanId, staffName, amountDisbursed, category, termMonths) {
+async function openLoanApprovalModal(button) {
+  // Get data from button attributes
+  const loanId = parseInt(button.dataset.loanId);
+  const staffName = button.dataset.staffName;
+  const amountDisbursed = parseFloat(button.dataset.amount);
+  const category = button.dataset.category;
+  const termMonths = parseInt(button.dataset.term);
+  
   const modalHtml = `
     <div style="padding:20px">
       <h3 style="margin-top:0;color:var(--primary)">Approve Loan Application</h3>
