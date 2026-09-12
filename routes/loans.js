@@ -125,8 +125,8 @@ router.post('/', authenticateToken, [
     if (req.user.type === 'staff') {
       const defaultRate = await db.prepare("SELECT value FROM system_settings WHERE key = 'default_interest_rate'").get();
       interest_rate = defaultRate ? parseFloat(defaultRate.value) : 10; // Default to 10 (10%) as whole number
-    } else if (!interest_rate) {
-      // Admin didn't provide rate, use default
+    } else if (interest_rate === undefined || interest_rate === null) {
+      // Admin didn't provide rate, use default (but allow 0 as a valid rate)
       const defaultRate = await db.prepare("SELECT value FROM system_settings WHERE key = 'default_interest_rate'").get();
       interest_rate = defaultRate ? parseFloat(defaultRate.value) : 10; // Default to 10 (10%) as whole number
     }
