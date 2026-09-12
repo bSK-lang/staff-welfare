@@ -219,11 +219,10 @@
               <thead>
                 <tr>
                   <th>Date</th><th>Staff</th><th>Category</th>
-                  <th class="text-right">Amount</th><th>Rate</th><th>Term</th>
-                  <th class="text-right">To Receive</th><th>Actions</th>
+                  <th class="text-right">Amount</th><th>Term</th><th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="pending-table"><tr><td colspan="8" class="table-empty">Loading�</td></tr></tbody>
+              <tbody id="pending-table"><tr><td colspan="6" class="table-empty">Loading…</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -2067,38 +2066,128 @@ async function loadPendingLoans() {
           <td>${l.staff_number}<br/><small style="color:var(--text-muted)">${l.staff_name}</small></td>
           <td>${l.category}</td>
           <td class="text-right fw-bold">${fmtCurrency(l.amount_disbursed)}</td>
-          <td>${fmt(l.interest_rate < 1 ? l.interest_rate * 100 : l.interest_rate, 1)}%</td>
-          <td>${l.loan_term_months}m</td>
-          <td class="text-right fw-bold text-success">${fmtCurrency(l.amount_disbursed * (1 + (l.interest_rate < 1 ? l.interest_rate * 100 : l.interest_rate) / 100))}</td>
+          <td>${l.loan_term_months} months</td>
           <td>
-            <button class="btn btn-success btn-sm" onclick="approveLoan(${l.id})">Approve</button>
+            <button class="btn btn-success btn-sm" onclick="openLoanApprovalModal(${l.id}, '${l.staff_name}', ${l.amount_disbursed}, '${l.category}', ${l.loan_term_months})">Approve</button>
             <button class="btn btn-danger btn-sm" onclick="rejectLoan(${l.id})">Reject</button>
           </td>
         </tr>`).join('')
-      : '<tr><td colspan="8" class="table-empty">No pending applications</td></tr>';
+      : '<tr><td colspan="6" class="table-empty">No pending applications</td></tr>';
   } catch(e) { toast(e.message,'error'); }
 }
 
-async function approveLoan(id) {
-  // Prompt admin to enter interest rate
-  const interestRate = prompt('Enter interest rate for this loan (e.g., 10 for 10%):');
+async function openLoanApprovalModal(loanId, staffName, amountDisbursed, category, termMonths) {
+  const modalHtml = `
+    <div style="padding:20px">
+      <h3 style="margin-top:0;color:var(--primary)">Approve Loan Application</h3>
+      
+      <div style="background:var(--bg);padding:16px;border-radius:8px;margin-bottom:20px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px">
+          <div><strong>Staff:</strong> ${staffName}</div>
+          <div><strong>Category:</strong> ${category}</div>
+          <div><strong>Amount Requested:</strong> <span style="color:var(--primary);font-weight:600">${fmtCurrency(amountDisbursed)}</span></div>
+          <div><strong>Term:</strong> ${termMonths} months</div>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label><strong>Interest Rate (%) *</strong></label>
+        <input type="number" class="form-control" id="approval-interest-rate" 
+          min="0" max="100" step="0.1" value="10" required
+          oninput="calculateLoanRepayment(${amountDisbursed}, ${termMonths})"
+          placeholder="e.g., 10 for 10%, 5 for 5%, 0 for 0%"
+        />
+        <small class="text-muted">Enter the interest rate percentage for this loan</small>
+      </div>
+      
+      <div id="repayment-summary" style="background:#f0f9ff;padding:16px;border-radius:8px;border-left:4px solid var(--primary);margin-top:20px;display:none">
+        <h4 style="margin-top:0;font-size:16px;color:var(--primary)">Repayment Summary</h4>
+        <div style="display:grid;gap:8px;font-size:14px">
+          <div style="display:flex;justify-content:space-between">
+            <span>Principal Amount:</span>
+            <strong id="summary-principal">${fmtCurrency(amountDisbursed)}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <span>Interest Amount:</span>
+            <strong id="summary-interest" style="color:var(--warning)">GHC 0.00</strong>
+          </div>
+          <div style="border-top:1px solid #cbd5e1;margin:4px 0"></div>
+          <div style="display:flex;justify-content:space-between;font-size:16px">
+            <span style="font-weight:600">Total Repayment:</span>
+            <strong id="summary-total" style="color:var(--success);font-size:18px">${fmtCurrency(amountDisbursed)}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid #cbd5e1">
+            <span style="font-weight:600">Monthly Payment:</span>
+            <strong id="summary-monthly" style="color:var(--primary);font-size:16px">GHC 0.00</strong>
+          </div>
+        </div>
+      </div>
+      
+      <div style="display:flex;gap:12px;margin-top:24px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-success" onclick="confirmLoanApproval(${loanId})">
+          <i class="fa-solid fa-check"></i> Approve Loan
+        </button>
+      </div>
+    </div>
+  `;
   
-  if (interestRate === null) return; // User cancelled
+  openModal('Approve Loan Application', modalHtml);
   
-  const rate = parseFloat(interestRate);
-  if (isNaN(rate) || rate < 0) {
-    toast('Invalid interest rate. Please enter a positive number.', 'error');
+  // Trigger initial calculation
+  setTimeout(() => calculateLoanRepayment(amountDisbursed, termMonths), 100);
+}
+
+function calculateLoanRepayment(principal, termMonths) {
+  const rateInput = document.getElementById('approval-interest-rate');
+  const summaryDiv = document.getElementById('repayment-summary');
+  
+  if (!rateInput || !summaryDiv) return;
+  
+  const interestRate = parseFloat(rateInput.value) || 0;
+  
+  // Calculate totals
+  const interestAmount = principal * (interestRate / 100);
+  const totalRepayment = principal + interestAmount;
+  const monthlyPayment = totalRepayment / termMonths;
+  
+  // Update summary display
+  document.getElementById('summary-interest').textContent = fmtCurrency(interestAmount);
+  document.getElementById('summary-total').textContent = fmtCurrency(totalRepayment);
+  document.getElementById('summary-monthly').textContent = fmtCurrency(monthlyPayment);
+  
+  // Show summary
+  summaryDiv.style.display = 'block';
+}
+
+async function confirmLoanApproval(loanId) {
+  const rateInput = document.getElementById('approval-interest-rate');
+  const interestRate = parseFloat(rateInput.value);
+  
+  if (isNaN(interestRate) || interestRate < 0) {
+    toast('Please enter a valid interest rate', 'error');
     return;
   }
   
-  if (!confirmAction(`Approve this loan with ${rate}% interest rate?`)) return;
+  if (!confirm(`Confirm loan approval with ${interestRate}% interest rate?\n\nAn email notification will be sent to the staff member with repayment details.`)) {
+    return;
+  }
   
   try {
-    await api.put(`/loans/${id}/approve`, { interest_rate: rate });
-    toast(`Loan approved at ${rate}% interest. Notification email sent to staff.`);
+    await api.put(`/loans/${loanId}/approve`, { interest_rate: interestRate });
+    toast(`Loan approved successfully! Notification email sent to staff member.`, 'success');
+    closeModal();
     loadPendingLoans();
     loadDashboard();
-  } catch(e) { toast(e.message,'error'); }
+  } catch(e) { 
+    toast(e.message || 'Failed to approve loan', 'error');
+  }
+}
+
+async function approveLoan(id) {
+  // Legacy function - redirects to new modal-based approval
+  // This is kept for backwards compatibility
+  toast('Please use the Approve button in the table', 'info');
 }
 
 async function rejectLoan(id) {
