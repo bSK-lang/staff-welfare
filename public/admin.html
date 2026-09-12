@@ -2160,14 +2160,14 @@ async function openLoanApprovalModal(button) {
   `;
   
   // Show the modal
-  document.getElementById('loanApprovalModal').classList.add('show');
+  document.getElementById('loanApprovalModal').classList.add('open');
   
   // Trigger initial calculation
   setTimeout(() => calculateLoanRepayment(amountDisbursed, termMonths), 100);
 }
 
 function closeLoanApprovalModal() {
-  document.getElementById('loanApprovalModal').classList.remove('show');
+  document.getElementById('loanApprovalModal').classList.remove('open');
 }
 
 function calculateLoanRepayment(principal, termMonths) {
