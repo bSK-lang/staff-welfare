@@ -549,7 +549,9 @@ async function sendLoanApprovalNotification(recipientEmail, fullName, approvedAm
   }
 
   // Calculate repayment amounts using flat interest
-  const interestCharges = approvedAmount * (interestRate / 100);
+  // Normalise rate: handle both whole number (10) and decimal (0.10) formats
+  const ratePercent = interestRate < 1 ? interestRate * 100 : interestRate;
+  const interestCharges = approvedAmount * (ratePercent / 100);
   const monthlyPayment = Math.ceil((approvedAmount + interestCharges) / loanTermMonths);
 
   try {
@@ -557,8 +559,8 @@ async function sendLoanApprovalNotification(recipientEmail, fullName, approvedAm
       from: FROM_NOREPLY,
       to: recipientEmail,
       subject: 'Loan Application Approved - RMU Staff Welfare Fund',
-      html: generateLoanApprovalHTML(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, interestCharges, monthlyPayment),
-      text: generateLoanApprovalText(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, interestCharges, monthlyPayment)
+      html: generateLoanApprovalHTML(fullName, approvedAmount, categoryName, ratePercent, loanTermMonths, interestCharges, monthlyPayment),
+      text: generateLoanApprovalText(fullName, approvedAmount, categoryName, ratePercent, loanTermMonths, interestCharges, monthlyPayment)
     });
 
     if (error) {
@@ -616,8 +618,9 @@ async function sendAdminPrivilegesGranted(recipientEmail, fullName, adminUsernam
  */
 function calculateMonthlyPayment(principal, annualRate, months) {
   // Flat interest: interest = principal × rate%
-  // Monthly payment rounded up to nearest whole number
-  const interestCharges = principal * (annualRate / 100);
+  // Normalise: handle both whole number (10) and decimal (0.10) formats
+  const ratePercent = annualRate < 1 ? annualRate * 100 : annualRate;
+  const interestCharges = principal * (ratePercent / 100);
   return Math.ceil((principal + interestCharges) / months);
 }
 
