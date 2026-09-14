@@ -87,37 +87,43 @@ router.post('/request', authenticateToken, [
 router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();
   try {
+    // Fetch all requests with basic staff info
     const requests = await db.prepare(`
       SELECT br.*,
              p.first_name, p.surname, p.phone,
              u.staff_number, u.email,
-             reviewer.staff_number as reviewed_by_staff,
-             COALESCE(mc.total_contributions, 0) as total_contributions,
-             COALESCE(lb.total_loans, 0) as total_loans,
-             COALESCE(bw.total_withdrawn, 0) as total_withdrawn
+             reviewer.staff_number as reviewed_by_staff
       FROM benefit_requests br
       JOIN users u ON u.id = br.user_id
       LEFT JOIN profiles p ON p.user_id = br.user_id
       LEFT JOIN users reviewer ON reviewer.id = br.reviewed_by
-      LEFT JOIN (
-        SELECT user_id, SUM(amount) as total_contributions
-        FROM monthly_contributions GROUP BY user_id
-      ) mc ON mc.user_id = br.user_id
-      LEFT JOIN (
-        SELECT user_id, SUM(loan_balance) as total_loans
-        FROM loans WHERE status = 'active' GROUP BY user_id
-      ) lb ON lb.user_id = br.user_id
-      LEFT JOIN (
-        SELECT user_id, SUM(amount) as total_withdrawn
-        FROM benefits_withdrawn GROUP BY user_id
-      ) bw ON bw.user_id = br.user_id
       ORDER BY br.created_at DESC
     `).all();
 
-    // Calculate revised accrued for each request
-    const enriched = requests.map(r => ({
-      ...r,
-      revised_accrued: parseFloat(r.total_contributions) - parseFloat(r.total_loans) - parseFloat(r.total_withdrawn)
+    // Enrich each request with the staff member's revised accrued balance
+    const enriched = await Promise.all(requests.map(async (r) => {
+      try {
+        const contributions = await db.prepare(
+          'SELECT COALESCE(SUM(amount),0) as total FROM monthly_contributions WHERE user_id=?'
+        ).get(r.user_id);
+
+        const loanRows = await db.prepare(
+          'SELECT COALESCE(SUM(loan_balance),0) as total FROM loans WHERE user_id=? AND status=?'
+        ).get(r.user_id, 'active');
+
+        const withdrawn = await db.prepare(
+          'SELECT COALESCE(SUM(amount),0) as total FROM benefits_withdrawn WHERE user_id=?'
+        ).get(r.user_id);
+
+        const revised_accrued =
+          parseFloat(contributions.total) -
+          parseFloat(loanRows.total) -
+          parseFloat(withdrawn.total);
+
+        return { ...r, revised_accrued };
+      } catch (e) {
+        return { ...r, revised_accrued: 0 };
+      }
     }));
 
     res.json({ requests: enriched });
