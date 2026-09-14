@@ -101,24 +101,40 @@ router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) =>
     `).all();
 
     // Enrich each request with the staff member's revised accrued balance
+    // using the same formula as the ledger route
     const enriched = await Promise.all(requests.map(async (r) => {
       try {
-        const contributions = await db.prepare(
+        const contributionsRow = await db.prepare(
           'SELECT COALESCE(SUM(amount),0) as total FROM monthly_contributions WHERE user_id=?'
         ).get(r.user_id);
 
-        const loanRows = await db.prepare(
-          'SELECT COALESCE(SUM(loan_balance),0) as total FROM loans WHERE user_id=? AND status=?'
-        ).get(r.user_id, 'active');
+        const loanRows = await db.prepare(`
+          SELECT l.id, l.amount_disbursed, l.amount_received, l.interest_rate
+          FROM loans l WHERE l.user_id=? AND l.status IN ('active','closed')
+        `).all(r.user_id);
 
-        const withdrawn = await db.prepare(
-          'SELECT COALESCE(SUM(amount),0) as total FROM benefits_withdrawn WHERE user_id=?'
-        ).get(r.user_id);
+        const repayments = await db.prepare(`
+          SELECT loan_id, type, SUM(amount) as total
+          FROM loan_repayments WHERE user_id=? GROUP BY loan_id, type
+        `).all(r.user_id);
 
-        const revised_accrued =
-          parseFloat(contributions.total) -
-          parseFloat(loanRows.total) -
-          parseFloat(withdrawn.total);
+        const repaymentMap = {};
+        repayments.forEach(rep => {
+          if (!repaymentMap[rep.loan_id]) repaymentMap[rep.loan_id] = { recovered: 0 };
+          if (rep.type === 'recovery') repaymentMap[rep.loan_id].recovered = rep.total;
+        });
+
+        let loanBalance = 0;
+        loanRows.forEach(loan => {
+          const rate = loan.interest_rate || 0;
+          const ratePercent = rate < 1 ? rate * 100 : rate;
+          const totalOwed = loan.amount_disbursed * (1 + ratePercent / 100);
+          const repaid = (repaymentMap[loan.id] || {}).recovered || 0;
+          loanBalance += Math.max(0, totalOwed - repaid);
+        });
+
+        const accrued = parseFloat(contributionsRow.total);
+        const revised_accrued = accrued - loanBalance;
 
         return { ...r, revised_accrued };
       } catch (e) {
