@@ -551,7 +551,6 @@ async function sendLoanApprovalNotification(recipientEmail, fullName, approvedAm
   // Calculate repayment amounts
   const monthlyPayment = calculateMonthlyPayment(approvedAmount, interestRate, loanTermMonths);
   const totalRepayment = monthlyPayment * loanTermMonths;
-
   try {
     const { data, error } = await resend.emails.send({
       from: FROM_NOREPLY,
@@ -616,8 +615,9 @@ async function sendAdminPrivilegesGranted(recipientEmail, fullName, adminUsernam
  */
 function calculateMonthlyPayment(principal, annualRate, months) {
   // Flat (simple) interest: interest = principal × rate%, spread evenly over term
+  // Monthly payment rounded up to nearest whole number
   const interest = principal * (annualRate / 100);
-  return (principal + interest) / months;
+  return Math.ceil((principal + interest) / months);
 }
 
 /**

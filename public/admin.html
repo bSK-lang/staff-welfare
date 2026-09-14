@@ -2202,8 +2202,8 @@ function calculateLoanRepayment(principal, termMonths) {
   
   // Calculate totals using flat (simple) interest
   const interestAmount = principal * (interestRate / 100);
-  const totalRepayment = principal + interestAmount;
-  const monthlyPayment = totalRepayment / termMonths;
+  const monthlyPayment = Math.ceil((principal + interestAmount) / termMonths);
+  const totalRepayment = monthlyPayment * termMonths;
   
   // Update summary display
   document.getElementById('summary-interest').textContent = fmtCurrency(interestAmount);
