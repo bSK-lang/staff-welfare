@@ -1265,13 +1265,10 @@
       successEl.style.display = 'none';
       
       try {
-        // Note: You may need to create an API endpoint for this
-        // For now, we'll show a message
         const amount = parseFloat(document.getElementById('benefit-amount').value);
-        const reason = document.getElementById('benefit-reason').value;
-        
-        // Simulate API call - replace with actual endpoint when available
-        // await api.post('/benefits/request', { user_id: UID, amount, reason });
+        const reason = document.getElementById('benefit-reason').value.trim();
+
+        await api.post('/benefits/request', { amount, reason });
         
         successEl.textContent = 'Your benefit withdrawal request has been submitted. The secretariat will review and process your request shortly.';
         successEl.style.display = 'block';
@@ -1286,7 +1283,7 @@
         }, 3000);
         
       } catch (err) {
-        errorEl.textContent = err.message || 'Failed to submit request. Please contact the secretariat directly.';
+        errorEl.textContent = err.message || 'Failed to submit request. Please try again or contact the secretariat directly.';
         errorEl.style.display = 'block';
       } finally {
         submitBtn.disabled = false;

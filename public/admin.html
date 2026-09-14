@@ -87,6 +87,9 @@
       <button class="nav-item" data-section="sec-benefits-mgmt" onclick="showSection('sec-benefits-mgmt')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line></svg></span> Benefits
       </button>
+      <button class="nav-item" data-section="sec-benefit-requests" onclick="showSection('sec-benefit-requests')">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span> <span>Benefit Requests</span> <span id="benefit-requests-badge" class="badge-count" style="display:none;margin-left:auto;background:#f59e0b;color:#fff;padding:2px 8px;border-radius:12px;font-size:0.75rem;font-weight:600;"></span>
+      </button>
       <button class="nav-item" data-section="sec-overheads-mgmt" onclick="showSection('sec-overheads-mgmt')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg></span> Overheads
       </button>
@@ -532,6 +535,19 @@
                 <tr><td colspan="8" class="table-empty">Loading...</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- -- BENEFIT REQUESTS INBOX -- -->
+      <div class="section" id="sec-benefit-requests" style="width: 100% !important;">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Benefit Withdrawal Requests</span>
+            <button class="btn btn-ghost btn-sm" onclick="loadBenefitRequests()">Refresh</button>
+          </div>
+          <div id="benefit-requests-container">
+            <div class="loading">Loading requests...</div>
           </div>
         </div>
       </div>
@@ -1718,6 +1734,8 @@ function toggleSidebar() {
 window.addEventListener('DOMContentLoaded', () => {
   // Load pending loans count for sidebar badge
   loadPendingLoans();
+  // Load pending benefit requests count for sidebar badge
+  try { loadBenefitRequests(); } catch(e) { console.warn('Benefit requests not loaded:', e); }
   
   document.getElementById('sidebar').addEventListener('click', (e) => {
     if (e.target.id === 'sidebar' || e.target.classList.contains('sidebar')) {
@@ -1748,6 +1766,7 @@ const sectionTitles = {
   'sec-contributions-mgmt':'Contributions Management',
   'sec-loans-mgmt':'Loans Management',
   'sec-benefits-mgmt':'Benefits Management',
+  'sec-benefit-requests':'Benefit Withdrawal Requests',
   'sec-overheads-mgmt':'Overheads Management',
   'sec-staff-ledger':'Staff Financial Ledger',
   'sec-audit-log':'Admin Login/Logout Timestamp',
@@ -1805,6 +1824,9 @@ window.showSection = function(id) {
   }
   if (id === 'sec-benefits-mgmt') { 
     try { loadBenefitsMgmt(); } catch(e) { console.error('Benefits error:', e); }
+  }
+  if (id === 'sec-benefit-requests') {
+    try { loadBenefitRequests(); } catch(e) { console.error('Benefit requests error:', e); }
   }
   if (id === 'sec-overheads-mgmt') { 
     try { loadOverheadsMgmt(); } catch(e) { console.error('Overheads error:', e); }
@@ -3454,9 +3476,105 @@ async function recordRepayment(e) {
   } catch(e) { toast(e.message,'error'); }
 }
 
-// -- Benefits Management -----------------------------------------------------
-async function loadBenefitsMgmt() {
+// -- Benefit Requests Inbox --------------------------------------------------
+async function loadBenefitRequests() {
+  const container = document.getElementById('benefit-requests-container');
+  if (!container) return;
+  container.innerHTML = '<div class="loading">Loading requests...</div>';
+
   try {
+    const { requests } = await api.get('/benefits/requests/all');
+
+    // Update sidebar badge
+    const pending = requests.filter(r => r.status === 'pending');
+    const badge = document.getElementById('benefit-requests-badge');
+    if (badge) {
+      if (pending.length > 0) {
+        badge.textContent = pending.length;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    if (!requests.length) {
+      container.innerHTML = '<p style="padding:20px;color:#718096;text-align:center;">No benefit withdrawal requests yet.</p>';
+      return;
+    }
+
+    const statusBadge = s => {
+      if (s === 'pending')  return '<span class="badge badge-orange">Pending</span>';
+      if (s === 'approved') return '<span class="badge badge-green">Approved</span>';
+      return '<span class="badge badge-red">Rejected</span>';
+    };
+
+    let html = `
+      <div style="overflow-x:auto;">
+        <table class="data-table" style="width:100%;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Staff</th>
+              <th>Amount</th>
+              <th>Reason</th>
+              <th>Submitted</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    requests.forEach(r => {
+      const name = `${r.first_name || ''} ${r.surname || ''}`.trim() || r.staff_number;
+      const date = r.created_at ? new Date(r.created_at).toLocaleDateString('en-GB') : '—';
+      const actionsHtml = r.status === 'pending' ? `
+        <button class="btn btn-success btn-sm" onclick="reviewBenefitRequest(${r.id}, 'approve')">Approve</button>
+        <button class="btn btn-danger btn-sm" onclick="reviewBenefitRequest(${r.id}, 'reject')" style="margin-left:4px;">Reject</button>
+      ` : `<span style="color:#718096;font-size:13px;">Reviewed</span>`;
+
+      html += `
+        <tr>
+          <td>${r.id}</td>
+          <td>
+            <strong>${escapeHtml(name)}</strong><br>
+            <small style="color:#718096;">${r.staff_number}</small>
+          </td>
+          <td class="text-right fw-bold">${fmtCurrency(r.amount)}</td>
+          <td style="max-width:220px;white-space:normal;font-size:13px;">${escapeHtml(r.reason)}</td>
+          <td>${date}</td>
+          <td>${statusBadge(r.status)}${r.admin_notes ? `<br><small style="color:#718096;font-size:11px;">${escapeHtml(r.admin_notes)}</small>` : ''}</td>
+          <td>${actionsHtml}</td>
+        </tr>
+      `;
+    });
+
+    html += '</tbody></table></div>';
+    container.innerHTML = html;
+  } catch(e) {
+    container.innerHTML = `<p class="error-message" style="padding:20px;">Failed to load requests: ${e.message}</p>`;
+  }
+}
+
+async function reviewBenefitRequest(id, action) {
+  const label = action === 'approve' ? 'Approve' : 'Reject';
+  const adminNotes = prompt(`${label} request #${id}\n\nOptional note to staff (leave blank to skip):`);
+  // null = cancelled prompt
+  if (adminNotes === null) return;
+
+  if (!confirm(`${label} benefit request #${id}?${adminNotes ? '\n\nNote: ' + adminNotes : ''}`)) return;
+
+  try {
+    await api.put(`/benefits/requests/${id}`, { action, admin_notes: adminNotes || '' });
+    toast(`Request ${action === 'approve' ? 'approved' : 'rejected'} — staff has been notified by email.`, 'success');
+    loadBenefitRequests();
+  } catch(e) {
+    toast(e.message || 'Failed to process request', 'error');
+  }
+}
+
+// -- Benefits Management -----------------------------------------------------
+async function loadBenefitsMgmt() {  try {
     await loadStaffOptions();
     
     // Show a simple message since this section only has a form

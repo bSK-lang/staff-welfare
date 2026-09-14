@@ -3,32 +3,11 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
+const { sendBenefitRequestNotification, sendBenefitDecisionNotification } = require('../services/emailService.js');
 
-// GET /api/benefits/:userId
-router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
-  const db = getDb();
-  const userId = parseInt(req.params.userId);
+// ─── Benefit Withdrawals (admin-recorded) ────────────────────────────────────
 
-  try {
-    const withdrawals = await db.prepare(`
-      SELECT bw.*, u.staff_school_id,
-             recorder.staff_number as recorded_by_staff
-      FROM benefits_withdrawn bw
-      LEFT JOIN profiles u ON u.user_id = bw.user_id
-      LEFT JOIN users recorder ON recorder.id = bw.recorded_by
-      WHERE bw.user_id = ?
-      ORDER BY bw.month DESC
-    `).all(userId);
-
-    const total = withdrawals.reduce((sum, w) => sum + w.amount, 0);
-    res.json({ withdrawals, total });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// POST /api/benefits - admin records withdrawal
+// POST /api/benefits — admin directly records a completed withdrawal
 router.post('/', authenticateToken, requireAdmin, [
   body('user_id').isInt({ min: 1 }),
   body('amount').isFloat({ min: 0.01 }),
@@ -56,13 +35,196 @@ router.post('/', authenticateToken, requireAdmin, [
   }
 });
 
-// DELETE /api/benefits/:id
+// DELETE /api/benefits/:id — admin deletes a withdrawal record
 router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();
   try {
     const result = await db.prepare('DELETE FROM benefits_withdrawn WHERE id = ?').run(req.params.id);
     if (result.changes === 0) return res.status(404).json({ error: 'Record not found' });
     res.json({ message: 'Record deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ─── Benefit Requests (staff-initiated workflow) ──────────────────────────────
+
+// POST /api/benefits/request — staff submits a benefit withdrawal request
+router.post('/request', authenticateToken, [
+  body('amount').isFloat({ min: 0.01 }),
+  body('reason').trim().notEmpty().withMessage('Reason is required'),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const db = getDb();
+  const userId = req.user.id;
+  const { amount, reason } = req.body;
+
+  try {
+    // Check if there's already a pending request from this user
+    const existing = await db.prepare(
+      "SELECT id FROM benefit_requests WHERE user_id = ? AND status = 'pending'"
+    ).get(userId);
+    if (existing) {
+      return res.status(400).json({ error: 'You already have a pending benefit withdrawal request. Please wait for it to be reviewed before submitting another.' });
+    }
+
+    // Get staff details for the email notification
+    const staff = await db.prepare(`
+      SELECT u.email, p.first_name, p.surname, u.staff_number
+      FROM users u
+      LEFT JOIN profiles p ON p.user_id = u.id
+      WHERE u.id = ?
+    `).get(userId);
+
+    const result = await db.prepare(`
+      INSERT INTO benefit_requests (user_id, amount, reason)
+      VALUES (?, ?, ?)
+    `).run(userId, parseFloat(amount), reason.trim());
+
+    // Notify admin via email (non-blocking)
+    const fullName = staff ? `${staff.first_name} ${staff.surname}`.trim() : 'Staff Member';
+    try {
+      await sendBenefitRequestNotification(fullName, staff.staff_number, parseFloat(amount), reason.trim());
+      console.log('✅ Benefit request notification sent to admin');
+    } catch (emailErr) {
+      console.error('❌ Failed to send benefit request notification:', emailErr);
+    }
+
+    res.status(201).json({ id: result.lastInsertRowid, message: 'Benefit withdrawal request submitted successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// GET /api/benefits/requests/all — admin gets all benefit requests
+router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  try {
+    const requests = await db.prepare(`
+      SELECT br.*,
+             p.first_name, p.surname, p.phone,
+             u.staff_number, u.email,
+             reviewer.staff_number as reviewed_by_staff
+      FROM benefit_requests br
+      JOIN users u ON u.id = br.user_id
+      LEFT JOIN profiles p ON p.user_id = br.user_id
+      LEFT JOIN users reviewer ON reviewer.id = br.reviewed_by
+      ORDER BY br.created_at DESC
+    `).all();
+
+    res.json({ requests });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// GET /api/benefits/requests/my — staff gets their own requests
+router.get('/requests/my', authenticateToken, async (req, res) => {
+  const db = getDb();
+  try {
+    const requests = await db.prepare(`
+      SELECT * FROM benefit_requests
+      WHERE user_id = ?
+      ORDER BY created_at DESC
+    `).all(req.user.id);
+
+    res.json({ requests });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// PUT /api/benefits/requests/:id — admin approves or rejects a request
+router.put('/requests/:id', authenticateToken, requireAdmin, [
+  body('action').isIn(['approve', 'reject']).withMessage('Action must be approve or reject'),
+  body('admin_notes').optional().trim(),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const db = getDb();
+  const requestId = parseInt(req.params.id);
+  const { action, admin_notes } = req.body;
+  const newStatus = action === 'approve' ? 'approved' : 'rejected';
+
+  try {
+    // Fetch the request + staff details
+    const request = await db.prepare(`
+      SELECT br.*,
+             p.first_name, p.surname,
+             u.email, u.staff_number
+      FROM benefit_requests br
+      JOIN users u ON u.id = br.user_id
+      LEFT JOIN profiles p ON p.user_id = br.user_id
+      WHERE br.id = ?
+    `).get(requestId);
+
+    if (!request) return res.status(404).json({ error: 'Request not found' });
+    if (request.status !== 'pending') {
+      return res.status(400).json({ error: 'This request has already been reviewed' });
+    }
+
+    // Update the request status
+    await db.prepare(`
+      UPDATE benefit_requests
+      SET status = ?, admin_notes = ?, reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(newStatus, admin_notes || null, req.user.id, requestId);
+
+    // If approved, also record it as a completed withdrawal for the current month
+    if (action === 'approve') {
+      const now = new Date();
+      const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      await db.prepare(`
+        INSERT INTO benefits_withdrawn (user_id, amount, month, notes, recorded_by)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(request.user_id, parseFloat(request.amount), month,
+             `Approved request #${requestId}${admin_notes ? ': ' + admin_notes : ''}`,
+             req.user.id);
+    }
+
+    // Notify the staff member of the decision (non-blocking)
+    const fullName = `${request.first_name} ${request.surname}`.trim();
+    try {
+      await sendBenefitDecisionNotification(
+        request.email, fullName, action, parseFloat(request.amount), admin_notes || null
+      );
+      console.log(`✅ Benefit decision (${action}) email sent to ${request.email}`);
+    } catch (emailErr) {
+      console.error('❌ Failed to send benefit decision email:', emailErr);
+    }
+
+    res.json({ message: `Request ${newStatus} successfully` });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// GET /api/benefits/:userId — get completed withdrawals for a user (MUST be last — wildcard)
+router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
+  const db = getDb();
+  const userId = parseInt(req.params.userId);
+
+  try {
+    const withdrawals = await db.prepare(`
+      SELECT bw.*, u.staff_school_id,
+             recorder.staff_number as recorded_by_staff
+      FROM benefits_withdrawn bw
+      LEFT JOIN profiles u ON u.user_id = bw.user_id
+      LEFT JOIN users recorder ON recorder.id = bw.recorded_by
+      WHERE bw.user_id = ?
+      ORDER BY bw.month DESC
+    `).all(userId);
+
+    const total = withdrawals.reduce((sum, w) => sum + parseFloat(w.amount), 0);
+    res.json({ withdrawals, total });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });

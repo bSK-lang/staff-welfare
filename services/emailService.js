@@ -894,11 +894,241 @@ This is an automated notification. Please do not reply to this email.
   `;
 }
 
+// Admin email for benefit request notifications
+const ADMIN_EMAIL = 'gabriel.akakpo@rmu.edu.gh';
+
+/**
+ * Notify admin that a staff member has submitted a benefit withdrawal request
+ */
+async function sendBenefitRequestNotification(staffFullName, staffNumber, amount, reason) {
+  if (!resend) {
+    console.warn('⚠️  Email service not configured. Skipping benefit request notification.');
+    return { success: false, message: 'Email service not configured' };
+  }
+
+  const fmtAmount = amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: FROM_NOREPLY,
+      to: ADMIN_EMAIL,
+      subject: `Benefit Withdrawal Request - ${staffFullName} (${staffNumber})`,
+      html: `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benefit Withdrawal Request</title>
+</head>
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;max-width:600px;">
+          <tr>
+            <td style="background-color:#1E3A8A;padding:32px;border-bottom:1px solid #1E40AF;">
+              <h1 style="margin:0;color:#FFFFFF;font-size:22px;font-weight:600;">Benefit Withdrawal Request</h1>
+              <p style="margin:8px 0 0 0;color:#DBEAFE;font-size:13px;">RMU STAFF WELFARE FUND — Admin Notification</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:40px 32px;">
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">A staff member has submitted a benefit withdrawal request and is awaiting your review.</p>
+
+              <div style="background-color:#F7FAFC;border:1px solid #E2E8F0;padding:24px;margin:0 0 28px 0;">
+                <h2 style="margin:0 0 16px 0;color:#1A1A1A;font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Request Details</h2>
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding:8px 0;color:#4A5568;font-size:14px;">Staff Name</td>
+                    <td style="padding:8px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:600;">${staffFullName}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:8px 0;color:#4A5568;font-size:14px;">Staff Number</td>
+                    <td style="padding:8px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${staffNumber}</td>
+                  </tr>
+                  <tr style="border-top:2px solid #1E3A8A;">
+                    <td style="padding:14px 0 8px 0;color:#1E3A8A;font-size:15px;font-weight:600;">Amount Requested</td>
+                    <td style="padding:14px 0 8px 0;color:#1E3A8A;font-size:18px;text-align:right;font-weight:700;">GHC ${fmtAmount}</td>
+                  </tr>
+                </table>
+              </div>
+
+              <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 28px 0;">
+                <p style="margin:0 0 6px 0;font-size:13px;color:#4A5568;font-weight:600;">Reason for Request</p>
+                <p style="margin:0;font-size:14px;line-height:1.6;color:#2D3748;">${reason}</p>
+              </div>
+
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">Please log in to the admin dashboard to review and process this request.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+              <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated notification. Please do not reply to this email.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`,
+      text: `RMU Staff Welfare Fund - Benefit Withdrawal Request
+
+A staff member has submitted a benefit withdrawal request awaiting your review.
+
+REQUEST DETAILS:
+Staff Name: ${staffFullName}
+Staff Number: ${staffNumber}
+Amount Requested: GHC ${fmtAmount}
+
+REASON:
+${reason}
+
+Please log in to the admin dashboard to review and process this request.
+
+---
+RMU STAFF WELFARE FUND
+This is an automated notification. Please do not reply to this email.`
+    });
+
+    if (error) {
+      console.error('❌ Error sending benefit request notification:', error);
+      return { success: false, error };
+    }
+
+    console.log('✅ Benefit request notification sent to admin:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('❌ Failed to send benefit request notification:', error);
+    throw error;
+  }
+}
+
+/**
+ * Notify staff member of the admin's decision on their benefit withdrawal request
+ */
+async function sendBenefitDecisionNotification(recipientEmail, fullName, action, amount, adminNotes) {
+  if (!resend) {
+    console.warn('⚠️  Email service not configured. Skipping benefit decision email.');
+    return { success: false, message: 'Email service not configured' };
+  }
+
+  const approved = action === 'approve';
+  const fmtAmount = amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const statusLabel = approved ? 'Approved' : 'Rejected';
+  const headerColor = approved ? '#15803D' : '#B91C1C';
+  const subjectLine = approved
+    ? `Benefit Withdrawal Request Approved - GHC ${fmtAmount}`
+    : `Benefit Withdrawal Request Not Approved`;
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: FROM_NOREPLY,
+      to: recipientEmail,
+      subject: `${subjectLine} - RMU Staff Welfare Fund`,
+      html: `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benefit Request ${statusLabel}</title>
+</head>
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;max-width:600px;">
+          <tr>
+            <td style="background-color:${headerColor};padding:32px;border-bottom:1px solid ${headerColor};">
+              <h1 style="margin:0;color:#FFFFFF;font-size:22px;font-weight:600;">Benefit Request ${statusLabel}</h1>
+              <p style="margin:8px 0 0 0;color:#FFFFFF;font-size:13px;opacity:0.85;">RMU STAFF WELFARE FUND</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:40px 32px;">
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${fullName},</p>
+
+              ${approved
+                ? `<p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#2D3748;">Your benefit withdrawal request has been <strong style="color:#15803D;">approved</strong>. The amount will be processed and disbursed accordingly.</p>`
+                : `<p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#2D3748;">We regret to inform you that your benefit withdrawal request has <strong style="color:#B91C1C;">not been approved</strong> at this time.</p>`
+              }
+
+              <div style="background-color:#F7FAFC;border:1px solid #E2E8F0;padding:24px;margin:0 0 28px 0;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding:8px 0;color:#4A5568;font-size:14px;">Amount Requested</td>
+                    <td style="padding:8px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:600;">GHC ${fmtAmount}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:8px 0;color:#4A5568;font-size:14px;">Decision</td>
+                    <td style="padding:8px 0;font-size:14px;text-align:right;font-weight:700;color:${headerColor};">${statusLabel}</td>
+                  </tr>
+                </table>
+              </div>
+
+              ${adminNotes ? `
+              <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 28px 0;">
+                <p style="margin:0 0 6px 0;font-size:13px;color:#4A5568;font-weight:600;">Note from Secretariat</p>
+                <p style="margin:0;font-size:14px;line-height:1.6;color:#2D3748;">${adminNotes}</p>
+              </div>` : ''}
+
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For inquiries, contact us at <a href="mailto:gabriel.akakpo@rmu.edu.gh" style="color:#1E3A8A;text-decoration:none;">gabriel.akakpo@rmu.edu.gh</a></p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+              <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated notification. Please do not reply to this email.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`,
+      text: `RMU Staff Welfare Fund - Benefit Request ${statusLabel}
+
+Dear ${fullName},
+
+${approved
+  ? `Your benefit withdrawal request of GHC ${fmtAmount} has been APPROVED. The amount will be processed and disbursed accordingly.`
+  : `Your benefit withdrawal request of GHC ${fmtAmount} has NOT been approved at this time.`
+}
+
+DECISION: ${statusLabel}
+AMOUNT: GHC ${fmtAmount}
+${adminNotes ? `\nNOTE FROM SECRETARIAT:\n${adminNotes}\n` : ''}
+For inquiries, contact us at gabriel.akakpo@rmu.edu.gh
+
+---
+RMU STAFF WELFARE FUND
+This is an automated notification. Please do not reply to this email.`
+    });
+
+    if (error) {
+      console.error('❌ Error sending benefit decision email:', error);
+      return { success: false, error };
+    }
+
+    console.log('✅ Benefit decision email sent:', data);
+    return { success: true, data };
+  } catch (error) {
+    console.error('❌ Failed to send benefit decision email:', error);
+    throw error;
+  }
+}
+
 module.exports = {
   sendApplicationConfirmation,
   sendApplicationApproval,
   sendPasswordResetOTP,
   sendPasswordResetConfirmation,
   sendLoanApprovalNotification,
-  sendAdminPrivilegesGranted
+  sendAdminPrivilegesGranted,
+  sendBenefitRequestNotification,
+  sendBenefitDecisionNotification
 };

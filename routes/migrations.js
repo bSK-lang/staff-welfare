@@ -50,4 +50,33 @@ router.post('/add-otp-columns', async (req, res) => {
   }
 });
 
+// POST /api/migrations/add-benefit-requests - Create benefit_requests table
+router.post('/add-benefit-requests', async (req, res) => {
+  const db = getDb();
+
+  try {
+    console.log('🔄 Creating benefit_requests table if not exists...');
+
+    await db.run(`
+      CREATE TABLE IF NOT EXISTS benefit_requests (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        amount DECIMAL(15,2) NOT NULL CHECK(amount > 0),
+        reason TEXT NOT NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+        admin_notes TEXT,
+        reviewed_by INTEGER REFERENCES users(id),
+        reviewed_at TIMESTAMP,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `, []);
+
+    console.log('✅ benefit_requests table ready');
+    res.json({ message: 'benefit_requests table created successfully' });
+  } catch (err) {
+    console.error('❌ Migration error:', err);
+    res.status(500).json({ error: 'Migration failed', details: err.message });
+  }
+});
+
 module.exports = router;
