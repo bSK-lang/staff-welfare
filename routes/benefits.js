@@ -3,7 +3,7 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
-const { sendBenefitRequestNotification, sendBenefitDecisionNotification } = require('../services/emailService.js');
+const { sendBenefitDecisionNotification } = require('../services/emailService.js');
 
 // ─── Benefit Withdrawals (admin-recorded) ────────────────────────────────────
 
@@ -71,27 +71,10 @@ router.post('/request', authenticateToken, [
       return res.status(400).json({ error: 'You already have a pending benefit withdrawal request. Please wait for it to be reviewed before submitting another.' });
     }
 
-    // Get staff details for the email notification
-    const staff = await db.prepare(`
-      SELECT u.email, p.first_name, p.surname, u.staff_number
-      FROM users u
-      LEFT JOIN profiles p ON p.user_id = u.id
-      WHERE u.id = ?
-    `).get(userId);
-
     const result = await db.prepare(`
       INSERT INTO benefit_requests (user_id, amount, reason)
       VALUES (?, ?, ?)
     `).run(userId, parseFloat(amount), reason.trim());
-
-    // Notify admin via email (non-blocking)
-    const fullName = staff ? `${staff.first_name} ${staff.surname}`.trim() : 'Staff Member';
-    try {
-      await sendBenefitRequestNotification(fullName, staff.staff_number, parseFloat(amount), reason.trim());
-      console.log('✅ Benefit request notification sent to admin');
-    } catch (emailErr) {
-      console.error('❌ Failed to send benefit request notification:', emailErr);
-    }
 
     res.status(201).json({ id: result.lastInsertRowid, message: 'Benefit withdrawal request submitted successfully' });
   } catch (err) {
