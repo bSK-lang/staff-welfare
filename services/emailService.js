@@ -558,8 +558,8 @@ async function sendLoanApprovalNotification(recipientEmail, fullName, approvedAm
       from: FROM_NOREPLY,
       to: recipientEmail,
       subject: 'Loan Application Approved - RMU Staff Welfare Fund',
-      html: generateLoanApprovalHTML(fullName, approvedAmount, categoryName, ratePercent, loanTermMonths, interestCharges, monthlyPayment),
-      text: generateLoanApprovalText(fullName, approvedAmount, categoryName, ratePercent, loanTermMonths, interestCharges, monthlyPayment)
+      html: generateLoanApprovalHTML(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, interestCharges, monthlyPayment),
+      text: generateLoanApprovalText(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, interestCharges, monthlyPayment)
     });
 
     if (error) {
