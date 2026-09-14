@@ -207,13 +207,26 @@ router.put('/:id/approve', authenticateToken, requireAdmin, [
 
     // Send email notification with the approved interest rate
     try {
+      // Compute email values here in the route where all values are known and verified
+      const principal     = parseFloat(loanDetails.amount_disbursed);
+      const ratePercent   = parseFloat(interest_rate) < 1
+                              ? parseFloat(interest_rate) * 100
+                              : parseFloat(interest_rate);
+      const interestAmt   = principal * (ratePercent / 100);
+      const totalRepay    = principal + interestAmt;
+      const monthlyDeduct = Math.ceil(totalRepay / loanDetails.loan_term_months);
+
+      console.log(`[LOAN EMAIL] principal=${principal} rate=${ratePercent}% interest=${interestAmt} total=${totalRepay} months=${loanDetails.loan_term_months} monthly=${monthlyDeduct}`);
+
       await sendLoanApprovalNotification(
         loanDetails.email,
         loanDetails.full_name,
-        loanDetails.amount_disbursed,
+        principal,
         loanDetails.category_name,
-        parseFloat(interest_rate), // Use admin-provided rate
-        loanDetails.loan_term_months
+        ratePercent,
+        loanDetails.loan_term_months,
+        interestAmt,
+        monthlyDeduct
       );
       console.log('✅ Loan approval email sent to:', loanDetails.email);
     } catch (emailError) {

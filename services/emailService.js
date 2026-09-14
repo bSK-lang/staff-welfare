@@ -542,17 +542,16 @@ This is an automated notification. Please do not reply to this email.
  * @param {number} loanTermMonths - Loan term in months
  * @returns {Promise<Object>} Resend API response
  */
-async function sendLoanApprovalNotification(recipientEmail, fullName, approvedAmount, categoryName, interestRate, loanTermMonths) {
+async function sendLoanApprovalNotification(recipientEmail, fullName, approvedAmount, categoryName, interestRate, loanTermMonths, interestCharges, monthlyPayment) {
   if (!resend) {
     console.warn('⚠️  Email service not configured. Skipping loan approval email.');
     return { success: false, message: 'Email service not configured' };
   }
 
-  // Calculate repayment amounts using flat interest
-  // Normalise rate: handle both whole number (10) and decimal (0.10) formats
-  const ratePercent = interestRate < 1 ? interestRate * 100 : interestRate;
-  const interestCharges = approvedAmount * (ratePercent / 100);
-  const monthlyPayment = Math.ceil((approvedAmount + interestCharges) / loanTermMonths);
+  // Values are pre-computed and verified by the caller (routes/loans.js)
+  // interestCharges = approvedAmount × (interestRate / 100)
+  // monthlyPayment  = Math.ceil((approvedAmount + interestCharges) / loanTermMonths)
+  console.log(`[EMAIL SVC] approvedAmount=${approvedAmount} interestRate=${interestRate} interestCharges=${interestCharges} monthlyPayment=${monthlyPayment} months=${loanTermMonths}`);
 
   try {
     const { data, error } = await resend.emails.send({
