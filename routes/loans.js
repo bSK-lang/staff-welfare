@@ -185,13 +185,19 @@ router.put('/:id/approve', authenticateToken, requireAdmin, [
         l.*,
         lc.name as category_name,
         u.email,
-        p.first_name || ' ' || p.surname as full_name
+        p.first_name,
+        p.surname
       FROM loans l
       JOIN loan_categories lc ON lc.id = l.category_id
       JOIN users u ON u.id = l.user_id
       LEFT JOIN profiles p ON p.user_id = l.user_id
       WHERE l.id = ?
     `).get(req.params.id);
+
+    // Build full name in JS (|| is bitwise OR in PostgreSQL, not string concat)
+    const staffFullName = loanDetails
+      ? `${loanDetails.first_name || ''} ${loanDetails.surname || ''}`.trim() || 'Staff Member'
+      : 'Staff Member';
 
     // Update loan with interest rate and amount received
     await db.prepare(`
@@ -220,7 +226,7 @@ router.put('/:id/approve', authenticateToken, requireAdmin, [
 
       await sendLoanApprovalNotification(
         loanDetails.email,
-        loanDetails.full_name,
+        staffFullName,
         principal,
         loanDetails.category_name,
         ratePercent,
