@@ -548,16 +548,17 @@ async function sendLoanApprovalNotification(recipientEmail, fullName, approvedAm
     return { success: false, message: 'Email service not configured' };
   }
 
-  // Calculate repayment amounts
-  const monthlyPayment = calculateMonthlyPayment(approvedAmount, interestRate, loanTermMonths);
-  const totalRepayment = monthlyPayment * loanTermMonths;
+  // Calculate repayment amounts using flat interest
+  const interestCharges = approvedAmount * (interestRate / 100);
+  const monthlyPayment = Math.ceil((approvedAmount + interestCharges) / loanTermMonths);
+
   try {
     const { data, error } = await resend.emails.send({
       from: FROM_NOREPLY,
       to: recipientEmail,
       subject: 'Loan Application Approved - RMU Staff Welfare Fund',
-      html: generateLoanApprovalHTML(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, totalRepayment, monthlyPayment),
-      text: generateLoanApprovalText(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, totalRepayment, monthlyPayment)
+      html: generateLoanApprovalHTML(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, interestCharges, monthlyPayment),
+      text: generateLoanApprovalText(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, interestCharges, monthlyPayment)
     });
 
     if (error) {
@@ -614,17 +615,16 @@ async function sendAdminPrivilegesGranted(recipientEmail, fullName, adminUsernam
  * Calculate monthly payment for a loan
  */
 function calculateMonthlyPayment(principal, annualRate, months) {
-  // Flat (simple) interest: interest = principal × rate%, spread evenly over term
+  // Flat interest: interest = principal × rate%
   // Monthly payment rounded up to nearest whole number
-  const interest = principal * (annualRate / 100);
-  return Math.ceil((principal + interest) / months);
+  const interestCharges = principal * (annualRate / 100);
+  return Math.ceil((principal + interestCharges) / months);
 }
 
 /**
  * Generate HTML for loan approval email
  */
-function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, totalRepayment, monthlyPayment) {
-  const interestAmount = totalRepayment - approvedAmount;
+function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, interestCharges, monthlyPayment) {
 
   return `
 <!DOCTYPE html>
@@ -668,7 +668,7 @@ function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, intere
                   </tr>
                   <tr>
                     <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Interest Rate</td>
-                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${interestRate.toFixed(1)}% per annum</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${interestRate.toFixed(1)}% flat</td>
                   </tr>
                   <tr>
                     <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Repayment Period</td>
@@ -676,15 +676,11 @@ function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, intere
                   </tr>
                   <tr>
                     <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Interest Charges</td>
-                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">GHC ${interestAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">GHC ${interestCharges.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                   </tr>
                   <tr style="border-top:2px solid #1E3A8A;">
                     <td style="padding:16px 0 10px 0;color:#1E3A8A;font-size:15px;font-weight:600;">Monthly Deduction</td>
                     <td style="padding:16px 0 10px 0;color:#1E3A8A;font-size:18px;text-align:right;font-weight:700;">GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding:4px 0;color:#718096;font-size:13px;font-weight:400;">Total Repayment</td>
-                    <td style="padding:4px 0;color:#718096;font-size:13px;text-align:right;font-weight:500;">GHC ${totalRepayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                   </tr>
                 </table>
               </div>
@@ -722,9 +718,7 @@ function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, intere
 /**
  * Generate plain text for loan approval email
  */
-function generateLoanApprovalText(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, totalRepayment, monthlyPayment) {
-  const interestAmount = totalRepayment - approvedAmount;
-
+function generateLoanApprovalText(fullName, approvedAmount, categoryName, interestRate, loanTermMonths, interestCharges, monthlyPayment) {
   return `
 RMU Staff Welfare Fund - Loan Application Approved
 
@@ -735,9 +729,9 @@ We are pleased to inform you that your loan application has been approved.
 LOAN SUMMARY:
 Loan Category: ${categoryName}
 Approved Amount: GHC ${approvedAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-Interest Rate: ${interestRate.toFixed(1)}%
+Interest Rate: ${interestRate.toFixed(1)}% flat
 Repayment Period: ${loanTermMonths} months
-Interest Charges: GHC ${interestAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+Interest Charges: GHC ${interestCharges.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 
 Monthly Deduction: GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 
