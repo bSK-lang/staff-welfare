@@ -436,11 +436,16 @@
         // Update metrics with conditional styling for negative revised accrued benefit
         document.getElementById('metric-accrued').textContent = fmtCurrency(s.accrued_benefit);
         const revisedElement = document.getElementById('metric-revised');
+        
+        // Debug logging
+        console.log('[DASHBOARD] Revised Accrued:', s.revised_accrued, 'Type:', typeof s.revised_accrued);
+        
         revisedElement.textContent = fmtCurrency(s.revised_accrued);
         
         // Add visual indication for negative revised accrued benefit
         const revisedCard = revisedElement.closest('.metric-card');
         if (s.revised_accrued < 0) {
+          console.log('[DASHBOARD] Applying danger styling for negative value');
           revisedCard.classList.remove('primary');
           revisedCard.classList.add('danger');
         } else {
@@ -1541,9 +1546,9 @@
       try {
         const categories = await api.get('/loans/categories/all');
         
-        // Filter categories to only show up to "Group"
+        // Filter categories to only show up to "Group" plus Other
         const mainCategories = categories.filter(cat => 
-          ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group'].includes(cat.name)
+          ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group', 'Education Support', 'Funeral Support', 'Other'].includes(cat.name)
         );
         
         // Store group sub-categories for later use

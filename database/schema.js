@@ -273,7 +273,7 @@ async function initializeDatabase() {
   // Seed loan categories
   const catCount = await getAsync('SELECT COUNT(*) as count FROM loan_categories');
   if (catCount.count === 0) {
-    const categories = ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group', 'Xmas', 'Easter', 'Chairman', 'Other'];
+    const categories = ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group', 'Education Support', 'Funeral Support', 'Xmas', 'Easter', 'Chairman', 'Other'];
     for (const cat of categories) {
       await runAsync('INSERT INTO loan_categories (name) VALUES (?)', [cat]);
     }

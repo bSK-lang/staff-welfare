@@ -13,7 +13,7 @@ if (process.env.RESEND_API_KEY) {
 // Sender email configuration
 const SENDER_EMAILS = {
   noreply: 'noreply@rmustaffwelfarefund.com',
-  support: 'support@rmustaffwelfarefund.com',
+  support: 'gabriel.akakpo@rmu.edu.gh',
   security: 'security@rmustaffwelfarefund.com'
 };
 
@@ -164,7 +164,7 @@ function generateApplicationConfirmationHTML(fullName, referenceNumber) {
                 <p style="margin:0;font-size:13px;line-height:1.6;color:#2D3748;">Please retain your reference number for future correspondence.</p>
               </div>
 
-              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For inquiries, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For inquiries, contact us at <a href="mailto:gabriel.akakpo@rmu.edu.gh" style="color:#1E3A8A;text-decoration:none;">gabriel.akakpo@rmu.edu.gh</a></p>
             </td>
           </tr>
 
@@ -202,7 +202,7 @@ Our administrative team will review your application within 3-5 business days. Y
 
 Please retain your reference number for future correspondence.
 
-For inquiries, contact us at support@rmustaffwelfarefund.com
+For inquiries, contact us at gabriel.akakpo@rmu.edu.gh
 
 ---
 RMU STAFF WELFARE FUND
@@ -267,7 +267,7 @@ function generateApprovalEmailHTML(fullName, userEmail, tempPassword, loginUrl) 
                 </a>
               </div>
 
-              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For support, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For support, contact us at <a href="mailto:gabriel.akakpo@rmu.edu.gh" style="color:#1E3A8A;text-decoration:none;">gabriel.akakpo@rmu.edu.gh</a></p>
             </td>
           </tr>
 
@@ -308,7 +308,7 @@ ${loginUrl}
 SECURITY NOTICE:
 You will be required to change your password upon first login. Do not share your credentials with anyone.
 
-For support, contact us at support@rmustaffwelfarefund.com
+For support, contact us at gabriel.akakpo@rmu.edu.gh
 
 ---
 RMU STAFF WELFARE FUND
@@ -488,7 +488,7 @@ function generateResetConfirmationHTML(name) {
                 </a>
               </div>
 
-              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For support, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For support, contact us at <a href="mailto:gabriel.akakpo@rmu.edu.gh" style="color:#1E3A8A;text-decoration:none;">gabriel.akakpo@rmu.edu.gh</a></p>
             </td>
           </tr>
 
@@ -524,7 +524,7 @@ If you did not make this change, please contact our security team immediately at
 LOGIN URL:
 ${process.env.BASE_URL || 'https://rmustaffwelfarefund.com'}/staff-login.html
 
-For support, contact us at support@rmustaffwelfarefund.com
+For support, contact us at gabriel.akakpo@rmu.edu.gh
 
 ---
 RMU STAFF WELFARE FUND
@@ -615,9 +615,9 @@ async function sendAdminPrivilegesGranted(recipientEmail, fullName, adminUsernam
  * Calculate monthly payment for a loan
  */
 function calculateMonthlyPayment(principal, annualRate, months) {
-  if (annualRate === 0) return principal / months;
-  const monthlyRate = (annualRate / 100) / 12; // annualRate is now whole number (e.g., 10 for 10%), so divide by 100 first
-  return (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) / (Math.pow(1 + monthlyRate, months) - 1);
+  // Flat (simple) interest: interest = principal × rate%, spread evenly over term
+  const interest = principal * (annualRate / 100);
+  return (principal + interest) / months;
 }
 
 /**
@@ -691,22 +691,15 @@ function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, intere
 
               <div style="margin:0 0 32px 0;">
                 <h3 style="margin:0 0 16px 0;color:#1A1A1A;font-size:15px;font-weight:600;">Disbursement and Repayment</h3>
-                <p style="margin:0 0 12px 0;color:#2D3748;font-size:14px;line-height:1.7;">Funds will be disbursed to your designated account within 3-5 business days.</p>
-                <p style="margin:0 0 12px 0;color:#2D3748;font-size:14px;line-height:1.7;">Monthly deductions of GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} will commence from your salary beginning next payment cycle.</p>
-                <p style="margin:0;color:#2D3748;font-size:14px;line-height:1.7;">Your complete repayment schedule is available in the Member Portal.</p>
+                <p style="margin:0 0 12px 0;color:#2D3748;font-size:14px;line-height:1.7;">Pick up your cheque from the welfare office on Wednesday or Friday.</p>
+                <p style="margin:0;color:#2D3748;font-size:14px;line-height:1.7;">Monthly deductions of GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} will commence from your salary beginning next payment cycle.</p>
               </div>
 
               <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 32px 0;">
                 <p style="margin:0;font-size:13px;line-height:1.6;color:#2D3748;"><strong>Important:</strong> Ensure continuous salary payments to maintain your repayment schedule and avoid penalties.</p>
               </div>
 
-              <div style="text-align:center;margin-bottom:32px;">
-                <a href="${process.env.BASE_URL || 'https://rmustaffwelfarefund.com'}/staff-login.html" style="display:inline-block;background-color:#1E3A8A;color:#FFFFFF;text-decoration:none;padding:14px 40px;border-radius:2px;font-weight:500;font-size:14px;letter-spacing:0.3px;">
-                  View Loan Details
-                </a>
-              </div>
-
-              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For inquiries, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For inquiries, contact us at <a href="mailto:gabriel.akakpo@rmu.edu.gh" style="color:#1E3A8A;text-decoration:none;">gabriel.akakpo@rmu.edu.gh</a></p>
             </td>
           </tr>
 
@@ -737,24 +730,21 @@ RMU Staff Welfare Fund - Loan Application Approved
 
 Dear ${fullName},
 
-We are pleased to inform you that your loan application has been approved and is being processed for disbursement.
+We are pleased to inform you that your loan application has been approved.
 
 LOAN SUMMARY:
 Loan Category: ${categoryName}
 Approved Amount: GHC ${approvedAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-Interest Rate: ${interestRate.toFixed(1)}% per annum
+Interest Rate: ${interestRate.toFixed(1)}%
 Repayment Period: ${loanTermMonths} months
 Interest Charges: GHC ${interestAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 
 Monthly Deduction: GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-Total Repayment: GHC ${totalRepayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 
 DISBURSEMENT AND REPAYMENT:
-Funds will be disbursed to your designated account within 3-5 business days.
+Pick up your cheque from the welfare office on Wednesday or Friday.
 
 Monthly deductions of GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} will commence from your salary beginning next payment cycle.
-
-Your complete repayment schedule is available in the Member Portal.
 
 IMPORTANT:
 Ensure continuous salary payments to maintain your repayment schedule and avoid penalties.
@@ -762,7 +752,7 @@ Ensure continuous salary payments to maintain your repayment schedule and avoid 
 VIEW LOAN DETAILS:
 ${process.env.BASE_URL || 'https://rmustaffwelfarefund.com'}/staff-login.html
 
-For inquiries, contact us at support@rmustaffwelfarefund.com
+For inquiries, contact us at gabriel.akakpo@rmu.edu.gh
 
 ---
 RMU STAFF WELFARE FUND
@@ -846,7 +836,7 @@ function generateAdminPrivilegesHTML(fullName, adminUsername, tempPassword, admi
                 </a>
               </div>
 
-              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For support, contact us at <a href="mailto:support@rmustaffwelfarefund.com" style="color:#2D3748;text-decoration:none;">support@rmustaffwelfarefund.com</a></p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">For support, contact us at <a href="mailto:gabriel.akakpo@rmu.edu.gh" style="color:#2D3748;text-decoration:none;">gabriel.akakpo@rmu.edu.gh</a></p>
             </td>
           </tr>
 
@@ -896,7 +886,7 @@ ADMINISTRATIVE RESPONSIBILITIES:
 ACCESS ADMIN DASHBOARD:
 ${adminLoginUrl}
 
-For support, contact us at support@rmustaffwelfarefund.com
+For support, contact us at gabriel.akakpo@rmu.edu.gh
 
 ---
 RMU STAFF WELFARE FUND

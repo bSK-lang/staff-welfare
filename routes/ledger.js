@@ -90,10 +90,24 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const dividend        = profit / denominator;
     // Interest = Dividend * Profit
     const interest        = dividend * profit;
-    // Accrued Benefit = Accrued_Benefit + Monthly_Contribution + Interest
-    const accruedBenefit  = accruedBase + contributions + interest;
+    // Accrued Benefit = Monthly_Contribution (no double-counting)
+    const accruedBenefit  = contributions;
+    
     // Revised Accrued Benefit = Accrued Benefit - Loan_Balance (allow negatives)
+    console.log(`[LEDGER DEBUG] User ${uid}:`);
+    console.log(`  accruedBenefit = ${accruedBenefit}`);
+    console.log(`  loanBalance = ${loanBalance}`);
+    console.log(`  calculation: ${accruedBenefit} - ${loanBalance} = ${accruedBenefit - loanBalance}`);
+    
     const revisedAccrued  = accruedBenefit - loanBalance;
+    console.log(`  revisedAccrued = ${revisedAccrued}`);
+    
+    // Debug logging for negative values
+    if (revisedAccrued < 0) {
+      console.log(`[LEDGER] ✅ Negative revised accrued detected: ${revisedAccrued}`);
+    } else if (revisedAccrued === 0) {
+      console.log(`[LEDGER] ⚠️  Zero revised accrued (Expected negative? Check calculation)`);
+    }
 
     // Monthly breakdown
     const monthly = await db.prepare(`
