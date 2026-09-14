@@ -91,15 +91,36 @@ router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) =>
       SELECT br.*,
              p.first_name, p.surname, p.phone,
              u.staff_number, u.email,
-             reviewer.staff_number as reviewed_by_staff
+             reviewer.staff_number as reviewed_by_staff,
+             COALESCE(mc.total_contributions, 0) as total_contributions,
+             COALESCE(lb.total_loans, 0) as total_loans,
+             COALESCE(bw.total_withdrawn, 0) as total_withdrawn
       FROM benefit_requests br
       JOIN users u ON u.id = br.user_id
       LEFT JOIN profiles p ON p.user_id = br.user_id
       LEFT JOIN users reviewer ON reviewer.id = br.reviewed_by
+      LEFT JOIN (
+        SELECT user_id, SUM(amount) as total_contributions
+        FROM monthly_contributions GROUP BY user_id
+      ) mc ON mc.user_id = br.user_id
+      LEFT JOIN (
+        SELECT user_id, SUM(loan_balance) as total_loans
+        FROM loans WHERE status = 'active' GROUP BY user_id
+      ) lb ON lb.user_id = br.user_id
+      LEFT JOIN (
+        SELECT user_id, SUM(amount) as total_withdrawn
+        FROM benefits_withdrawn GROUP BY user_id
+      ) bw ON bw.user_id = br.user_id
       ORDER BY br.created_at DESC
     `).all();
 
-    res.json({ requests });
+    // Calculate revised accrued for each request
+    const enriched = requests.map(r => ({
+      ...r,
+      revised_accrued: parseFloat(r.total_contributions) - parseFloat(r.total_loans) - parseFloat(r.total_withdrawn)
+    }));
+
+    res.json({ requests: enriched });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
