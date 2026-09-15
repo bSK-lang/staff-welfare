@@ -315,6 +315,44 @@ router.get('/categories/all', authenticateToken, async (req, res) => {
   }
 });
 
+// PUT /api/loans/:id/edit - admin edits loan amount, interest rate and term
+router.put('/:id/edit', authenticateToken, requireAdmin, [
+  body('amount_disbursed').isFloat({ min: 0.01 }),
+  body('interest_rate').isFloat({ min: 0 }),
+  body('loan_term_months').isInt({ min: 1 }),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const db = getDb();
+  const loanId = parseInt(req.params.id);
+  const { amount_disbursed, interest_rate, loan_term_months } = req.body;
+
+  try {
+    const loan = await db.prepare('SELECT * FROM loans WHERE id = ?').get(loanId);
+    if (!loan) return res.status(404).json({ error: 'Loan not found' });
+
+    // Recalculate amount_received based on new values
+    const ratePercent = parseFloat(interest_rate) < 1 ? parseFloat(interest_rate) * 100 : parseFloat(interest_rate);
+    const amount_received = parseFloat(amount_disbursed) * (1 + ratePercent / 100);
+
+    await db.prepare(`
+      UPDATE loans
+      SET amount_disbursed = ?,
+          interest_rate = ?,
+          loan_term_months = ?,
+          amount_received = ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, loanId);
+
+    res.json({ message: 'Loan updated successfully', amount_received });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // DELETE /api/loans/:id - admin deletes a loan (and associated repayments)
 router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();

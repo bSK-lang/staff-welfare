@@ -3398,6 +3398,10 @@ async function loadRecentLoans() {
           <td><span class="badge badge-${statusClass}">${statusText}</span></td>
           <td>${loanDate}</td>
           <td>
+            <button class="btn btn-primary btn-sm" onclick="openEditLoanModal(${loan.id}, ${loan.amount_disbursed}, ${loan.interest_rate}, ${loan.loan_term_months}, '${loan.staffName}')"
+              title="Edit this loan" style="margin-right:4px;">
+              <i class="fa-solid fa-pen"></i> Edit
+            </button>
             <button class="btn btn-danger btn-sm" onclick="deleteLoan(${loan.id}, '${loan.staffName}')" 
               title="Delete this loan">
               <i class="fa-solid fa-trash"></i> Delete
@@ -3448,6 +3452,80 @@ async function loadRecentRepayments() {
   } catch (err) {
     console.error('Failed to load repayments:', err);
     tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Error loading repayments</td></tr>';
+  }
+}
+
+async function openEditLoanModal(loanId, amount, rate, term, staffName) {
+  // Normalise rate display: stored as decimal (0.10) or whole (10)
+  const displayRate = rate < 1 ? (rate * 100).toFixed(1) : parseFloat(rate).toFixed(1);
+
+  // Remove any existing modal
+  const existing = document.getElementById('edit-loan-overlay');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'edit-loan-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:10px;padding:32px;max-width:460px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,0.18);">
+      <h3 style="margin:0 0 6px;font-size:18px;font-weight:700;color:#1e3a8a;">Edit Loan</h3>
+      <p style="margin:0 0 24px;font-size:13px;color:#64748b;">${escapeHtml(staffName)}</p>
+
+      <div class="form-group" style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Loan Amount (GHC) *</label>
+        <input type="number" id="edit-loan-amount" class="form-control" min="0.01" step="0.01"
+               value="${parseFloat(amount).toFixed(2)}" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Interest Rate (%) *</label>
+        <input type="number" id="edit-loan-rate" class="form-control" min="0" max="100" step="0.1"
+               value="${displayRate}" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom:24px;">
+        <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Loan Term (months) *</label>
+        <input type="number" id="edit-loan-term" class="form-control" min="1" max="120" step="1"
+               value="${parseInt(term)}" required>
+      </div>
+
+      <div style="display:flex;gap:12px;justify-content:flex-end;">
+        <button class="btn btn-secondary" onclick="document.getElementById('edit-loan-overlay').remove()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEditedLoan(${loanId})">
+          <i class="fa-solid fa-floppy-disk"></i> Save Changes
+        </button>
+      </div>
+      <div id="edit-loan-error" style="display:none;margin-top:12px;color:#dc3545;font-size:13px;"></div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+async function saveEditedLoan(loanId) {
+  const amount = parseFloat(document.getElementById('edit-loan-amount').value);
+  const rate   = parseFloat(document.getElementById('edit-loan-rate').value);
+  const term   = parseInt(document.getElementById('edit-loan-term').value);
+  const errorEl = document.getElementById('edit-loan-error');
+
+  if (!amount || isNaN(rate) || !term) {
+    errorEl.textContent = 'Please fill all fields correctly.';
+    errorEl.style.display = 'block';
+    return;
+  }
+
+  try {
+    await api.put(`/loans/${loanId}/edit`, {
+      amount_disbursed: amount,
+      interest_rate: rate,
+      loan_term_months: term
+    });
+    document.getElementById('edit-loan-overlay').remove();
+    toast('Loan updated successfully', 'success');
+    loadRecentLoans();
+    loadDashboard();
+  } catch (err) {
+    errorEl.textContent = err.message || 'Failed to update loan.';
+    errorEl.style.display = 'block';
   }
 }
 
