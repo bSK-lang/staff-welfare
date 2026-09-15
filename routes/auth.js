@@ -396,7 +396,7 @@ router.post('/send-otp', [
 
     // First, find the user by email and welfare ID
     const userQuery = adaptQuery(`
-      SELECT u.id, u.email, u.staff_number, u.is_active, p.first_name, p.surname
+      SELECT u.id, u.email, u.staff_number, u.is_active, p.other_names, p.surname
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
       WHERE LOWER(u.email) = LOWER(?)
@@ -481,8 +481,8 @@ router.post('/send-otp', [
     let emailSent = false;
     try {
       const { sendPasswordResetOTP } = require('../services/emailService.js');
-      const fullName = user.first_name && user.surname 
-        ? `${user.first_name} ${user.surname}` 
+      const fullName = user.other_names && user.surname 
+        ? `${user.other_names} ${user.surname}` 
         : 'User';
 
       await sendPasswordResetOTP(user.email, fullName, otpCode);
@@ -626,10 +626,10 @@ router.post('/reset-password', [
 
     // Send confirmation email (optional, don't fail if it errors)
     try {
-      const profileQuery = adaptQuery('SELECT first_name, surname FROM profiles WHERE user_id = ?', [user.id]);
+      const profileQuery = adaptQuery('SELECT other_names, surname FROM profiles WHERE user_id = ?', [user.id]);
       const profile = await db.get(profileQuery.sql, profileQuery.params);
-      const fullName = profile && profile.first_name && profile.surname
-        ? `${profile.first_name} ${profile.surname}`
+      const fullName = profile && profile.other_names && profile.surname
+        ? `${profile.other_names} ${profile.surname}`
         : 'User';
 
       const { sendPasswordResetConfirmation } = require('../services/emailService.js');

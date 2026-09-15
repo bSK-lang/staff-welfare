@@ -197,9 +197,7 @@ router.put('/:id/approve', authenticateToken, requireAdmin, [
     // Build full name in JS (|| is bitwise OR in PostgreSQL, not string concat)
     const staffFullName = loanDetails
       ? `${loanDetails.other_names || ''} ${loanDetails.surname || ''}`.trim() || 'Staff Member'
-      : 'Staff Member';
-
-    // Update loan with interest rate and amount received
+      : 'Staff Member';    // Update loan with interest rate and amount received
     await db.prepare(`
       UPDATE loans 
       SET status = 'active', 
