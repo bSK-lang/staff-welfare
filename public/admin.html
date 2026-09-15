@@ -4832,8 +4832,8 @@ document.getElementById('createAdminForm')?.addEventListener('submit', async fun
     return;
   }
 
-  // Generate username from email (part before @)
-  const username = email.split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  // Generate username from email (part before @), preserve dots
+  const username = email.split('@')[0].toLowerCase();
 
   try {
     await api.post('/admin/admins', {
