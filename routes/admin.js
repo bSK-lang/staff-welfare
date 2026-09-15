@@ -163,7 +163,7 @@ router.get('/admins', async (req, res) => {
 // POST /api/admin/admins - Create new admin account
 router.post('/admins', [
   body('username').notEmpty().trim().isLength({ min: 3 }),
-  body('email').isEmail().normalizeEmail(),
+  body('email').isEmail(),
   body('full_name').notEmpty().trim(),
   body('password').notEmpty().isLength({ min: 6 }),
   body('linked_staff_id').optional().isInt(),
