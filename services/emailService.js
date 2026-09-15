@@ -1043,7 +1043,7 @@ async function sendBenefitDecisionNotification(recipientEmail, fullName, action,
               <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${fullName},</p>
 
               ${approved
-                ? `<p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#2D3748;">Your benefit withdrawal request has been <strong style="color:#15803D;">approved</strong>. The amount will be processed and disbursed accordingly.</p>`
+                ? `<p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#2D3748;">Your benefit withdrawal request has been <strong style="color:#15803D;">approved</strong>. Please kindly pick up the cheque on Wednesday or Friday from the Welfare office.</p>`
                 : `<p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#2D3748;">We regret to inform you that your benefit withdrawal request has <strong style="color:#B91C1C;">not been approved</strong> at this time.</p>`
               }
 
@@ -1086,7 +1086,7 @@ async function sendBenefitDecisionNotification(recipientEmail, fullName, action,
 Dear ${fullName},
 
 ${approved
-  ? `Your benefit withdrawal request of GHC ${fmtAmount} has been APPROVED. The amount will be processed and disbursed accordingly.`
+  ? `Your benefit withdrawal request of GHC ${fmtAmount} has been APPROVED. Please kindly pick up the cheque on Wednesday or Friday from the Welfare office.`
   : `Your benefit withdrawal request of GHC ${fmtAmount} has NOT been approved at this time.`
 }
 
