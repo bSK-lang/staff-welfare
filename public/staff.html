@@ -2297,6 +2297,26 @@
       window.location.href = '/login';
     }
 
+    // -- Auto Logout on Inactivity (5 minutes) --------------------------------
+    (function initAutoLogout() {
+      const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes
+      let inactivityTimer;
+
+      function resetTimer() {
+        if (inactivityTimer) clearTimeout(inactivityTimer);
+        inactivityTimer = setTimeout(() => {
+          toast('You have been logged out due to inactivity.', 'warning');
+          setTimeout(() => logout(), 1500);
+        }, INACTIVITY_TIMEOUT);
+      }
+
+      const activityEvents = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'];
+      activityEvents.forEach(event => document.addEventListener(event, resetTimer, true));
+
+      resetTimer();
+      console.log('Staff auto-logout enabled: 5 minutes of inactivity');
+    })();
+
     function fmtCurrency(val) {
       return 'GHC ' + parseFloat(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
