@@ -3577,11 +3577,10 @@ async function loadBenefitRequests() {
 
 async function reviewBenefitRequest(id, action) {
   const label = action === 'approve' ? 'Approve' : 'Reject';
-  const adminNotes = prompt(`${label} request #${id}\n\nOptional note to staff (leave blank to skip):`);
-  // null = cancelled prompt
+  const adminNotes = prompt(`${label} this benefit request\n\nOptional note to staff (leave blank to skip):`);
   if (adminNotes === null) return;
 
-  if (!confirm(`${label} benefit request #${id}?${adminNotes ? '\n\nNote: ' + adminNotes : ''}`)) return;
+  if (!confirm(`${label} this benefit request?${adminNotes ? '\n\nNote: ' + adminNotes : ''}`)) return;
 
   try {
     await api.put(`/benefits/requests/${id}`, { action, admin_notes: adminNotes || '' });
