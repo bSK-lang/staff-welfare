@@ -3547,8 +3547,8 @@ async function loadBenefitRequests() {
       html += `
         <tr style="background:${rowBg};border-bottom:1px solid #f1f5f9;">
           <td style="padding:14px 16px;">
-            <div style="font-weight:600;color:#1e293b;font-size:14px;">${escapeHtml(name)}</div>
-            <div style="color:#94a3b8;font-size:12px;margin-top:2px;">${r.staff_number}</div>
+            <div style="font-weight:600;color:#1e293b;font-size:14px;">${r.staff_number}</div>
+            <div style="color:#94a3b8;font-size:12px;margin-top:2px;">${escapeHtml(name)}</div>
           </td>
           <td style="padding:14px 16px;text-align:right;white-space:nowrap;">
             <span style="font-weight:600;color:#15803d;font-size:14px;">${fmtCurrency(accrued)}</span>
