@@ -185,7 +185,7 @@ router.put('/:id/approve', authenticateToken, requireAdmin, [
         l.*,
         lc.name as category_name,
         u.email,
-        p.first_name,
+        p.other_names,
         p.surname
       FROM loans l
       JOIN loan_categories lc ON lc.id = l.category_id
@@ -196,7 +196,7 @@ router.put('/:id/approve', authenticateToken, requireAdmin, [
 
     // Build full name in JS (|| is bitwise OR in PostgreSQL, not string concat)
     const staffFullName = loanDetails
-      ? `${loanDetails.first_name || ''} ${loanDetails.surname || ''}`.trim() || 'Staff Member'
+      ? `${loanDetails.other_names || ''} ${loanDetails.surname || ''}`.trim() || 'Staff Member'
       : 'Staff Member';
 
     // Update loan with interest rate and amount received

@@ -139,7 +139,7 @@ router.get('/admins', async (req, res) => {
       SELECT a.id, a.username, a.email, a.full_name, a.is_active, a.created_at,
              a.linked_staff_id,
              u.staff_number as linked_staff_number,
-             p.first_name, p.surname
+             p.other_names, p.surname
       FROM admins a
       LEFT JOIN users u ON u.id = a.linked_staff_id
       LEFT JOIN profiles p ON p.user_id = a.linked_staff_id
@@ -149,8 +149,8 @@ router.get('/admins', async (req, res) => {
     const adminsRaw = await db.all(adminsQuery.sql, adminsQuery.params);
     const admins = (adminsRaw || []).map(a => ({
       ...a,
-      linked_staff_name: a.first_name || a.surname
-        ? `${a.first_name || ''} ${a.surname || ''}`.trim()
+      linked_staff_name: a.other_names || a.surname
+        ? `${a.other_names || ''} ${a.surname || ''}`.trim()
         : null
     }));
     res.json(admins || []);
@@ -965,7 +965,7 @@ router.get('/ledger', async (req, res) => {
     const pendingLoans = await db.prepare(`
       SELECT l.id, l.amount_disbursed, l.interest_rate, l.loan_term_months, l.created_at,
              lc.name as category, u.staff_number,
-             p.first_name, p.surname
+             p.other_names, p.surname
       FROM loans l
       JOIN loan_categories lc ON lc.id = l.category_id
       JOIN users u ON u.id = l.user_id
@@ -977,7 +977,7 @@ router.get('/ledger', async (req, res) => {
     // Build staff names in JS to avoid SQLite vs PostgreSQL || concat differences
     const pendingLoansWithNames = pendingLoans.map(l => ({
       ...l,
-      staff_name: `${l.first_name || ''} ${l.surname || ''}`.trim() || l.staff_number
+      staff_name: `${l.other_names || ''} ${l.surname || ''}`.trim() || l.staff_number
     }));
 
     const loanDisbursed  = loans.total_disbursed;
