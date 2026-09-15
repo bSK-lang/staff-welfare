@@ -90,7 +90,7 @@ router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) =>
     // Fetch all requests with basic staff info
     const requests = await db.prepare(`
       SELECT br.*,
-             p.first_name, p.surname, p.phone,
+             p.other_names, p.surname, p.phone,
              u.staff_number, u.email,
              reviewer.staff_number as reviewed_by_staff
       FROM benefit_requests br
@@ -183,7 +183,7 @@ router.put('/requests/:id', authenticateToken, requireAdmin, [
     // Fetch the request + staff details
     const request = await db.prepare(`
       SELECT br.*,
-             p.first_name, p.surname,
+             p.other_names, p.surname,
              u.email, u.staff_number
       FROM benefit_requests br
       JOIN users u ON u.id = br.user_id
@@ -216,7 +216,7 @@ router.put('/requests/:id', authenticateToken, requireAdmin, [
     }
 
     // Notify the staff member of the decision (non-blocking)
-    const fullName = `${request.first_name} ${request.surname}`.trim();
+    const fullName = `${request.other_names || ''} ${request.surname || ''}`.trim();
     try {
       await sendBenefitDecisionNotification(
         request.email, fullName, action, parseFloat(request.amount), admin_notes || null
