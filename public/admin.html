@@ -537,6 +537,31 @@
             </table>
           </div>
         </div>
+
+        <div class="card" style="margin-top:24px;">
+          <div class="card-header">
+            <span class="card-title">Recent Repayments</span>
+            <button class="btn btn-ghost btn-sm" onclick="loadRecentRepayments()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Welfare ID</th>
+                  <th>Staff Name</th>
+                  <th>Category</th>
+                  <th class="text-right">Amount</th>
+                  <th>Type</th>
+                  <th>Month</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="recent-repayments-table">
+                <tr><td colspan="7" class="table-empty">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- -- BENEFIT REQUESTS INBOX -- -->
@@ -3312,7 +3337,8 @@ async function loadLoansMgmt() {
   try {
     await loadStaffOptions();
     await loadLoanCategories();
-    await loadRecentLoans(); // Load recent loans table
+    await loadRecentLoans();
+    await loadRecentRepayments();
     
     console.log('Loans Management loaded successfully');
     
@@ -3385,6 +3411,43 @@ async function loadRecentLoans() {
     console.error('Failed to load recent loans:', err);
     tbody.innerHTML = '<tr><td colspan="8" class="table-empty">Error loading loans</td></tr>';
     toast('Failed to load recent loans', 'error');
+  }
+}
+
+async function loadRecentRepayments() {
+  const tbody = document.getElementById('recent-repayments-table');
+  if (!tbody) return;
+  try {
+    const repayments = await api.get('/loans/repayments/all');
+
+    if (!repayments.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="table-empty">No repayments recorded yet</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = repayments.map(r => {
+      const typeLabel = r.type === 'recovery' ? 'Recovery' : 'Refund';
+      const typeBadge = r.type === 'recovery'
+        ? '<span class="badge badge-green">Recovery</span>'
+        : '<span class="badge badge-orange">Refund</span>';
+      const date = new Date(r.created_at).toLocaleDateString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      });
+      return `
+        <tr>
+          <td>${r.welfareId}</td>
+          <td>${escapeHtml(r.staffName)}</td>
+          <td>${r.category_name || 'N/A'}</td>
+          <td class="text-right fw-bold">${fmtCurrency(r.amount)}</td>
+          <td>${typeBadge}</td>
+          <td>${r.month || '—'}</td>
+          <td>${date}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.error('Failed to load repayments:', err);
+    tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Error loading repayments</td></tr>';
   }
 }
 
@@ -3473,6 +3536,8 @@ async function recordRepayment(e) {
     document.getElementById('repayForm').reset();
     document.getElementById('repay-loan').innerHTML = '<option value="">Select loan</option>';
     loadDashboard();
+    loadRecentRepayments();
+    loadRecentLoans();
   } catch(e) { toast(e.message,'error'); }
 }
 

@@ -345,6 +345,38 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
   }
 });
 
+// GET /api/loans/repayments/all - admin gets all recent repayments
+router.get('/repayments/all', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  try {
+    const repayments = await db.prepare(`
+      SELECT
+        lr.id, lr.loan_id, lr.amount, lr.type, lr.month, lr.notes, lr.created_at,
+        l.amount_disbursed, l.interest_rate, l.loan_term_months,
+        lc.name as category_name,
+        u.staff_number as welfareId,
+        p.other_names, p.surname
+      FROM loan_repayments lr
+      JOIN loans l ON l.id = lr.loan_id
+      JOIN loan_categories lc ON lc.id = l.category_id
+      JOIN users u ON u.id = lr.user_id
+      LEFT JOIN profiles p ON p.user_id = lr.user_id
+      ORDER BY lr.created_at DESC
+      LIMIT 100
+    `).all();
+
+    const enriched = repayments.map(r => ({
+      ...r,
+      staffName: `${r.other_names || ''} ${r.surname || ''}`.trim() || r.welfareId
+    }));
+
+    res.json(enriched);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/loans/recent/all - admin gets all recent loans with staff details
 router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();
