@@ -840,7 +840,6 @@
                     <th>Username</th>
                     <th>Full Name</th>
                     <th>Email</th>
-                    <th>Linked Staff</th>
                     <th>Status</th>
                     <th>Created</th>
                     <th>Actions</th>
@@ -4779,7 +4778,6 @@ async function loadAdminMgmt() {
         <td><strong>${admin.username}</strong></td>
         <td>${admin.full_name || ''}</td>
         <td>${admin.email || ''}</td>
-        <td>${admin.linked_staff_number ? `<span class="badge">${admin.linked_staff_number}</span> ${admin.linked_staff_name || ''}` : ''}</td>
         <td><span class="badge ${admin.is_active ? 'badge-success' : 'badge-error'}">${admin.is_active ? 'Active' : 'Inactive'}</span></td>
         <td>${admin.created_at ? new Date(admin.created_at).toLocaleDateString() : ''}</td>
         <td>
