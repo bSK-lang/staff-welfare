@@ -136,7 +136,7 @@ router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) =>
         const accrued = parseFloat(contributionsRow.total);
         const revised_accrued = accrued - loanBalance;
 
-        return { ...r, revised_accrued };
+        return { ...r, accrued_benefit: accrued, revised_accrued };
       } catch (e) {
         return { ...r, revised_accrued: 0 };
       }
