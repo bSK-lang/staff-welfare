@@ -670,15 +670,11 @@ function generateLoanApprovalHTML(fullName, approvedAmount, categoryName, intere
                   </tr>
                   <tr>
                     <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Interest Rate</td>
-                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${interestRate.toFixed(1)}% flat</td>
+                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${interestRate.toFixed(1)}%</td>
                   </tr>
                   <tr>
                     <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Repayment Period</td>
                     <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">${loanTermMonths} months</td>
-                  </tr>
-                  <tr>
-                    <td style="padding:10px 0;color:#4A5568;font-size:14px;font-weight:400;">Interest Charges</td>
-                    <td style="padding:10px 0;color:#1A1A1A;font-size:14px;text-align:right;font-weight:500;">GHC ${interestCharges.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                   </tr>
                   <tr style="border-top:2px solid #1E3A8A;">
                     <td style="padding:16px 0 10px 0;color:#1E3A8A;font-size:15px;font-weight:600;">Monthly Deduction</td>
@@ -731,9 +727,8 @@ We are pleased to inform you that your loan application has been approved.
 LOAN SUMMARY:
 Loan Category: ${categoryName}
 Approved Amount: GHC ${approvedAmount.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-Interest Rate: ${interestRate.toFixed(1)}% flat
+Interest Rate: ${interestRate.toFixed(1)}%
 Repayment Period: ${loanTermMonths} months
-Interest Charges: GHC ${interestCharges.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 
 Monthly Deduction: GHC ${monthlyPayment.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
 
