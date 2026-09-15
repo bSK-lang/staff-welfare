@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
@@ -172,28 +172,28 @@
             <div class="card-header"><span class="card-title">General Accounts Summary</span></div>
             <div style="padding:16px">
               <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px">
-                <div class="summary-box summary-box-blue">
-                  <div class="summary-box-label">MONTHLY CONTRIBUTION SUMMARY</div>
+                <div class="summary-box summary-box-blue" onclick="openBreakdownModal('contributions')" style="cursor:pointer;" title="Click to view monthly breakdown">
+                  <div class="summary-box-label">MONTHLY CONTRIBUTION SUMMARY <span style="float:right;opacity:0.5;font-size:10px;">▼ DETAILS</span></div>
                   <div class="summary-box-value" id="gas-contributions">�</div>
                 </div>
-                <div class="summary-box summary-box-yellow">
-                  <div class="summary-box-label">LOAN DISBURSED SUMMARY</div>
+                <div class="summary-box summary-box-yellow" onclick="openBreakdownModal('disbursed')" style="cursor:pointer;" title="Click to view monthly breakdown">
+                  <div class="summary-box-label">LOAN DISBURSED SUMMARY <span style="float:right;opacity:0.5;font-size:10px;">▼ DETAILS</span></div>
                   <div class="summary-box-value" id="gas-loans-disbursed">�</div>
                 </div>
-                <div class="summary-box summary-box-green">
-                  <div class="summary-box-label">LOAN DISBURSED AND INTEREST SUMMARY</div>
+                <div class="summary-box summary-box-green" onclick="openBreakdownModal('received')" style="cursor:pointer;" title="Click to view monthly breakdown">
+                  <div class="summary-box-label">LOAN DISBURSED AND INTEREST SUMMARY <span style="float:right;opacity:0.5;font-size:10px;">▼ DETAILS</span></div>
                   <div class="summary-box-value" id="gas-loans-received">�</div>
                 </div>
-                <div class="summary-box summary-box-red">
-                  <div class="summary-box-label">BENEFITS WITHDRAWN SUMMARY</div>
+                <div class="summary-box summary-box-red" onclick="openBreakdownModal('benefits')" style="cursor:pointer;" title="Click to view monthly breakdown">
+                  <div class="summary-box-label">BENEFITS WITHDRAWN SUMMARY <span style="float:right;opacity:0.5;font-size:10px;">▼ DETAILS</span></div>
                   <div class="summary-box-value" id="gas-benefits-withdrawn">�</div>
                 </div>
-                <div class="summary-box summary-box-orange">
-                  <div class="summary-box-label">RETURNS ON INVESTMENT SUMMARY</div>
+                <div class="summary-box summary-box-orange" onclick="openBreakdownModal('recovered')" style="cursor:pointer;" title="Click to view monthly breakdown">
+                  <div class="summary-box-label">RETURNS ON INVESTMENT SUMMARY <span style="float:right;opacity:0.5;font-size:10px;">▼ DETAILS</span></div>
                   <div class="summary-box-value" id="gas-net-profit">�</div>
                 </div>
-                <div class="summary-box summary-box-lightblue">
-                  <div class="summary-box-label">LOAN REFUND SUMMARY</div>
+                <div class="summary-box summary-box-lightblue" onclick="openBreakdownModal('refunded')" style="cursor:pointer;" title="Click to view monthly breakdown">
+                  <div class="summary-box-label">LOAN REFUND SUMMARY <span style="float:right;opacity:0.5;font-size:10px;">▼ DETAILS</span></div>
                   <div class="summary-box-value" id="gas-loan-refund">�</div>
                 </div>
                 <div class="summary-box summary-box-purple">
@@ -1481,6 +1481,7 @@ fetch('/js/api.js')
 
 <script src="/js/api.js" onload="console.log('✅ API.js loaded successfully')" onerror="console.error('❌ Failed to load API.js')"></script>
 <script src="/js/ui.js?v=2" onload="console.log('✅ UI.js loaded successfully')" onerror="console.error('❌ Failed to load UI.js')"></script>
+<script src="/js/summaryBreakdown.js" onload="console.log('✅ SummaryBreakdown.js loaded')" onerror="console.error('❌ Failed to load SummaryBreakdown.js')"></script>
 <script>
 // -- Auth Guard --------------------------------------------------------------
 console.log('🔐 Admin auth guard starting...');

@@ -1324,6 +1324,91 @@ router.post('/check-user-password', [
   }
 });
 
+// GET /api/admin/breakdown?year=2026 — monthly breakdown for all summary card metrics
+router.get('/breakdown', authenticateToken, requireAdmin, async (req, res) => {
+  const db  = getDb();
+  const { usePostgres } = require('../database/db-adapter.js');
+  const year = parseInt(req.query.year) || new Date().getFullYear();
+
+  // Date truncation expression — SQLite vs PostgreSQL
+  const monthExpr = usePostgres
+    ? `TO_CHAR(DATE_TRUNC('month', created_at), 'YYYY-MM')`
+    : `strftime('%Y-%m', created_at)`;
+  const yearFilter = usePostgres
+    ? `EXTRACT(YEAR FROM created_at) = $1`
+    : `strftime('%Y', created_at) = ?`;
+
+  try {
+    // Helper — zero-fill all 12 months
+    const allMonths = Array.from({ length: 12 }, (_, i) => {
+      const m = String(i + 1).padStart(2, '0');
+      return `${year}-${m}`;
+    });
+    const toMap = rows => {
+      const m = {};
+      rows.forEach(r => { m[r.month] = parseFloat(r.total); });
+      return allMonths.map(mo => ({ month: mo, total: m[mo] || 0 }));
+    };
+
+    const [contributions, disbursed, received, benefits, recovered, refunded] = await Promise.all([
+      db.all(
+        `SELECT ${monthExpr} as month, COALESCE(SUM(amount),0) as total
+         FROM monthly_contributions WHERE ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        [usePostgres ? year : String(year)]
+      ),
+      db.all(
+        `SELECT ${monthExpr} as month, COALESCE(SUM(amount_disbursed),0) as total
+         FROM loans WHERE status IN ('active','closed') AND ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        [usePostgres ? year : String(year)]
+      ),
+      db.all(
+        `SELECT ${monthExpr} as month, COALESCE(SUM(amount_received),0) as total
+         FROM loans WHERE status IN ('active','closed') AND ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        [usePostgres ? year : String(year)]
+      ),
+      db.all(
+        `SELECT ${monthExpr} as month, COALESCE(SUM(amount),0) as total
+         FROM benefits_withdrawn WHERE ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        [usePostgres ? year : String(year)]
+      ),
+      db.all(
+        `SELECT ${monthExpr} as month, COALESCE(SUM(amount),0) as total
+         FROM loan_repayments WHERE type='recovery' AND ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        [usePostgres ? year : String(year)]
+      ),
+      db.all(
+        `SELECT ${monthExpr} as month, COALESCE(SUM(amount),0) as total
+         FROM loan_repayments WHERE type='refund' AND ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        [usePostgres ? year : String(year)]
+      ),
+    ]);
+
+    // Available years — earliest record year to current year
+    const earliestRow = await db.get(
+      usePostgres
+        ? `SELECT MIN(EXTRACT(YEAR FROM created_at)::int) as yr FROM monthly_contributions`
+        : `SELECT MIN(CAST(strftime('%Y', created_at) AS INTEGER)) as yr FROM monthly_contributions`
+    , []);
+    const earliest = (earliestRow && earliestRow.yr) ? parseInt(earliestRow.yr) : new Date().getFullYear();
+    const availableYears = [];
+    for (let y = new Date().getFullYear(); y >= earliest; y--) availableYears.push(y);
+
+    res.json({
+      year,
+      availableYears,
+      contributions: toMap(contributions),
+      disbursed:     toMap(disbursed),
+      received:      toMap(received),
+      benefits:      toMap(benefits),
+      recovered:     toMap(recovered),
+      refunded:      toMap(refunded),
+    });
+  } catch (err) {
+    console.error('Breakdown error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 module.exports = router;
 
 
