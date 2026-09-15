@@ -1154,63 +1154,39 @@
       try {
         const ledger = await api.get(`/ledger/${UID}`);
         const s = ledger.summary;
-        const isNegative = s.revised_accrued < 0;
         
         let html;
         
-        if (isNegative) {
-          // Show deficit notice instead of withdrawal form
+        // Always show the withdrawal form — staff can request even with outstanding loans
+        // The max amount is based on accrued_benefit, not revised_accrued
+        const hasAccrued = s.accrued_benefit > 0;
+
+        if (!hasAccrued) {
           html = `
             <div class="modal-section">
               <div class="summary-card danger">
-                <div class="summary-label">Current Balance Status</div>
-                <div class="summary-value">${fmtCurrency(s.revised_accrued)}</div>
-                <div class="summary-desc">Deficit - Outstanding Loans Exceed Benefits</div>
+                <div class="summary-label">Accrued Benefit</div>
+                <div class="summary-value">${fmtCurrency(s.accrued_benefit)}</div>
+                <div class="summary-desc">No accrued benefit available</div>
               </div>
-              
               <div class="info-box danger">
                 <strong>⚠️ Withdrawal Not Available</strong>
-                <p>You cannot request benefit withdrawals at this time because your outstanding loan balance (${fmtCurrency(s.loan_balance)}) exceeds your accrued benefits (${fmtCurrency(s.accrued_benefit)}).</p>
-              </div>
-              
-              <div class="breakdown-table">
-                <div class="breakdown-row positive">
-                  <div class="breakdown-label">Accrued Benefit</div>
-                  <div class="breakdown-value">${fmtCurrency(s.accrued_benefit)}</div>
-                </div>
-                <div class="breakdown-row negative">
-                  <div class="breakdown-label">Outstanding Loan Balance</div>
-                  <div class="breakdown-value">${fmtCurrency(s.loan_balance)}</div>
-                </div>
-                <div class="breakdown-row total danger">
-                  <div class="breakdown-label"><strong>Current Balance</strong></div>
-                  <div class="breakdown-value"><strong>${fmtCurrency(s.revised_accrued)}</strong></div>
-                </div>
-              </div>
-              
-              <div class="info-box">
-                <strong>Next Steps:</strong>
-                <ul>
-                  <li>Make loan repayments to reduce your outstanding balance</li>
-                  <li>Continue making monthly contributions to increase your accrued benefits</li>
-                  <li>Once your accrued benefits exceed loan balances, withdrawals will become available</li>
-                </ul>
+                <p>You have no accrued benefit to withdraw at this time. Continue making monthly contributions to build your benefit balance.</p>
               </div>
             </div>
           `;
         } else {
-          // Show normal withdrawal form
           html = `
             <div class="modal-section">
               <div class="summary-card primary">
-                <div class="summary-label">Available for Withdrawal</div>
-                <div class="summary-value">${fmtCurrency(s.revised_accrued)}</div>
+                <div class="summary-label">Accrued Benefit</div>
+                <div class="summary-value">${fmtCurrency(s.accrued_benefit)}</div>
               </div>
               
               <form id="benefits-request-form" onsubmit="submitBenefitsRequest(event)">
                 <div class="info-box">
                   <strong>Benefit Withdrawal Request</strong>
-                  <p>You can request to withdraw from your revised accrued benefit. The secretariat will review your request and process it accordingly.</p>
+                  <p>You can request to withdraw from your accrued benefit. The secretariat will review your request and process it accordingly.</p>
                 </div>
                 
                 <div class="form-group">
