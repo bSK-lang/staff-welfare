@@ -320,40 +320,17 @@
           
           <!-- Search Bar -->
           <div style="padding: 12px 20px; border-bottom: 1px solid var(--border);">
-            <div class="form-group" style="margin: 0;">
-              <label style="margin-bottom: 6px; display: block; font-size: 13px;">
-                <i class="fa-solid fa-search" style="margin-right: 6px; color: var(--text-muted);"></i>
-                Search Staff
-              </label>
-              <div style="display: flex; gap: 8px; align-items: center; max-width: 500px;">
-              <div style="position: relative; flex: 1;">
-                <input 
-                  type="text" 
-                  class="form-control" 
-                  id="staff-search-input"
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="position:relative;display:flex;align-items:center;">
+                <input type="text" id="staff-search-input"
                   placeholder="Search by Welfare ID, Staff ID, or Name..."
-                  onkeyup="filterStaffTable()"
-                  style="padding-right: 35px; height: 32px; font-size: 13px; padding-left: 30px;"
-                />
-                <i class="fa-solid fa-search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 12px;"></i>
-                <button
-                  id="clear-search-btn"
-                  onclick="clearStaffSearch()"
-                  style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 2px 4px; border-radius: 3px; display: none; transition: all 0.2s;"
-                  onmouseover="this.style.background='var(--bg)'; this.style.color='var(--text)';"
-                  onmouseout="this.style.background='none'; this.style.color='var(--text-muted)';"
-                  title="Clear search">
-                  <i class="fa-solid fa-times" style="font-size: 11px;"></i>
-                </button>
+                  style="padding:5px 28px 5px 10px;border:1px solid var(--border);border-radius:6px;
+                         font-size:13px;background:var(--bg);color:var(--text);width:280px;"
+                  onkeyup="filterStaffTable()">
+                <button id="clear-search-btn" onclick="clearStaffSearch()"
+                  style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
+                         color:#94a3b8;font-size:14px;line-height:1;padding:0;display:none;" title="Clear">×</button>
               </div>
-              <button 
-                class="btn btn-ghost btn-sm" 
-                onclick="clearStaffSearch()"
-                style="height: 32px; padding: 6px 10px; font-size: 12px;"
-                title="Clear search">
-                Clear
-              </button>
-            </div>
             </div>
           </div>
           
