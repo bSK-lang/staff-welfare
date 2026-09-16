@@ -516,7 +516,18 @@
         </div>
 
         <div class="card">
-          <div class="card-header"><span class="card-title">Recent Loans</span></div>
+          <div class="card-header">
+            <span class="card-title">Recent Loans</span>
+            <div style="position:relative;display:flex;align-items:center;">
+              <input type="text" id="loans-search" placeholder="Search by name or ID..."
+                style="padding:5px 28px 5px 10px;border:1px solid var(--border);border-radius:6px;
+                       font-size:13px;background:var(--bg);color:var(--text);width:190px;"
+                oninput="filterRecentLoans(this.value)">
+              <button onclick="document.getElementById('loans-search').value='';filterRecentLoans('');"
+                style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
+                       color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">×</button>
+            </div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -541,7 +552,18 @@
         <div class="card" style="margin-top:24px;">
           <div class="card-header">
             <span class="card-title">Recent Repayments</span>
-            <button class="btn btn-ghost btn-sm" onclick="loadRecentRepayments()">Refresh</button>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="position:relative;display:flex;align-items:center;">
+                <input type="text" id="repayments-search" placeholder="Search by name or ID..."
+                  style="padding:5px 28px 5px 10px;border:1px solid var(--border);border-radius:6px;
+                         font-size:13px;background:var(--bg);color:var(--text);width:190px;"
+                  oninput="filterRecentRepayments(this.value)">
+                <button onclick="document.getElementById('repayments-search').value='';filterRecentRepayments('');"
+                  style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
+                         color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">×</button>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="loadRecentRepayments()">Refresh</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -3357,6 +3379,55 @@ async function loadLoansMgmt() {
   }
 }
 
+let _loansData = [];
+
+function filterRecentLoans(query) {
+  const q = (query || '').toLowerCase().trim();
+  const tbody = document.getElementById('recent-loans-table');
+  if (!tbody || !_loansData.length) return;
+  const filtered = q
+    ? _loansData.filter(l =>
+        (l.welfareId || '').toLowerCase().includes(q) ||
+        (l.staffName || '').toLowerCase().includes(q) ||
+        (l.category_name || '').toLowerCase().includes(q))
+    : _loansData;
+  renderLoanRows(filtered, tbody);
+}
+
+function renderLoanRows(loans, tbody) {
+  if (!loans.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="table-empty">No matching loans</td></tr>';
+    return;
+  }
+  tbody.innerHTML = loans.map(loan => {
+    const statusClass = loan.status === 'active' ? 'success' :
+                       loan.status === 'closed' ? 'muted' :
+                       loan.status === 'pending' ? 'warning' : 'danger';
+    const statusText = loan.status.charAt(0).toUpperCase() + loan.status.slice(1);
+    const loanDate = new Date(loan.created_at).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+    return `
+      <tr>
+        <td>${loan.welfareId}</td>
+        <td>${loan.staffName}</td>
+        <td class="text-right">${fmtCurrency(loan.amount_disbursed)}</td>
+        <td class="text-right">${fmtCurrency(loan.loan_balance)}</td>
+        <td>${loan.category_name || 'N/A'}</td>
+        <td><span class="badge badge-${statusClass}">${statusText}</span></td>
+        <td>${loanDate}</td>
+        <td>
+          <button class="btn btn-primary btn-sm" onclick="openEditLoanModal(${loan.id}, ${loan.amount_disbursed}, ${loan.interest_rate}, ${loan.loan_term_months}, '${loan.staffName}')"
+            title="Edit this loan" style="margin-right:4px;">
+            <i class="fa-solid fa-pen"></i> Edit
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="deleteLoan(${loan.id}, '${loan.staffName}')"
+            title="Delete this loan">
+            <i class="fa-solid fa-trash"></i> Delete
+          </button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
 async function loadRecentLoans() {
   const tbody = document.getElementById('recent-loans-table');
   
@@ -3369,45 +3440,54 @@ async function loadRecentLoans() {
       return;
     }
     
-    tbody.innerHTML = loans.map(loan => {
-      const statusClass = loan.status === 'active' ? 'success' : 
-                         loan.status === 'closed' ? 'muted' : 
-                         loan.status === 'pending' ? 'warning' : 'danger';
-      const statusText = loan.status.charAt(0).toUpperCase() + loan.status.slice(1);
-      const loanDate = new Date(loan.created_at).toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-      });
-      
-      return `
-        <tr>
-          <td>${loan.welfareId}</td>
-          <td>${loan.staffName}</td>
-          <td class="text-right">${fmtCurrency(loan.amount_disbursed)}</td>
-          <td class="text-right">${fmtCurrency(loan.loan_balance)}</td>
-          <td>${loan.category_name || 'N/A'}</td>
-          <td><span class="badge badge-${statusClass}">${statusText}</span></td>
-          <td>${loanDate}</td>
-          <td>
-            <button class="btn btn-primary btn-sm" onclick="openEditLoanModal(${loan.id}, ${loan.amount_disbursed}, ${loan.interest_rate}, ${loan.loan_term_months}, '${loan.staffName}')"
-              title="Edit this loan" style="margin-right:4px;">
-              <i class="fa-solid fa-pen"></i> Edit
-            </button>
-            <button class="btn btn-danger btn-sm" onclick="deleteLoan(${loan.id}, '${loan.staffName}')" 
-              title="Delete this loan">
-              <i class="fa-solid fa-trash"></i> Delete
-            </button>
-          </td>
-        </tr>
-      `;
-    }).join('');
+    _loansData = loans;
+    const s = document.getElementById('loans-search');
+    if (s) s.value = '';
+    renderLoanRows(loans, tbody);
     
   } catch (err) {
     console.error('Failed to load recent loans:', err);
     tbody.innerHTML = '<tr><td colspan="8" class="table-empty">Error loading loans</td></tr>';
     toast('Failed to load recent loans', 'error');
   }
+}
+
+let _repaymentsData = [];
+
+function filterRecentRepayments(query) {
+  const q = (query || '').toLowerCase().trim();
+  const tbody = document.getElementById('recent-repayments-table');
+  if (!tbody || !_repaymentsData.length) return;
+  const filtered = q
+    ? _repaymentsData.filter(r =>
+        (r.welfareId || '').toLowerCase().includes(q) ||
+        (r.staffName || '').toLowerCase().includes(q) ||
+        (r.category_name || '').toLowerCase().includes(q))
+    : _repaymentsData;
+  renderRepaymentRows(filtered, tbody);
+}
+
+function renderRepaymentRows(repayments, tbody) {
+  if (!repayments.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="table-empty">No matching repayments</td></tr>';
+    return;
+  }
+  tbody.innerHTML = repayments.map(r => {
+    const typeBadge = r.type === 'recovery'
+      ? '<span class="badge badge-green">Recovery</span>'
+      : '<span class="badge badge-orange">Refund</span>';
+    const date = new Date(r.created_at).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+    return `
+      <tr>
+        <td>${r.welfareId}</td>
+        <td>${escapeHtml(r.staffName)}</td>
+        <td>${r.category_name || 'N/A'}</td>
+        <td class="text-right fw-bold">${fmtCurrency(r.amount)}</td>
+        <td>${typeBadge}</td>
+        <td>${r.month || '—'}</td>
+        <td>${date}</td>
+      </tr>`;
+  }).join('');
 }
 
 async function loadRecentRepayments() {
@@ -3421,26 +3501,10 @@ async function loadRecentRepayments() {
       return;
     }
 
-    tbody.innerHTML = repayments.map(r => {
-      const typeLabel = r.type === 'recovery' ? 'Recovery' : 'Refund';
-      const typeBadge = r.type === 'recovery'
-        ? '<span class="badge badge-green">Recovery</span>'
-        : '<span class="badge badge-orange">Refund</span>';
-      const date = new Date(r.created_at).toLocaleDateString('en-GB', {
-        day: '2-digit', month: 'short', year: 'numeric'
-      });
-      return `
-        <tr>
-          <td>${r.welfareId}</td>
-          <td>${escapeHtml(r.staffName)}</td>
-          <td>${r.category_name || 'N/A'}</td>
-          <td class="text-right fw-bold">${fmtCurrency(r.amount)}</td>
-          <td>${typeBadge}</td>
-          <td>${r.month || '—'}</td>
-          <td>${date}</td>
-        </tr>
-      `;
-    }).join('');
+    _repaymentsData = repayments;
+    const s = document.getElementById('repayments-search');
+    if (s) s.value = '';
+    renderRepaymentRows(repayments, tbody);
   } catch (err) {
     console.error('Failed to load repayments:', err);
     tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Error loading repayments</td></tr>';
