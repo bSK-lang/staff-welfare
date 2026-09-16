@@ -667,7 +667,13 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">Per-Staff Financial Summary</span>
-            <button class="btn btn-ghost btn-sm" onclick="loadStaffLedger()">Refresh</button>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input type="text" id="ledger-search" placeholder="Search by name or ID..."
+                style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;
+                       font-size:13px;background:var(--bg);color:var(--text);width:200px;"
+                oninput="filterLedger(this.value)">
+              <button class="btn btn-ghost btn-sm" onclick="loadStaffLedger()">Refresh</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -3794,6 +3800,43 @@ async function recordOverhead(e) {
 }
 
 // -- Staff Ledger ------------------------------------------------------------
+let _ledgerData = []; // cache for client-side filtering
+
+function filterLedger(query) {
+  const q = (query || '').toLowerCase().trim();
+  const tbody = document.getElementById('staff-ledger-table');
+  if (!tbody || !_ledgerData.length) return;
+
+  const filtered = q
+    ? _ledgerData.filter(s => {
+        const fullName = [s.surname, s.other_names].filter(Boolean).join(' ').toLowerCase();
+        const welfareId = (s.staff_number || '').toLowerCase();
+        const schoolId  = (s.staff_school_id || '').toLowerCase();
+        return fullName.includes(q) || welfareId.includes(q) || schoolId.includes(q);
+      })
+    : _ledgerData;
+
+  renderLedgerRows(filtered, tbody);
+}
+
+function renderLedgerRows(rows, tbody) {
+  tbody.innerHTML = rows.length
+    ? rows.map(s => {
+        const fullName = [s.surname, s.other_names].filter(Boolean).join(' ') || 'Unknown';
+        return `<tr>
+          <td>${s.staff_number || 'N/A'}</td>
+          <td>${fullName}</td>
+          <td class="text-right">${fmtCurrency(s.contributions || 0)}</td>
+          <td class="text-right">${fmtCurrency(s.loan_disbursed || 0)}</td>
+          <td class="text-right text-danger fw-bold">${fmtCurrency(s.loan_balance || 0)}</td>
+          <td class="text-right">${fmtCurrency(s.benefits_withdrawn || 0)}</td>
+          <td class="text-right text-primary fw-bold">${fmtCurrency(s.accrued_benefit || 0)}</td>
+          <td class="text-right fw-bold ${(s.revised_accrued_benefit || 0) < 0 ? 'text-danger' : 'text-success'}">${fmtCurrency(s.revised_accrued_benefit || 0)}</td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="8" class="table-empty">No matching staff found</td></tr>';
+}
+
 async function loadStaffLedger() {
   console.log('🔄 loadStaffLedger called');
   try {
@@ -3814,24 +3857,12 @@ async function loadStaffLedger() {
       });
     });
     
-    tbody.innerHTML = sortedData.length
-      ? sortedData.map(s => {
-          // Construct full name from surname and other_names with fallback
-          const fullName = [s.surname, s.other_names].filter(Boolean).join(' ') || 'Unknown';
-          
-          return `<tr>
-            <td>${s.staff_number || 'N/A'}</td>
-            <td>${fullName}</td>
-            <td class="text-right">${fmtCurrency(s.contributions || 0)}</td>
-            <td class="text-right">${fmtCurrency(s.loan_disbursed || 0)}</td>
-            <td class="text-right text-danger fw-bold">${fmtCurrency(s.loan_balance || 0)}</td>
-            <td class="text-right">${fmtCurrency(s.benefits_withdrawn || 0)}</td>
-            <td class="text-right text-primary fw-bold">${fmtCurrency(s.accrued_benefit || 0)}</td>
-            <td class="text-right fw-bold ${(s.revised_accrued_benefit || 0) < 0 ? 'text-danger' : 'text-success'}">${fmtCurrency(s.revised_accrued_benefit || 0)}</td>
-          </tr>`;
-        }).join('')
-      : '<tr><td colspan="8" class="table-empty">No staff data</td></tr>';
-    
+    // Cache for search filtering and clear search box
+    _ledgerData = sortedData;
+    const searchBox = document.getElementById('ledger-search');
+    if (searchBox) searchBox.value = '';
+
+    renderLedgerRows(sortedData, tbody);
     console.log('✅ Staff ledger table updated with', sortedData.length, 'rows');
   } catch(e) { 
     console.error('❌ Error loading staff ledger:', e);
