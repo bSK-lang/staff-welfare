@@ -133,7 +133,14 @@ router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) =>
           loanBalance += Math.max(0, totalOwed - repaid);
         });
 
-        const accrued = parseFloat(contributionsRow.total);
+        const contributions = parseFloat(contributionsRow.total);
+
+        const withdrawnRow = await db.prepare(
+          'SELECT COALESCE(SUM(amount),0) as total FROM benefits_withdrawn WHERE user_id=?'
+        ).get(r.user_id);
+        const withdrawn = parseFloat(withdrawnRow.total);
+
+        const accrued = Math.max(0, contributions - withdrawn);
         const revised_accrued = accrued - loanBalance;
 
         return { ...r, accrued_benefit: accrued, revised_accrued };

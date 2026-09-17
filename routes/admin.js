@@ -1061,9 +1061,9 @@ router.get('/ledger/staff', async (req, res) => {
       // Calculate actual loan balance: total owed minus repayments made
       const loanBalance = Math.max(0, totalLoanOwed - (lrec?.t || 0));
       
-      // Calculate accrued benefit
+      // Calculate accrued benefit: contributions minus benefits already withdrawn
       const contributions = mc?.t || 0;
-      const accruedBenefit = contributions; // Can add interest calculation later
+      const accruedBenefit = Math.max(0, contributions - (bw?.t || 0));
       const revisedAccruedBenefit = accruedBenefit - loanBalance; // Allow negative values
 
       rows.push({
