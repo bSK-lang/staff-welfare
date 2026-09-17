@@ -89,7 +89,7 @@ router.get('/withdrawals/all', authenticateToken, requireAdmin, async (req, res)
   try {
     const withdrawals = await db.prepare(`
       SELECT bw.id, bw.amount, bw.month, bw.notes, bw.created_at,
-             u.staff_number as welfareId,
+             u.staff_number as welfare_id,
              p.other_names, p.surname
       FROM benefits_withdrawn bw
       JOIN users u ON u.id = bw.user_id
@@ -100,7 +100,8 @@ router.get('/withdrawals/all', authenticateToken, requireAdmin, async (req, res)
 
     const enriched = withdrawals.map(w => ({
       ...w,
-      staffName: `${w.other_names || ''} ${w.surname || ''}`.trim() || w.welfareId
+      welfareId: w.welfare_id,
+      staffName: `${w.other_names || ''} ${w.surname || ''}`.trim() || w.welfare_id
     }));
 
     res.json(enriched);
