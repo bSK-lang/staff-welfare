@@ -116,8 +116,6 @@
                   gap:12px;margin-bottom:24px;">
         ${card('Welfare ID',    welfareId,                         '#1e3a8a')}
         ${card('Staff ID',      profile.staff_school_id || '—',   '#475569')}
-        ${card('Email',         profile.email || '—',             '#475569')}
-        ${card('Phone',         profile.phone || '—',             '#475569')}
         ${card('Status',        profile.is_active ? 'Active' : 'Inactive',
                                 profile.is_active ? '#15803d' : '#b91c1c')}
       </div>` : '';
