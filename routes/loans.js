@@ -389,10 +389,10 @@ router.get('/repayments/all', authenticateToken, requireAdmin, async (req, res) 
   try {
     const repayments = await db.prepare(`
       SELECT
-        lr.id, lr.loan_id, lr.amount, lr.type, lr.month, lr.notes, lr.created_at,
+        lr.id, lr.loan_id, lr.user_id, lr.amount, lr.type, lr.month, lr.notes, lr.created_at,
         l.amount_disbursed, l.interest_rate, l.loan_term_months,
         lc.name as category_name,
-        u.staff_number as welfareId,
+        u.staff_number as welfare_id,
         p.other_names, p.surname
       FROM loan_repayments lr
       JOIN loans l ON l.id = lr.loan_id
@@ -405,7 +405,8 @@ router.get('/repayments/all', authenticateToken, requireAdmin, async (req, res) 
 
     const enriched = repayments.map(r => ({
       ...r,
-      staffName: `${r.other_names || ''} ${r.surname || ''}`.trim() || r.welfareId
+      welfareId: r.welfare_id,
+      staffName: `${r.other_names || ''} ${r.surname || ''}`.trim() || r.welfare_id
     }));
 
     res.json(enriched);
@@ -484,11 +485,14 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
       
       return {
         id: loan.id,
+        user_id: loan.user_id,
         welfareId: loan.staff_number || `USER${loan.user_id}`,
         staffName: staffName,
         amount_disbursed: parseFloat(loan.amount_disbursed),
         loan_balance: loanBalance,
         category_name: loan.category_name,
+        interest_rate: loan.interest_rate,
+        loan_term_months: loan.loan_term_months,
         status: loan.status,
         created_at: loan.created_at
       };
