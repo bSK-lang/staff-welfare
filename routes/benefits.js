@@ -245,7 +245,7 @@ router.put('/requests/:id', authenticateToken, requireAdmin, [
         INSERT INTO benefits_withdrawn (user_id, amount, month, notes, recorded_by)
         VALUES (?, ?, ?, ?, ?)
       `).run(request.user_id, parseFloat(request.amount), month,
-             `Approved request #${requestId}${admin_notes ? ': ' + admin_notes : ''}`,
+             admin_notes ? admin_notes : null,
              req.user.id);
     }
 
