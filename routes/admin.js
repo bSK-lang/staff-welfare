@@ -963,7 +963,7 @@ router.get('/ledger', async (req, res) => {
     }
 
     const pendingLoans = await db.prepare(`
-      SELECT l.id, l.amount_disbursed, l.interest_rate, l.loan_term_months, l.created_at,
+      SELECT l.id, l.user_id, l.amount_disbursed, l.interest_rate, l.loan_term_months, l.created_at,
              lc.name as category, u.staff_number,
              p.other_names, p.surname
       FROM loans l

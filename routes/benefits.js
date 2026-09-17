@@ -88,7 +88,7 @@ router.get('/withdrawals/all', authenticateToken, requireAdmin, async (req, res)
   const db = getDb();
   try {
     const withdrawals = await db.prepare(`
-      SELECT bw.id, bw.amount, bw.month, bw.notes, bw.created_at,
+      SELECT bw.id, bw.user_id, bw.amount, bw.month, bw.notes, bw.created_at,
              u.staff_number as welfare_id,
              p.other_names, p.surname
       FROM benefits_withdrawn bw
@@ -262,6 +262,19 @@ router.put('/requests/:id', authenticateToken, requireAdmin, [
     }
 
     res.json({ message: `Request ${newStatus} successfully` });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// DELETE /api/benefits/requests/:id — admin deletes a benefit request
+router.delete('/requests/:id', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  try {
+    const result = await db.prepare('DELETE FROM benefit_requests WHERE id = ?').run(req.params.id);
+    if (result.changes === 0) return res.status(404).json({ error: 'Request not found' });
+    res.json({ message: 'Request deleted' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
