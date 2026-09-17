@@ -878,6 +878,19 @@ tbody tr:last-child td { border-bottom: none; }
   color: #581c87;
 }
 
+.summary-box-teal {
+  background: rgba(13, 148, 136, 0.1);
+  border-color: rgba(13, 148, 136, 0.3);
+}
+
+.summary-box-teal .summary-box-label {
+  color: #0f766e;
+}
+
+.summary-box-teal .summary-box-value {
+  color: #134e4a;
+}
+
 .summary-box-label {
   font-size: 12px;
   margin-bottom: 8px;

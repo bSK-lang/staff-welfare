@@ -196,6 +196,10 @@
                   <div class="summary-box-label">LOAN REFUND SUMMARY</div>
                   <div class="summary-box-value" id="gas-loan-refund">�</div>
                 </div>
+                <div class="summary-box summary-box-teal">
+                  <div class="summary-box-label">CURRENT ASSET</div>
+                  <div class="summary-box-value" id="gas-current-asset">...</div>
+                </div>
                 <div class="summary-box summary-box-purple">
                   <div class="summary-box-label">CURRENT DIVIDEND PER SHARE</div>
                   <div class="summary-box-value" id="gas-dividend">�</div>
@@ -2061,6 +2065,10 @@ async function loadDashboard() {
     document.getElementById('gas-benefits-withdrawn').textContent = fmtCurrency(data.benefits_withdrawn);
     document.getElementById('gas-net-profit').textContent = fmtCurrency(data.profit);
     document.getElementById('gas-loan-refund').textContent = fmtCurrency(data.loan_refunded || 0);
+    
+    // Current Asset = Total Contributions - Benefits Withdrawn
+    const currentAsset = parseFloat(data.total_contributions || 0) - parseFloat(data.benefits_withdrawn || 0);
+    document.getElementById('gas-current-asset').textContent = fmtCurrency(currentAsset);
     
     // Calculate dividend: (Loan Received - Loan Disbursed) / (Contributions - Benefits Withdrawn)
     const loanProfit = (data.loan_received || 0) - (data.loan_disbursed || 0);
