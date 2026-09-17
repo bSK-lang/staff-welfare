@@ -609,6 +609,42 @@
             </div>
           </form>
         </div>
+
+        <div class="card" style="margin-top:24px;">
+          <div class="card-header">
+            <span class="card-title">Recent Benefit Withdrawals</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="position:relative;display:flex;align-items:center;">
+                <input type="text" id="ben-withdrawals-search" placeholder="Search by name or ID..."
+                  style="padding:5px 28px 5px 10px;border:1px solid var(--border);border-radius:6px;
+                         font-size:13px;background:var(--bg);color:var(--text);width:190px;"
+                  oninput="filterBenefitWithdrawals(this.value)">
+                <button onclick="document.getElementById('ben-withdrawals-search').value='';filterBenefitWithdrawals('');"
+                  style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
+                         color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">×</button>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="loadBenefitWithdrawals()">Refresh</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Welfare ID</th>
+                  <th>Staff Name</th>
+                  <th class="text-right">Amount</th>
+                  <th>Month</th>
+                  <th>Notes</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="benefit-withdrawals-table">
+                <tr><td colspan="7" class="table-empty">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- -- OVERHEADS MANAGEMENT -- -->
@@ -3768,18 +3804,77 @@ async function reviewBenefitRequest(id, action) {
 }
 
 // -- Benefits Management -----------------------------------------------------
-async function loadBenefitsMgmt() {  try {
+let _benefitWithdrawalsData = [];
+
+function filterBenefitWithdrawals(query) {
+  const q = (query || '').toLowerCase().trim();
+  const tbody = document.getElementById('benefit-withdrawals-table');
+  if (!tbody || !_benefitWithdrawalsData.length) return;
+  const filtered = q
+    ? _benefitWithdrawalsData.filter(w =>
+        (w.welfareId || '').toLowerCase().includes(q) ||
+        (w.staffName || '').toLowerCase().includes(q))
+    : _benefitWithdrawalsData;
+  renderBenefitWithdrawalRows(filtered, tbody);
+}
+
+function renderBenefitWithdrawalRows(rows, tbody) {
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="table-empty">No withdrawals recorded yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(w => {
+    const date = new Date(w.created_at).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+    return `
+      <tr>
+        <td>${w.welfareId}</td>
+        <td>${escapeHtml(w.staffName)}</td>
+        <td class="text-right fw-bold">${fmtCurrency(w.amount)}</td>
+        <td>${w.month || '—'}</td>
+        <td style="font-size:13px;color:#64748b;">${w.notes ? escapeHtml(w.notes) : '—'}</td>
+        <td>${date}</td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="deleteBenefitWithdrawal(${w.id})">
+            <i class="fa-solid fa-trash"></i> Delete
+          </button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+async function loadBenefitWithdrawals() {
+  const tbody = document.getElementById('benefit-withdrawals-table');
+  if (!tbody) return;
+  try {
+    const data = await api.get('/benefits/withdrawals/all');
+    _benefitWithdrawalsData = data;
+    const s = document.getElementById('ben-withdrawals-search');
+    if (s) s.value = '';
+    renderBenefitWithdrawalRows(data, tbody);
+  } catch (err) {
+    console.error('Failed to load benefit withdrawals:', err);
+    tbody.innerHTML = '<tr><td colspan="7" class="table-empty">Error loading withdrawals</td></tr>';
+  }
+}
+
+async function deleteBenefitWithdrawal(id) {
+  if (!confirm('Delete this benefit withdrawal record? This cannot be undone.')) return;
+  try {
+    await api.delete(`/benefits/${id}`);
+    toast('Benefit withdrawal deleted', 'success');
+    loadBenefitWithdrawals();
+    loadDashboard();
+  } catch (err) {
+    toast(err.message || 'Failed to delete', 'error');
+  }
+}
+
+async function loadBenefitsMgmt() {
+  try {
     await loadStaffOptions();
-    
-    // Show a simple message since this section only has a form
-    console.log('Benefits Management loaded successfully');
-    
-    // Initialize form if needed
+    loadBenefitWithdrawals();
     const benefitForm = document.getElementById('benefitForm');
-    if (benefitForm) {
-      // Clear form if it exists
-      benefitForm.reset();
-    }
+    if (benefitForm) benefitForm.reset();
   } catch (error) {
     console.error('Error loading benefits management:', error);
     toast('Error loading Benefits Management. Please refresh the page.', 'error');
@@ -3802,6 +3897,7 @@ async function recordBenefit(e) {
     toast('Benefit withdrawal recorded');
     document.getElementById('benefitForm').reset();
     loadDashboard();
+    loadBenefitWithdrawals();
   } catch(e) { toast(e.message,'error'); }
 }
 

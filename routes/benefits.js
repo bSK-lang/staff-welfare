@@ -83,6 +83,33 @@ router.post('/request', authenticateToken, [
   }
 });
 
+// GET /api/benefits/withdrawals/all — admin gets all recent benefit withdrawals
+router.get('/withdrawals/all', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  try {
+    const withdrawals = await db.prepare(`
+      SELECT bw.id, bw.amount, bw.month, bw.notes, bw.created_at,
+             u.staff_number as welfareId,
+             p.other_names, p.surname
+      FROM benefits_withdrawn bw
+      JOIN users u ON u.id = bw.user_id
+      LEFT JOIN profiles p ON p.user_id = bw.user_id
+      ORDER BY bw.created_at DESC
+      LIMIT 100
+    `).all();
+
+    const enriched = withdrawals.map(w => ({
+      ...w,
+      staffName: `${w.other_names || ''} ${w.surname || ''}`.trim() || w.welfareId
+    }));
+
+    res.json(enriched);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // GET /api/benefits/requests/all — admin gets all benefit requests
 router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();
