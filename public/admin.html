@@ -402,9 +402,12 @@
         <div class="card">
           <div class="card-header"><span class="card-title">Recent Contributions</span></div>
           <div style="margin-bottom:12px">
-            <select class="form-control" id="mc-filter" onchange="loadContributionsMgmt()" style="max-width:280px">
-              <option value="">All staff</option>
-            </select>
+            <div class="searchable-select" id="mc-filter-wrapper" style="max-width:280px">
+              <input type="text" class="form-control searchable-select-input" id="mc-filter-search"
+                placeholder="Filter by name or welfare ID..." autocomplete="off"/>
+              <input type="hidden" id="mc-filter" />
+              <div class="searchable-select-dropdown" id="mc-filter-dropdown"></div>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -607,9 +610,12 @@
             <div class="form-grid">
               <div class="form-group">
                 <label>Staff Member *</label>
-                <select class="form-control" id="ben-staff" required>
-                  <option value="">Select staff</option>
-                </select>
+                <div class="searchable-select" id="ben-staff-wrapper">
+                  <input type="text" class="form-control searchable-select-input" id="ben-staff-search"
+                    placeholder="Search by name or welfare ID..." autocomplete="off"/>
+                  <input type="hidden" id="ben-staff" required />
+                  <div class="searchable-select-dropdown" id="ben-staff-dropdown"></div>
+                </div>
               </div>
               <div class="form-group">
                 <label>Month (YYYY-MM) *</label>
@@ -678,9 +684,12 @@
             <div class="form-grid">
               <div class="form-group">
                 <label>Staff Member *</label>
-                <select class="form-control" id="oh-staff" required>
-                  <option value="">Select staff</option>
-                </select>
+                <div class="searchable-select" id="oh-staff-wrapper">
+                  <input type="text" class="form-control searchable-select-input" id="oh-staff-search"
+                    placeholder="Search by name or welfare ID..." autocomplete="off"/>
+                  <input type="hidden" id="oh-staff" required />
+                  <div class="searchable-select-dropdown" id="oh-staff-dropdown"></div>
+                </div>
               </div>
               <div class="form-group">
                 <label>Scope *</label>
@@ -1936,11 +1945,20 @@ async function loadStaffOptions() {
     initializeSearchableSelect('mc-staff', allStaff);
     initializeSearchableSelect('loan-staff', allStaff);
     initializeSearchableSelect('repay-staff', allStaff);
+    initializeSearchableSelect('ben-staff', allStaff);
+    initializeSearchableSelect('oh-staff', allStaff);
+    initializeSearchableSelect('mc-filter', [{ id: '', staff_number: '', surname: 'All staff', other_names: '' }, ...allStaff]);
 
     // Trigger loadStaffLoans when a staff is picked in the repayment form
     const repayHidden = document.getElementById('repay-staff');
     if (repayHidden) {
       repayHidden.addEventListener('change', () => loadStaffLoans());
+    }
+
+    // Trigger loadContributionsMgmt when filter changes
+    const mcFilterHidden = document.getElementById('mc-filter');
+    if (mcFilterHidden) {
+      mcFilterHidden.addEventListener('change', () => loadContributionsMgmt());
     }
     
   } catch(e) { 
@@ -3946,6 +3964,7 @@ async function recordBenefit(e) {
     await api.post('/benefits', data);
     toast('Benefit withdrawal recorded');
     document.getElementById('benefitForm').reset();
+    document.getElementById('ben-staff-search').value = '';
     loadDashboard();
     loadBenefitWithdrawals();
   } catch(e) { toast(e.message,'error'); }
@@ -3988,6 +4007,7 @@ async function recordOverhead(e) {
     await api.post('/overheads', data);
     toast('Overhead recorded');
     document.getElementById('overheadForm').reset();
+    document.getElementById('oh-staff-search').value = '';
     loadDashboard();
   } catch(e) { toast(e.message,'error'); }
 }
