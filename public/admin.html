@@ -426,9 +426,17 @@
             <div class="form-grid">
               <div class="form-group">
                 <label>Staff Member *</label>
-                <select class="form-control" id="loan-staff" required>
-                  <option value="">Select staff</option>
-                </select>
+                <div class="searchable-select" id="loan-staff-wrapper">
+                  <input
+                    type="text"
+                    class="form-control searchable-select-input"
+                    id="loan-staff-search"
+                    placeholder="Search by name or welfare ID..."
+                    autocomplete="off"
+                  />
+                  <input type="hidden" id="loan-staff" required />
+                  <div class="searchable-select-dropdown" id="loan-staff-dropdown"></div>
+                </div>
               </div>
               <div class="form-group">
                 <label>Category *</label>
@@ -1908,7 +1916,7 @@ async function loadStaffOptions() {
     }
     allStaff = staffData;
     const opts = allStaff.map(s => `<option value="${s.id}">${s.staff_number} - ${s.surname} ${s.other_names}</option>`).join('');
-    ['loan-staff','repay-staff','ben-staff','oh-staff','mc-filter'].forEach(id => {
+    ['repay-staff','ben-staff','oh-staff','mc-filter'].forEach(id => {
       const el = document.getElementById(id);
       if (el && el.tagName === 'SELECT') {
         const hasBlank = el.querySelector('option[value=""]');
@@ -1916,8 +1924,9 @@ async function loadStaffOptions() {
       }
     });
     
-    // Initialize searchable select for mc-staff
+    // Initialize searchable selects
     initializeSearchableSelect('mc-staff', allStaff);
+    initializeSearchableSelect('loan-staff', allStaff);
     
   } catch(e) { 
     console.error('Load staff options error:', e);
@@ -3651,6 +3660,7 @@ async function disburseLoan(e) {
     await api.post('/loans', data);
     toast('Loan disbursed successfully');
     document.getElementById('loanForm').reset();
+    document.getElementById('loan-staff-search').value = '';
     loadDashboard();
     loadRecentLoans(); // Refresh the recent loans table
   } catch(e) { toast(e.message,'error'); }
