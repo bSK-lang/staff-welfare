@@ -3779,13 +3779,13 @@ async function loadBenefitRequests() {
         <table class="data-table" style="width:100%;border-collapse:collapse;">
           <thead>
             <tr style="background:#f8fafc;">
-              <th style="padding:12px 16px;text-align:left;font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;">Staff</th>
-              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;">Accrued Benefit</th>
-              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;">Revised Accrued</th>
-              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;">Requested</th>
-              <th style="padding:12px 16px;text-align:left;font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">Reason</th>
-              <th style="padding:12px 16px;text-align:center;font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;">Status</th>
-              <th style="padding:12px 16px;text-align:center;font-size:12px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;">Actions</th>
+              <th style="padding:12px 16px;text-align:left;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;background:var(--bg-subtle,var(--bg));">Staff</th>
+              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;background:var(--bg-subtle,var(--bg));">Accrued Benefit</th>
+              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;background:var(--bg-subtle,var(--bg));">Revised Accrued</th>
+              <th style="padding:12px 16px;text-align:right;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;background:var(--bg-subtle,var(--bg));">Requested</th>
+              <th style="padding:12px 16px;text-align:left;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;background:var(--bg-subtle,var(--bg));">Reason</th>
+              <th style="padding:12px 16px;text-align:center;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;background:var(--bg-subtle,var(--bg));">Status</th>
+              <th style="padding:12px 16px;text-align:center;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;background:var(--bg-subtle,var(--bg));">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -3796,7 +3796,7 @@ async function loadBenefitRequests() {
       const accrued = parseFloat(r.accrued_benefit) || 0;
       const revised = parseFloat(r.revised_accrued) || 0;
       const amount  = parseFloat(r.amount);
-      const rowBg   = i % 2 === 0 ? '#ffffff' : '#fafafa';
+      const rowBg = i % 2 === 0 ? 'var(--bg)' : 'var(--bg-subtle, var(--bg))';
 
       const actionsHtml = r.status === 'pending' ? `
         <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
@@ -3814,21 +3814,21 @@ async function loadBenefitRequests() {
       `;
 
       html += `
-        <tr style="background:${rowBg};border-bottom:1px solid #f1f5f9;">
+        <tr style="background:${rowBg};border-bottom:1px solid var(--border);">
           <td style="padding:14px 16px;">
-            <div style="font-weight:600;color:#1e293b;font-size:14px;"><span class="sdm-link" onclick="openStaffDashboardModal(${r.user_id})" style="color:#1e3a8a;cursor:pointer;text-decoration:underline dotted;" title="View Staff Dashboard">${r.staff_number}</span></div>
-            <div style="color:#94a3b8;font-size:12px;margin-top:2px;">${escapeHtml(name)}</div>
+            <div style="font-weight:600;color:var(--text);font-size:14px;"><span class="sdm-link" onclick="openStaffDashboardModal(${r.user_id})" style="color:var(--primary);cursor:pointer;text-decoration:underline dotted;" title="View Staff Dashboard">${r.staff_number}</span></div>
+            <div style="color:var(--text-muted);font-size:12px;margin-top:2px;">${escapeHtml(name)}</div>
           </td>
           <td style="padding:14px 16px;text-align:right;white-space:nowrap;">
             <span style="font-weight:600;color:#15803d;font-size:14px;">${fmtCurrency(accrued)}</span>
           </td>
           <td style="padding:14px 16px;text-align:right;white-space:nowrap;">
-            <span style="font-weight:600;color:${revised < 0 ? '#b91c1c' : '#475569'};font-size:14px;">${fmtCurrency(revised)}</span>
+            <span style="font-weight:600;color:${revised < 0 ? '#b91c1c' : 'var(--text-muted)'};font-size:14px;">${fmtCurrency(revised)}</span>
           </td>
           <td style="padding:14px 16px;text-align:right;white-space:nowrap;">
-            <span style="font-weight:700;color:#1e3a8a;font-size:15px;">${fmtCurrency(amount)}</span>
+            <span style="font-weight:700;color:var(--primary);font-size:15px;">${fmtCurrency(amount)}</span>
           </td>
-          <td style="padding:14px 16px;font-size:13px;color:#475569;max-width:200px;">
+          <td style="padding:14px 16px;font-size:13px;color:var(--text-muted);max-width:200px;">
             <div style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escapeHtml(r.reason)}</div>
           </td>
           <td style="padding:14px 16px;text-align:center;white-space:nowrap;">${statusBadge(r.status)}</td>
