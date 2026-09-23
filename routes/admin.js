@@ -980,10 +980,10 @@ router.get('/ledger', async (req, res) => {
       staff_name: `${l.other_names || ''} ${l.surname || ''}`.trim() || l.staff_number
     }));
 
-    const loanDisbursed  = loans.total_disbursed;
-    const loanReceived   = loans.total_received;
-    const benefitsWithdrawn = benefits.total;
-    const contributions  = mc.total;
+    const loanDisbursed  = parseFloat(loans.total_disbursed) || 0;
+    const loanReceived   = parseFloat(loans.total_received) || 0;
+    const benefitsWithdrawn = parseFloat(benefits.total) || 0;
+    const contributions  = parseFloat(mc.total) || 0;
 
     // Dividend = (Loan_Received - Loan_Disbursed) / (Accrued_Benefit - Benefits_Withdrawn)
     // Simplified: accrued = contributions (base) — full formula needs per-staff ledger
