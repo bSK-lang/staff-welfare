@@ -291,6 +291,12 @@ app.use(express.static(path.join(__dirname, 'public'), {
       res.set('Content-Type', 'application/javascript');
       console.log('📜 Serving JS file:', filePath);
     }
+    // Never cache HTML files — always serve fresh
+    if (filePath.endsWith('.html')) {
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+    }
   }
 }));
 
@@ -363,6 +369,9 @@ app.get('/login', (req, res) => {
 // Admin dashboard routes - handle both /admin and /admin/
 app.get('/admin', (req, res) => {
   console.log('📍 Serving admin dashboard for:', req.path);
+  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
   // Override CSP for admin page to allow inline scripts and cdnjs
   res.setHeader('Content-Security-Policy', 
     "default-src 'self'; " +
@@ -383,6 +392,9 @@ app.get('/admin', (req, res) => {
 
 app.get('/admin/', (req, res) => {
   console.log('📍 Serving admin dashboard for:', req.path);
+  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
   // Override CSP for admin page to allow inline scripts and cdnjs
   res.setHeader('Content-Security-Policy', 
     "default-src 'self'; " +
