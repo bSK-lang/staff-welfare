@@ -891,6 +891,19 @@ tbody tr:last-child td { border-bottom: none; }
   color: #134e4a;
 }
 
+.summary-box-indigo {
+  background: rgba(99, 102, 241, 0.1);
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.summary-box-indigo .summary-box-label {
+  color: #4338ca;
+}
+
+.summary-box-indigo .summary-box-value {
+  color: #312e81;
+}
+
 .summary-box-label {
   font-size: 12px;
   margin-bottom: 8px;

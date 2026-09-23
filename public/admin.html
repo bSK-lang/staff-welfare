@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
@@ -171,30 +171,30 @@
           <div class="card">
             <div class="card-header"><span class="card-title">General Accounts Summary</span></div>
             <div style="padding:16px">
-              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px">
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
                 <div class="summary-box summary-box-blue" onclick="openBreakdownModal('contributions')" style="cursor:pointer;">
                   <div class="summary-box-label">MONTHLY CONTRIBUTION SUMMARY</div>
-                  <div class="summary-box-value" id="gas-contributions">�</div>
+                  <div class="summary-box-value" id="gas-contributions">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-yellow" onclick="openBreakdownModal('disbursed')" style="cursor:pointer;">
                   <div class="summary-box-label">LOAN DISBURSED SUMMARY</div>
-                  <div class="summary-box-value" id="gas-loans-disbursed">�</div>
+                  <div class="summary-box-value" id="gas-loans-disbursed">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-green" onclick="openBreakdownModal('received')" style="cursor:pointer;">
                   <div class="summary-box-label">LOAN DISBURSED AND INTEREST SUMMARY</div>
-                  <div class="summary-box-value" id="gas-loans-received">�</div>
+                  <div class="summary-box-value" id="gas-loans-received">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-red" onclick="openBreakdownModal('benefits')" style="cursor:pointer;">
                   <div class="summary-box-label">BENEFITS WITHDRAWN SUMMARY</div>
-                  <div class="summary-box-value" id="gas-benefits-withdrawn">�</div>
+                  <div class="summary-box-value" id="gas-benefits-withdrawn">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-orange" onclick="openBreakdownModal('recovered')" style="cursor:pointer;">
                   <div class="summary-box-label">RETURNS ON INVESTMENT SUMMARY</div>
-                  <div class="summary-box-value" id="gas-net-profit">�</div>
+                  <div class="summary-box-value" id="gas-net-profit">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-lightblue" onclick="openBreakdownModal('refunded')" style="cursor:pointer;">
                   <div class="summary-box-label">LOAN REFUND SUMMARY</div>
-                  <div class="summary-box-value" id="gas-loan-refund">�</div>
+                  <div class="summary-box-value" id="gas-loan-refund">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-teal">
                   <div class="summary-box-label">CURRENT ASSET</div>
@@ -202,9 +202,12 @@
                 </div>
                 <div class="summary-box summary-box-purple">
                   <div class="summary-box-label">CURRENT DIVIDEND PER SHARE</div>
-                  <div class="summary-box-value" id="gas-dividend">�</div>
+                  <div class="summary-box-value" id="gas-dividend">&#8230;</div>
                 </div>
-              </div>
+                <div class="summary-box summary-box-indigo">
+                  <div class="summary-box-label">ACCRUED BENEFIT</div>
+                  <div class="summary-box-value" id="gas-accrued-benefit">&#8230;</div>
+                </div>
             </div>
           </div>
           <div class="card">
@@ -2108,6 +2111,7 @@ async function loadDashboard() {
     document.getElementById('gas-benefits-withdrawn').textContent = fmtCurrency(data.benefits_withdrawn);
     document.getElementById('gas-net-profit').textContent = fmtCurrency(data.profit);
     document.getElementById('gas-loan-refund').textContent = fmtCurrency(data.loan_refunded || 0);
+    document.getElementById('gas-accrued-benefit').textContent = fmtCurrency((data.total_contributions || 0) + (data.profit || 0));
     
     // Current Asset = Total Contributions - Benefits Withdrawn
     const currentAsset = parseFloat(data.total_contributions || 0) - parseFloat(data.benefits_withdrawn || 0);
