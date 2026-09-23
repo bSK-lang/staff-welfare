@@ -1895,6 +1895,63 @@
               <div id="profile-error" class="error-message" style="display:none;"></div>
               <div id="profile-success" class="success-message" style="display:none;"></div>
             </form>
+
+            <!-- Change Password Section -->
+            <div style="margin-top:32px;border-top:1px solid var(--border);padding-top:24px;">
+              <button type="button" onclick="toggleChangePassword()" 
+                      style="display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px 20px;cursor:pointer;text-align:left;transition:background 0.2s;">
+                <span style="display:flex;align-items:center;gap:12px;">
+                  <span style="width:36px;height:36px;background:var(--primary);border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </span>
+                  <span>
+                    <div style="font-size:15px;font-weight:600;color:var(--text);">Change Password</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Update your account password</div>
+                  </span>
+                </span>
+                <svg id="cp-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2.5" style="transition:transform 0.2s;flex-shrink:0;"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              </button>
+
+              <div id="change-password-panel" style="display:none;margin-top:16px;">
+                <form id="cp-form" onsubmit="submitPasswordChange(event)">
+                  <div class="form-group" style="margin-bottom:16px;">
+                    <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">Current Password <span style="color:var(--danger);">*</span></label>
+                    <input type="password" id="current-password" class="form-control" required placeholder="Enter current password">
+                  </div>
+
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                    <div class="form-group">
+                      <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">New Password <span style="color:var(--danger);">*</span></label>
+                      <input type="password" id="new-password" class="form-control" required minlength="8" placeholder="Minimum 8 characters">
+                    </div>
+                    <div class="form-group">
+                      <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">Confirm New Password <span style="color:var(--danger);">*</span></label>
+                      <input type="password" id="confirm-password" class="form-control" required minlength="8" placeholder="Repeat new password">
+                    </div>
+                  </div>
+
+                  <div class="info-box" style="margin-bottom:20px;">
+                    <strong>Password requirements:</strong>
+                    <ul>
+                      <li>At least 8 characters</li>
+                      <li>Mix of uppercase and lowercase letters recommended</li>
+                      <li>Include numbers and special characters for better security</li>
+                    </ul>
+                  </div>
+
+                  <div style="display:flex;justify-content:flex-end;gap:12px;">
+                    <button type="button" class="btn btn-secondary" onclick="toggleChangePassword()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="cp-submit-btn">
+                      <span id="password-submit-text">Update Password</span>
+                      <span id="password-submit-loader" class="spinner" style="display:none;"></span>
+                    </button>
+                  </div>
+
+                  <div id="password-error" class="error-message" style="display:none;margin-top:12px;"></div>
+                  <div id="password-success" class="success-message" style="display:none;margin-top:12px;"></div>
+                </form>
+              </div>
+            </div>
           </div>
         `;
         
@@ -2157,6 +2214,26 @@
       }
     }
 
+    // Toggle the inline Change Password panel inside Profile Settings
+    function toggleChangePassword() {
+      const panel = document.getElementById('change-password-panel');
+      const chevron = document.getElementById('cp-chevron');
+      const isOpen = panel.style.display !== 'none';
+      panel.style.display = isOpen ? 'none' : 'block';
+      chevron.style.transform = isOpen ? '' : 'rotate(180deg)';
+      if (!isOpen) {
+        // Reset form and messages when opening
+        const form = document.getElementById('cp-form');
+        if (form) form.reset();
+        const errEl = document.getElementById('password-error');
+        const sucEl = document.getElementById('password-success');
+        if (errEl) errEl.style.display = 'none';
+        if (sucEl) sucEl.style.display = 'none';
+        // Scroll into view
+        setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+      }
+    }
+
     // 10. Change Password
     async function loadChangePassword() {
       openModal('Change Password', `
@@ -2206,7 +2283,7 @@
     async function submitPasswordChange(e) {
       e.preventDefault();
       
-      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const submitBtn = document.getElementById('cp-submit-btn') || e.target.querySelector('button[type="submit"]');
       const submitText = document.getElementById('password-submit-text');
       const submitLoader = document.getElementById('password-submit-loader');
       const errorEl = document.getElementById('password-error');
@@ -2228,6 +2305,12 @@
         errorEl.style.display = 'block';
         return;
       }
+
+      if (newPassword === currentPassword) {
+        errorEl.textContent = 'New password must be different from your current password';
+        errorEl.style.display = 'block';
+        return;
+      }
       
       submitBtn.disabled = true;
       submitText.style.display = 'none';
@@ -2241,15 +2324,15 @@
           new_password: newPassword
         });
         
-        successEl.textContent = 'Password changed successfully! You will be logged out.';
+        successEl.textContent = 'Password changed successfully!';
         successEl.style.display = 'block';
         
         // Reset form
         e.target.reset();
         
-        // Logout after 2 seconds
+        // Close the panel after 2 seconds
         setTimeout(() => {
-          logout();
+          toggleChangePassword();
         }, 2000);
         
       } catch (err) {
