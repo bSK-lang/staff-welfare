@@ -25,9 +25,6 @@
     .app-shell { opacity: 0; }
     .app-shell.authenticated { opacity: 1 !important; transition: opacity 0.2s ease; }
     
-    /* Debug: Make content visible after 3 seconds if authentication fails */
-    .app-shell.debug-visible { opacity: 1 !important; background: #ffe6e6; }
-    
     /* Staff Details Modal - Read-only field styling */
     .form-control-static {
       padding: 10px 12px;
@@ -1511,127 +1508,29 @@
   </div>
 </div>
 
-<script>
-console.log('📍 Current page location:', window.location.href);
-console.log('📍 Base URL:', document.baseURI);
-console.log('📍 Script loading from admin.html...');
-
-// Test if we can load a simple script
-fetch('/js/api.js')
-  .then(response => {
-    console.log('📜 API.js fetch response:', response.status, response.statusText);
-    console.log('📜 Content-Type:', response.headers.get('Content-Type'));
-    return response.text();
-  })
-  .then(text => {
-    console.log('📜 API.js content preview:', text.substring(0, 100));
-    if (text.startsWith('<')) {
-      console.error('❌ API.js returned HTML instead of JavaScript!');
-      console.log('🔍 Full HTML content:', text);
-    } else {
-      console.log('✅ API.js returned JavaScript correctly');
-    }
-  })
-  .catch(error => {
-    console.error('❌ Failed to fetch API.js:', error);
-  });
-</script>
-
-<script src="/js/api.js" onload="console.log('✅ API.js loaded successfully')" onerror="console.error('❌ Failed to load API.js')"></script>
-<script src="/js/ui.js?v=2" onload="console.log('✅ UI.js loaded successfully')" onerror="console.error('❌ Failed to load UI.js')"></script>
-<script src="/js/summaryBreakdown.js" onload="console.log('✅ SummaryBreakdown.js loaded')" onerror="console.error('❌ Failed to load SummaryBreakdown.js')"></script>
-<script src="/js/staffDashboardModal.js" onload="console.log('✅ StaffDashboardModal.js loaded')" onerror="console.error('❌ Failed to load StaffDashboardModal.js')"></script>
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/summaryBreakdown.js"></script>
+<script src="/js/staffDashboardModal.js"></script>
 <script>
 // -- Auth Guard --------------------------------------------------------------
-console.log('🔐 Admin auth guard starting...');
-console.log('📍 Page URL:', window.location.href);
-console.log('📍 Base URI:', document.baseURI);
-
-// Test script loading before authentication
-console.log('🧪 Testing script availability...');
-console.log('🧪 getUser function available:', typeof getUser);
-console.log('🧪 api object available:', typeof api);
-
 const currentUser = getUser();
-console.log('👤 Current user:', currentUser);
 
 if (!currentUser || (currentUser.type !== 'admin' && currentUser.role !== 'admin')) {
-  console.log('❌ Auth failed - redirecting to admin login');
-  console.log('User type:', currentUser?.type, 'User role:', currentUser?.role);
-  
-  // Only save redirect if not from browser back/forward navigation
-  if (performance.navigation.type !== 2) {
-    // Removed: No longer saving redirect URL - always go to dashboard after login
-    // sessionStorage.setItem('redirect_after_login', window.location.pathname);
-  }
-  
-  console.log('🔄 Redirecting to /admin/login');
-  window.location.replace('/admin/login'); // Redirect to admin login, not staff login
+  window.location.replace('/admin/login');
 } else {
-  console.log('✅ Auth successful - showing admin dashboard');
-  
-  // Show app shell after authentication verified
-  const appShell = document.querySelector('.app-shell');
-  appShell.classList.add('authenticated');
-  console.log('👁️ App shell authenticated class added');
-  
-  // CRITICAL: Force opacity to 1 to ensure visibility
-  appShell.style.opacity = '1';
-  appShell.style.setProperty('opacity', '1', 'important');
-  console.log('✅ Forced app-shell opacity to 1');
-  
-  // SUPER AGGRESSIVE: Keep forcing opacity every 100ms for 2 seconds
-  let forceCount = 0;
-  const forceOpacity = setInterval(() => {
-    appShell.style.setProperty('opacity', '1', 'important');
-    forceCount++;
-    if (forceCount >= 20) {
-      clearInterval(forceOpacity);
-      console.log('✅ Stopped forcing opacity after', forceCount, 'attempts');
-    }
-  }, 100);
-  
-  // Restore last active section from sessionStorage
-  const lastSection = sessionStorage.getItem('admin_active_section');
-  console.log('📄 Last section from storage:', lastSection);
-  
-  if (lastSection && document.getElementById(lastSection)) {
-    // Use setTimeout to ensure DOM is ready and avoid blocking
-    setTimeout(() => {
-      try {
-        console.log('🔧 Restoring section:', lastSection);
-        showSection(lastSection);
-      } catch (err) {
-        console.error('❌ Error restoring section:', err);
-        // Fall back to dashboard if restore fails
-        console.log('🔧 Falling back to dashboard');
-        showSection('sec-dashboard');
-      }
-    }, 100);
-  } else {
-    console.log('🔧 No saved section or element not found - defaulting to dashboard');
-    setTimeout(() => {
-      showSection('sec-dashboard');
-    }, 100);
-  }
-}
+  document.querySelector('.app-shell').classList.add('authenticated');
 
-// Debug: Make page visible after 5 seconds if authentication hasn't worked
-setTimeout(() => {
-  const appShell = document.querySelector('.app-shell');
-  if (!appShell.classList.contains('authenticated')) {
-    console.log('🐛 DEBUG: Making page visible due to auth timeout');
-    appShell.classList.add('debug-visible');
-    
-    // Also try to show dashboard
-    setTimeout(() => {
-      if (window.showSection) {
-        console.log('🐛 DEBUG: Attempting to show dashboard section');
-        showSection('sec-dashboard');
-      }
-    }, 500);
-  }
-}, 5000);
+  // Restore last active section or default to dashboard
+  const lastSection = sessionStorage.getItem('admin_active_section');
+  setTimeout(() => {
+    if (lastSection && document.getElementById(lastSection)) {
+      showSection(lastSection);
+    } else {
+      showSection('sec-dashboard');
+    }
+  }, 0);
+}
 
 // CRITICAL: Ensure all modals are hidden on page load
 document.addEventListener('DOMContentLoaded', () => {
@@ -1873,20 +1772,14 @@ const _origShow = (typeof showSection !== 'undefined') ? showSection : function(
 };
 
 window.showSection = function(id) {
-  console.log('🔧 showSection wrapper called with id:', id);
-  
-  // Call the original showSection function from ui.js first
   _origShow(id);
   
-  // CRITICAL: Close all modals when navigating to a new section
+  // Close all modals when navigating
   document.querySelectorAll('.modal-overlay').forEach(modal => {
     modal.classList.remove('open');
   });
   
-  // Update the topbar title
   document.getElementById('topbarTitle').textContent = sectionTitles[id] || 'Admin Dashboard';
-  
-  console.log('🔧 About to load section-specific data for:', id);
   
   // Load section-specific data
   if (id === 'sec-dashboard')          loadDashboard();
@@ -1894,28 +1787,11 @@ window.showSection = function(id) {
   if (id === 'sec-applications')       loadApplications();
   if (id === 'sec-contact-messages')   loadContactMessages();
   if (id === 'sec-staff')              loadStaffList();
-  if (id === 'sec-contributions-mgmt') { 
-    console.log('🔧 Section contributions-mgmt triggered');
-    try { 
-      console.log('🔧 About to call loadContributionsMgmt');
-      loadContributionsMgmt(); 
-      console.log('🔧 loadContributionsMgmt call completed');
-    } catch(e) { 
-      console.error('❌ Contributions error:', e); 
-    }
-  }
-  if (id === 'sec-loans-mgmt') { 
-    try { loadLoansMgmt(); } catch(e) { console.error('Loans error:', e); }
-  }
-  if (id === 'sec-benefits-mgmt') { 
-    try { loadBenefitsMgmt(); } catch(e) { console.error('Benefits error:', e); }
-  }
-  if (id === 'sec-benefit-requests') {
-    try { loadBenefitRequests(); } catch(e) { console.error('Benefit requests error:', e); }
-  }
-  if (id === 'sec-overheads-mgmt') { 
-    try { loadOverheadsMgmt(); } catch(e) { console.error('Overheads error:', e); }
-  }
+  if (id === 'sec-contributions-mgmt') { try { loadContributionsMgmt(); } catch(e) { console.error('Contributions error:', e); } }
+  if (id === 'sec-loans-mgmt')         { try { loadLoansMgmt(); } catch(e) { console.error('Loans error:', e); } }
+  if (id === 'sec-benefits-mgmt')      { try { loadBenefitsMgmt(); } catch(e) { console.error('Benefits error:', e); } }
+  if (id === 'sec-benefit-requests')   { try { loadBenefitRequests(); } catch(e) { console.error('Benefit requests error:', e); } }
+  if (id === 'sec-overheads-mgmt')     { try { loadOverheadsMgmt(); } catch(e) { console.error('Overheads error:', e); } }
   if (id === 'sec-staff-ledger')       loadStaffLedger();
   if (id === 'sec-audit-log')          loadAuditLog();
   if (id === 'sec-historical-import')  loadHistoricalImport();
@@ -2987,7 +2863,6 @@ async function resetPasswordFromDetails() {
 
 // -- Contributions Management ------------------------------------------------
 async function loadContributionsMgmt() {
-  console.log('📊 loadContributionsMgmt called [VERSION 2024-11-09]');
   try {
     await loadStaffOptions();
     
