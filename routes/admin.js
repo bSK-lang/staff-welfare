@@ -1004,6 +1004,7 @@ router.get('/ledger', async (req, res) => {
       dividend,
       interest,
       profit: profitNumerator,
+      accrued_benefit: contributions + profitNumerator,
       pending_loans: pendingLoansWithNames,
     });
   } catch (err) {

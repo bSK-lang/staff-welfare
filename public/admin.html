@@ -2111,9 +2111,8 @@ async function loadDashboard() {
     document.getElementById('gas-benefits-withdrawn').textContent = fmtCurrency(data.benefits_withdrawn);
     document.getElementById('gas-net-profit').textContent = fmtCurrency(data.profit);
     document.getElementById('gas-loan-refund').textContent = fmtCurrency(data.loan_refunded || 0);
-    // Accrued Benefit = Monthly Contributions + Returns on Investment (loan_received - loan_disbursed)
-    const returnsOnInvestment = (data.loan_received || 0) - (data.loan_disbursed || 0);
-    document.getElementById('gas-accrued-benefit').textContent = fmtCurrency((data.total_contributions || 0) + returnsOnInvestment);
+    // Accrued Benefit = Monthly Contributions + Returns on Investment (pre-computed server-side)
+    document.getElementById('gas-accrued-benefit').textContent = fmtCurrency(data.accrued_benefit);
     
     // Current Asset = Total Contributions - Benefits Withdrawn
     const currentAsset = parseFloat(data.total_contributions || 0) - parseFloat(data.benefits_withdrawn || 0);
