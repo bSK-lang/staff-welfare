@@ -2826,9 +2826,7 @@ async function toggleStaffFromDetails() {
   if (!confirm('Are you sure you want to ' + action + ' this staff account?')) return;
   
   try {
-    console.log('🔧 About to make API call to toggle staff');
     const result = await api.put('/admin/staff/' + currentStaffDetailsId + '/toggle');
-    console.log('🔧 API call result:', result);
     toast(result.message || 'Account ' + action + 'd successfully!', 'success');
     allStaff = []; // reset cache
     await loadStaffList();
@@ -2864,49 +2862,30 @@ async function loadContributionsMgmt() {
   try {
     await loadStaffOptions();
     
-    // Get selected staff filter
     const filterSelect = document.getElementById('mc-filter');
     const selectedUserId = filterSelect ? filterSelect.value : '';
     
-    // Get recent contributions - individual monthly records
     const data = await api.get('/admin/contributions/recent');
-    console.log('📊 Recent contributions data received:', data);
-    console.log('📊 Selected user filter:', selectedUserId);
     
     const tbody = document.getElementById('mc-mgmt-table');
+    if (!tbody) return;
     
-    if (!tbody) {
-      console.error('❌ Contributions table element not found');
-      return;
-    }
-    
-    console.log('✅ Table element found:', tbody);
-    
-    // Check if data exists
     if (!data || !data.contributions || !Array.isArray(data.contributions)) {
       tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found</td></tr>';
-      console.log('⚠️ No contributions data in response');
       return;
     }
     
     let contributions = data.contributions;
     
-    // Filter by selected staff member if a filter is selected
     if (selectedUserId) {
       contributions = contributions.filter(c => c.user_id == selectedUserId);
-      console.log('📊 Filtered contributions count:', contributions.length);
     }
-    
-    console.log('📊 Contributions count:', contributions.length);
     
     if (contributions.length === 0) {
       tbody.innerHTML = '<tr><td colspan="5" class="table-empty">No contributions found for selected staff</td></tr>';
-      console.log('⚠️ No contribution records');
       return;
     }
     
-    // Render contributions table - showing individual monthly contribution records
-    // Table header: Date, Staff, Month, Amount, Actions
     tbody.innerHTML = contributions.map(c => `
       <tr>
         <td>${fmtDate(c.created_at)}</td>
@@ -2922,14 +2901,11 @@ async function loadContributionsMgmt() {
     `).join('');
     
   } catch (error) {
-    console.error('❌ Error loading contributions management:', error);
+    console.error('Error loading contributions:', error);
     const tbody = document.getElementById('mc-mgmt-table');
-    if (tbody) {
-      tbody.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
-    }
+    if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
     toast('Error loading contributions data', 'error');
   }
-  console.log('📊 loadContributionsMgmt finished');
 }
 
 // View individual contributions for a specific staff member
@@ -3929,16 +3905,11 @@ function renderLedgerRows(rows, tbody) {
 }
 
 async function loadStaffLedger() {
-  console.log('🔄 loadStaffLedger called');
   try {
     const data = await api.get('/admin/ledger/staff');
-    console.log('📊 Staff ledger data:', data);
     const tbody = document.getElementById('staff-ledger-table');
     
-    if (!tbody) {
-      console.error('❌ staff-ledger-table not found');
-      return;
-    }
+    if (!tbody) return;
     
     // Apply natural/alphanumeric sorting by Welfare ID
     const sortedData = data.sort((a, b) => {
@@ -3954,9 +3925,8 @@ async function loadStaffLedger() {
     if (searchBox) searchBox.value = '';
 
     renderLedgerRows(sortedData, tbody);
-    console.log('✅ Staff ledger table updated with', sortedData.length, 'rows');
   } catch(e) { 
-    console.error('❌ Error loading staff ledger:', e);
+    console.error('Error loading staff ledger:', e);
     toast(e.message,'error'); 
   }
 }
