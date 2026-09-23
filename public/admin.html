@@ -2104,16 +2104,6 @@ async function loadDashboard() {
       document.getElementById('dash-staff').textContent = data.staff_count || 0;
     }
 
-    // Debug: log all relevant fields
-    console.log('LEDGER DATA:', {
-      total_contributions: data.total_contributions,
-      loan_disbursed: data.loan_disbursed,
-      loan_received: data.loan_received,
-      profit: data.profit,
-      interest: data.interest,
-      returns_calc: (data.loan_received || 0) - (data.loan_disbursed || 0)
-    });
-
     // General Accounts Summary cards
     document.getElementById('gas-contributions').textContent = fmtCurrency(data.total_contributions);
     document.getElementById('gas-loans-disbursed').textContent = fmtCurrency(data.loan_disbursed);
