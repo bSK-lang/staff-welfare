@@ -251,7 +251,7 @@ body {
 /* ─── Metrics Grid ──────────────────────────────────────────────────────── */
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
   margin-bottom: 48px;
 }
@@ -284,10 +284,6 @@ body {
 
 .metric-card.warning {
   border-left: 3px solid var(--warning);
-}
-
-.metric-card.info {
-  border-left: 3px solid var(--primary-light);
 }
 
 .metric-label {
@@ -443,7 +439,7 @@ body {
   }
 
   .metrics-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
     gap: 12px;
   }
 
@@ -477,10 +473,6 @@ body {
 }
 
 @media (max-width: 480px) {
-  .metrics-grid {
-    grid-template-columns: 1fr;
-  }
-
   .metric-card {
     padding: 16px;
   }
