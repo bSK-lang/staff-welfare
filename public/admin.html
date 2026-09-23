@@ -1759,20 +1759,18 @@ const sectionTitles = {
   'sec-admin-mgmt':'Admin Accounts Management'
 };
 
-// Section navigation - safely wrap the original showSection from ui.js
-const _origShow = (typeof showSection !== 'undefined') ? showSection : function(id) {
-  // Fallback implementation if ui.js didn't load
-  console.warn('⚠️ ui.js showSection not available, using fallback');
+// Section navigation - wraps ui.js showSection with data loading
+const _origShow = (typeof showSection !== 'undefined') ? showSection : null;
+
+window.showSection = function(id) {
+  // Activate the right section and nav item directly
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   const section = document.getElementById(id);
   if (section) section.classList.add('active');
   const navItem = document.querySelector(`.nav-item[data-section="${id}"]`);
   if (navItem) navItem.classList.add('active');
-};
-
-window.showSection = function(id) {
-  _origShow(id);
+  sessionStorage.setItem('admin_active_section', id);
   
   // Close all modals when navigating
   document.querySelectorAll('.modal-overlay').forEach(modal => {
