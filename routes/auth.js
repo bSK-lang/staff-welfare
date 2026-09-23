@@ -415,23 +415,22 @@ router.post('/send-otp', [
       });
     }
 
-    // Now verify the staff ID from membership application
-    const appQuery = adaptQuery(`
-      SELECT employee_id
-      FROM membership_applications
-      WHERE LOWER(email) = LOWER(?)
-        AND status = 'approved'
-    `, [email]);
-    
-    console.log('📝 Application query:', appQuery.sql, appQuery.params);
-    const application = await db.get(appQuery.sql, appQuery.params);
-    console.log('📝 Application found:', application ? 'Yes' : 'No', application);
+    // Verify the staff ID against the profile (works for both manually-added staff and those added via application)
+    const profileQuery2 = adaptQuery(`
+      SELECT staff_school_id
+      FROM profiles
+      WHERE user_id = ?
+    `, [user.id]);
 
-    if (!application || !application.employee_id || application.employee_id.toLowerCase() !== staffId.toLowerCase()) {
-      console.log('❌ Staff ID does not match approved application');
+    console.log('📝 Profile staff ID query:', profileQuery2.sql, profileQuery2.params);
+    const profile = await db.get(profileQuery2.sql, profileQuery2.params);
+    console.log('📝 Profile found:', profile ? 'Yes' : 'No', profile);
+
+    if (!profile || !profile.staff_school_id || profile.staff_school_id.toLowerCase() !== staffId.toLowerCase()) {
+      console.log('❌ Staff ID does not match profile record');
       return res.status(400).json({ 
         error: 'Invalid details provided. Please check your information and try again.',
-        debug: `Staff ID mismatch. Expected: ${application?.employee_id}, Got: ${staffId}`
+        debug: `Staff ID mismatch. Expected: ${profile?.staff_school_id}, Got: ${staffId}`
       });
     }
 
