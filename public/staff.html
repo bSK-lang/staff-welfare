@@ -230,15 +230,28 @@
           <div class="metric-desc">2026 scheme year</div>
         </div>
         
-        <div class="metric-card accent">
+        <div class="metric-card info">
           <div class="metric-label">ACCRUED BENEFIT</div>
+          <div class="metric-value" id="metric-accrued-benefit-card">GHC 0.00</div>
+          <div class="metric-desc">Contributions + returns on investment</div>
+        </div>
+
+        <div class="metric-card accent">
+          <div class="metric-label">ACCRUED BENEFIT (NET)</div>
           <div class="metric-value" id="metric-accrued">GHC 0.00</div>
+          <div class="metric-desc">After benefits withdrawn</div>
         </div>
         
         <div class="metric-card warning">
           <div class="metric-label">LOAN BALANCE</div>
           <div class="metric-value" id="metric-loans">GHC 0.00</div>
           <div class="metric-desc" id="loan-count">0 facilities on file</div>
+        </div>
+
+        <div class="metric-card" style="border-left:3px solid #f97316;">
+          <div class="metric-label">BENEFITS WITHDRAWN</div>
+          <div class="metric-value" id="metric-benefits-withdrawn">GHC 0.00</div>
+          <div class="metric-desc">Total paid out to date</div>
         </div>
         
         <div class="metric-card primary">
@@ -435,6 +448,8 @@
 
         // Update metrics with conditional styling for negative revised accrued benefit
         document.getElementById('metric-accrued').textContent = fmtCurrency(s.accrued_benefit);
+        document.getElementById('metric-accrued-benefit-card').textContent = fmtCurrency(s.monthly_contribution_total + s.interest);
+        document.getElementById('metric-benefits-withdrawn').textContent = fmtCurrency(s.benefits_withdrawn);
         const revisedElement = document.getElementById('metric-revised');
         
         // Debug logging
