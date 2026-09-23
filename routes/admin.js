@@ -992,6 +992,9 @@ router.get('/ledger', async (req, res) => {
     const dividend = profitNumerator / accrualDenominator;
     const interest = dividend * profitNumerator;
 
+    // Accrued Benefit = Monthly Contributions + (Loan Disbursed & Interest - Loan Disbursed)
+    const accruedBenefit = contributions + (loanReceived - loanDisbursed);
+
     res.json({
       staff_count: staffCount,
       total_contributions: contributions,
@@ -1004,7 +1007,7 @@ router.get('/ledger', async (req, res) => {
       dividend,
       interest,
       profit: profitNumerator,
-      accrued_benefit: contributions + profitNumerator,
+      accrued_benefit: accruedBenefit,
       pending_loans: pendingLoansWithNames,
     });
   } catch (err) {
