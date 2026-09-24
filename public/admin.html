@@ -94,6 +94,9 @@
       <button class="nav-item" data-section="sec-staff-ledger" onclick="showSection('sec-staff-ledger')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg></span> Staff Ledger
       </button>
+      <button class="nav-item" data-section="sec-interest-allocations" onclick="showSection('sec-interest-allocations')">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></span> Interest Allocations
+      </button>
       <button class="nav-item" data-section="sec-audit-log" onclick="showSection('sec-audit-log')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span> Timestamp
       </button>
@@ -724,6 +727,68 @@
               <button type="submit" class="btn btn-admin">Save</button>
             </div>
           </form>
+        </div>
+      </div>
+
+      <!-- -- INTEREST ALLOCATIONS -- -->
+      <div class="section" id="sec-interest-allocations" style="width:100% !important;">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Interest Allocations</span>
+            <button class="btn btn-admin btn-sm" onclick="runInterestDistribution()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:6px;vertical-align:middle;"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              Run Monthly Distribution
+            </button>
+          </div>
+
+          <!-- Filters row -->
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:0 0 16px 0;">
+            <!-- Search -->
+            <div style="position:relative;display:flex;align-items:center;">
+              <input type="text" id="ia-search"
+                placeholder="Search by name or welfare ID..."
+                style="padding:5px 28px 5px 10px;border:1px solid var(--border);border-radius:6px;
+                       font-size:13px;background:var(--bg);color:var(--text);width:240px;"
+                oninput="filterInterestAllocations()">
+              <button onclick="document.getElementById('ia-search').value=''; filterInterestAllocations();"
+                style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
+                       color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">×</button>
+            </div>
+            <!-- Period dropdown -->
+            <select id="ia-period-filter"
+              style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;
+                     font-size:13px;background:var(--bg);color:var(--text);"
+              onchange="filterInterestAllocations()">
+              <option value="">All Periods</option>
+            </select>
+            <!-- Summary badge -->
+            <span id="ia-count-badge"
+              style="font-size:12px;color:var(--text-muted);margin-left:auto;"></span>
+          </div>
+
+          <!-- Distribution summary panel (hidden until a distribution runs) -->
+          <div id="ia-summary-panel" style="display:none;background:var(--bg);border-radius:8px;padding:16px;margin-bottom:16px;">
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Period</th>
+                  <th>Welfare ID</th>
+                  <th>Staff ID</th>
+                  <th>Name</th>
+                  <th class="text-right">Contribution Balance</th>
+                  <th class="text-right">Dividend / Share</th>
+                  <th class="text-right">Interest Allocated</th>
+                  <th class="text-right">Net Returns (Pool)</th>
+                  <th>Distributed By</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="ia-table"><tr><td colspan="10" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -1753,6 +1818,7 @@ const sectionTitles = {
   'sec-benefits-mgmt':'Benefits Management',
   'sec-benefit-requests':'Benefit Withdrawal Requests',
   'sec-overheads-mgmt':'Overheads Management',
+  'sec-interest-allocations':'Interest Allocations',
   'sec-staff-ledger':'Staff Financial Ledger',
   'sec-audit-log':'Admin Login/Logout Timestamp',
   'sec-historical-import':'Historical Data Import',
@@ -1791,6 +1857,7 @@ window.showSection = function(id) {
   if (id === 'sec-benefits-mgmt')      { try { loadBenefitsMgmt(); } catch(e) { console.error('Benefits error:', e); } }
   if (id === 'sec-benefit-requests')   { try { loadBenefitRequests(); } catch(e) { console.error('Benefit requests error:', e); } }
   if (id === 'sec-overheads-mgmt')     { try { loadOverheadsMgmt(); } catch(e) { console.error('Overheads error:', e); } }
+  if (id === 'sec-interest-allocations') loadInterestAllocations();
   if (id === 'sec-staff-ledger')       loadStaffLedger();
   if (id === 'sec-audit-log')          loadAuditLog();
   if (id === 'sec-historical-import')  loadHistoricalImport();
@@ -3929,6 +3996,145 @@ async function loadStaffLedger() {
   } catch(e) { 
     console.error('Error loading staff ledger:', e);
     toast(e.message,'error'); 
+  }
+}
+
+// -- Interest Allocations -----------------------------------------------------
+
+// Holds the full unfiltered dataset for client-side filtering
+let _iaAllData = [];
+let _iaPeriods = [];
+
+async function loadInterestAllocations() {
+  const tbody = document.getElementById('ia-table');
+  tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Loading…</td></tr>';
+
+  try {
+    const data = await api.get('/admin/interest-allocations');
+    _iaAllData = data.allocations || [];
+    _iaPeriods = data.periods    || [];
+
+    // Populate period dropdown
+    const periodSel = document.getElementById('ia-period-filter');
+    const currentPeriod = periodSel.value;
+    periodSel.innerHTML = '<option value="">All Periods</option>' +
+      _iaPeriods.map(p => `<option value="${p}" ${p === currentPeriod ? 'selected' : ''}>${fmtMonth(p)}</option>`).join('');
+
+    filterInterestAllocations();
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="10" class="table-empty text-danger">Error loading allocations: ${err.message}</td></tr>`;
+    toast(err.message, 'error');
+  }
+}
+
+function filterInterestAllocations() {
+  const search = (document.getElementById('ia-search').value || '').trim().toLowerCase();
+  const period = document.getElementById('ia-period-filter').value;
+
+  let rows = _iaAllData;
+
+  if (period) rows = rows.filter(r => r.period === period);
+  if (search) {
+    rows = rows.filter(r => {
+      const name = `${r.other_names || ''} ${r.surname || ''}`.toLowerCase();
+      return (r.staff_number || '').toLowerCase().includes(search) ||
+             (r.staff_school_id || '').toLowerCase().includes(search) ||
+             name.includes(search);
+    });
+  }
+
+  document.getElementById('ia-count-badge').textContent =
+    `${rows.length} record${rows.length !== 1 ? 's' : ''}`;
+
+  const tbody = document.getElementById('ia-table');
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" class="table-empty">No records found</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => {
+    const name = `${r.other_names || ''} ${r.surname || ''}`.trim() || '—';
+    const dividendDisplay = parseFloat(r.dividend_per_share).toFixed(6);
+    return `<tr>
+      <td><span style="font-weight:600;color:var(--primary);">${r.period}</span></td>
+      <td><span class="sdm-link" onclick="openStaffDashboardModal(${r.user_id || 0})"
+           style="color:#1e3a8a;cursor:pointer;font-weight:600;text-decoration:underline dotted;"
+           title="View Staff Dashboard">${r.staff_number || '—'}</span></td>
+      <td>${r.staff_school_id || '—'}</td>
+      <td>${escapeHtml(name)}</td>
+      <td class="text-right">${fmtCurrency(r.contribution_balance)}</td>
+      <td class="text-right" style="font-family:'Courier New',monospace;font-size:12px;">${dividendDisplay}</td>
+      <td class="text-right fw-bold" style="color:var(--success);">${fmtCurrency(r.interest_amount)}</td>
+      <td class="text-right">${fmtCurrency(r.net_returns)}</td>
+      <td style="font-size:12px;color:var(--text-muted);">${r.distributed_by_name || '—'}</td>
+      <td style="font-size:12px;">${fmtDate(r.created_at)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function runInterestDistribution() {
+  // Default to previous month
+  const now   = new Date();
+  const y     = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  const m     = now.getMonth() === 0 ? 12 : now.getMonth();
+  const prevMonth = `${y}-${String(m).padStart(2, '0')}`;
+
+  const period = prompt(
+    `Distribute interest for which period?\n\nDefault is previous month: ${prevMonth}\n\nEnter YYYY-MM or leave blank for default:`,
+    prevMonth
+  );
+  if (period === null) return; // cancelled
+
+  const targetPeriod = period.trim() || prevMonth;
+  if (!/^\d{4}-\d{2}$/.test(targetPeriod)) {
+    toast('Invalid period format. Use YYYY-MM (e.g. 2026-08)', 'error');
+    return;
+  }
+
+  if (!confirm(
+    `Run interest distribution for ${fmtMonth(targetPeriod)}?\n\n` +
+    `This will:\n` +
+    `• Calculate net returns (ROI − overheads) for ${targetPeriod}\n` +
+    `• Distribute proportionally to all active staff\n` +
+    `• Cannot be undone for this period`
+  )) return;
+
+  try {
+    const result = await api.post('/admin/distribute-interest', { period: targetPeriod });
+
+    // Show summary
+    const panel = document.getElementById('ia-summary-panel');
+    panel.style.display = 'block';
+    panel.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+        <div style="background:var(--card);border-radius:6px;padding:12px;border-left:3px solid var(--success);">
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Net Returns</div>
+          <div style="font-size:18px;font-weight:700;color:var(--success);">${fmtCurrency(result.net_returns)}</div>
+        </div>
+        <div style="background:var(--card);border-radius:6px;padding:12px;border-left:3px solid var(--primary);">
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Dividend / Share</div>
+          <div style="font-size:18px;font-weight:700;color:var(--primary);">${parseFloat(result.dividend_per_share).toFixed(6)}</div>
+        </div>
+        <div style="background:var(--card);border-radius:6px;padding:12px;border-left:3px solid var(--warning);">
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Overheads Deducted</div>
+          <div style="font-size:18px;font-weight:700;color:var(--warning);">${fmtCurrency(result.total_overheads)}</div>
+        </div>
+        <div style="background:var(--card);border-radius:6px;padding:12px;border-left:3px solid var(--accent);">
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Staff Credited</div>
+          <div style="font-size:18px;font-weight:700;color:var(--text);">${result.staff_count}</div>
+        </div>
+      </div>
+    `;
+
+    toast(`Interest distributed for ${fmtMonth(targetPeriod)} — ${result.staff_count} staff credited`, 'success');
+    await loadInterestAllocations();
+
+    // Auto-select the just-distributed period in the filter
+    document.getElementById('ia-period-filter').value = targetPeriod;
+    filterInterestAllocations();
+
+  } catch (err) {
+    toast(err.message, 'error');
   }
 }
 

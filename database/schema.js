@@ -196,6 +196,19 @@ async function initializeDatabase() {
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS interest_allocations (
+      id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id             INTEGER NOT NULL,
+      period              TEXT NOT NULL,
+      contribution_balance REAL NOT NULL DEFAULT 0,
+      dividend_per_share  REAL NOT NULL DEFAULT 0,
+      interest_amount     REAL NOT NULL DEFAULT 0,
+      net_returns         REAL NOT NULL DEFAULT 0,
+      distributed_by      INTEGER,
+      created_at          TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(user_id, period)
+    );
+
     CREATE TABLE IF NOT EXISTS accrued_benefits (
       id              INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id         INTEGER NOT NULL,

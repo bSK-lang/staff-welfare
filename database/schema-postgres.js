@@ -336,6 +336,21 @@ async function initializeDatabase() {
       );
     `);
 
+    await query(`
+      CREATE TABLE IF NOT EXISTS interest_allocations (
+        id                   SERIAL PRIMARY KEY,
+        user_id              INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        period               VARCHAR(7) NOT NULL,
+        contribution_balance DECIMAL(15,2) NOT NULL DEFAULT 0,
+        dividend_per_share   DECIMAL(20,10) NOT NULL DEFAULT 0,
+        interest_amount      DECIMAL(15,2) NOT NULL DEFAULT 0,
+        net_returns          DECIMAL(15,2) NOT NULL DEFAULT 0,
+        distributed_by       INTEGER REFERENCES admins(id),
+        created_at           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(user_id, period)
+      );
+    `);
+
     // Seed system settings
     const setCount = await getQuery('SELECT COUNT(*) as count FROM system_settings');
     if (parseInt(setCount.count) === 0) {

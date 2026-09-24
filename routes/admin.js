@@ -1413,7 +1413,6 @@ router.get('/breakdown', authenticateToken, requireAdmin, async (req, res) => {
   }
 });
 
-module.exports = router;
 
 
 // ── Membership Applications Management ───────────────────────────────────────
@@ -1787,3 +1786,247 @@ router.delete('/applications/:id', async (req, res) => {
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
+
+// ── Interest Distribution ─────────────────────────────────────────────────────
+
+// POST /api/admin/distribute-interest
+// Distributes last month's net returns (Returns on Investment - All Overheads)
+// proportionally to each staff member based on their contribution balance × dividend per share.
+// Guarded: same period cannot be distributed twice.
+router.post('/distribute-interest', [
+  body('period')
+    .optional()
+    .matches(/^\d{4}-\d{2}$/)
+    .withMessage('period must be YYYY-MM format'),
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+  const db = getDb();
+  const { usePostgres } = require('../database/db-adapter.js');
+
+  // Default period = previous month
+  let period = req.body.period;
+  if (!period) {
+    const now = new Date();
+    const y = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+    const m = now.getMonth() === 0 ? 12 : now.getMonth();
+    period = `${y}-${String(m).padStart(2, '0')}`;
+  }
+
+  try {
+    // ── Guard: already distributed for this period? ───────────────────────────
+    const existing = await db.prepare(
+      `SELECT COUNT(*) as cnt FROM interest_allocations WHERE period = ?`
+    ).get(period);
+    const alreadyDone = parseInt(existing.cnt) > 0;
+    if (alreadyDone) {
+      return res.status(409).json({
+        error: `Interest for period ${period} has already been distributed.`
+      });
+    }
+
+    // ── Step 1: Calculate Returns on Investment for the period ────────────────
+    // Loans that were active (approved) in the given period:
+    // returns = SUM(amount_received - amount_disbursed) for loans active in that period
+    const loansRow = await db.prepare(`
+      SELECT
+        COALESCE(SUM(amount_received), 0)  AS total_received,
+        COALESCE(SUM(amount_disbursed), 0) AS total_disbursed
+      FROM loans
+      WHERE status IN ('active', 'closed')
+        AND disbursement_date <= ?
+    `).get(`${period}-28`);  // use end-of-month anchor; disbursed on or before end of period
+
+    const totalReceived  = parseFloat(loansRow.total_received)  || 0;
+    const totalDisbursed = parseFloat(loansRow.total_disbursed) || 0;
+    const returnsOnInvestment = totalReceived - totalDisbursed;
+
+    // ── Step 2: Sum ALL overheads recorded in the period ─────────────────────
+    const overheadsRow = await db.prepare(`
+      SELECT COALESCE(SUM(amount), 0) AS total_overheads
+      FROM overheads
+      WHERE month = ?
+    `).get(period);
+    const totalOverheads = parseFloat(overheadsRow.total_overheads) || 0;
+
+    // ── Step 3: Net Returns ───────────────────────────────────────────────────
+    const netReturns = returnsOnInvestment - totalOverheads;
+    if (netReturns <= 0) {
+      return res.status(400).json({
+        error: `Net returns for ${period} are ${netReturns.toFixed(2)} (after subtracting overheads of ${totalOverheads.toFixed(2)}). Nothing to distribute.`,
+        returns_on_investment: returnsOnInvestment,
+        total_overheads: totalOverheads,
+        net_returns: netReturns
+      });
+    }
+
+    // ── Step 4: Total contributions (all staff) ───────────────────────────────
+    const contribRow = await db.prepare(
+      `SELECT COALESCE(SUM(amount), 0) AS total FROM monthly_contributions`
+    ).get();
+    const totalContributions = parseFloat(contribRow.total) || 0;
+    if (totalContributions <= 0) {
+      return res.status(400).json({ error: 'No contribution records found. Cannot distribute.' });
+    }
+
+    // ── Step 5: Dividend per share ────────────────────────────────────────────
+    const dividendPerShare = netReturns / totalContributions;
+
+    // ── Step 6: Load all active staff with their individual contribution totals
+    const staffRows = await db.prepare(`
+      SELECT
+        u.id        AS user_id,
+        u.staff_number,
+        p.surname,
+        p.other_names,
+        COALESCE((
+          SELECT SUM(mc.amount)
+          FROM monthly_contributions mc
+          WHERE mc.user_id = u.id
+        ), 0) AS contribution_balance
+      FROM users u
+      LEFT JOIN profiles p ON p.user_id = u.id
+      WHERE u.is_active = 1
+        AND u.role = 'staff'
+    `).all();
+
+    if (!staffRows || staffRows.length === 0) {
+      return res.status(400).json({ error: 'No active staff found.' });
+    }
+
+    // ── Step 7: Calculate each staff member's interest share ─────────────────
+    const allocations = staffRows
+      .filter(s => parseFloat(s.contribution_balance) > 0)
+      .map(s => {
+        const balance  = parseFloat(s.contribution_balance);
+        const interest = parseFloat((balance * dividendPerShare).toFixed(2));
+        return {
+          user_id:              s.user_id,
+          staff_number:         s.staff_number,
+          name:                 `${s.other_names || ''} ${s.surname || ''}`.trim(),
+          contribution_balance: balance,
+          interest_amount:      interest,
+        };
+      });
+
+    if (allocations.length === 0) {
+      return res.status(400).json({ error: 'No staff with contributions found.' });
+    }
+
+    // ── Step 8: Insert allocations atomically ─────────────────────────────────
+    // SQLite: use BEGIN/COMMIT for real transaction.
+    // PostgreSQL: each statement is auto-committed (pool releases connection
+    // per call); rely on ON CONFLICT DO NOTHING + the period guard above.
+    if (!usePostgres) await db.run('BEGIN');
+    try {
+      for (const alloc of allocations) {
+        const insertSql = usePostgres
+          ? `INSERT INTO interest_allocations
+               (user_id, period, contribution_balance, dividend_per_share, interest_amount, net_returns, distributed_by)
+             VALUES ($1,$2,$3,$4,$5,$6,$7)
+             ON CONFLICT (user_id, period) DO NOTHING`
+          : `INSERT OR IGNORE INTO interest_allocations
+               (user_id, period, contribution_balance, dividend_per_share, interest_amount, net_returns, distributed_by)
+             VALUES (?,?,?,?,?,?,?)`;
+
+        const params = [
+          alloc.user_id,
+          period,
+          alloc.contribution_balance.toFixed(2),
+          dividendPerShare.toFixed(10),
+          alloc.interest_amount.toFixed(2),
+          netReturns.toFixed(2),
+          req.user.id
+        ];
+
+        if (usePostgres) {
+          const q = adaptQuery(insertSql, params);
+          await db.run(q.sql, q.params);
+        } else {
+          await db.run(insertSql, params);
+        }
+      }
+      if (!usePostgres) await db.run('COMMIT');
+    } catch (insertErr) {
+      if (!usePostgres) await db.run('ROLLBACK').catch(() => {});
+      throw insertErr;
+    }
+
+    // ── Response ──────────────────────────────────────────────────────────────
+    res.status(201).json({
+      message:           `Interest distributed for ${period}`,
+      period,
+      returns_on_investment: returnsOnInvestment,
+      total_overheads:   totalOverheads,
+      net_returns:       netReturns,
+      total_contributions: totalContributions,
+      dividend_per_share:  dividendPerShare,
+      staff_count:       allocations.length,
+      allocations
+    });
+
+  } catch (err) {
+    console.error('distribute-interest error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// GET /api/admin/interest-allocations
+// Returns all interest allocation records.
+// Query params: ?period=YYYY-MM  &search=keyword
+router.get('/interest-allocations', async (req, res) => {
+  const db = getDb();
+  const { period, search } = req.query;
+
+  try {
+    const rows = await db.prepare(`
+      SELECT
+        ia.id,
+        ia.period,
+        ia.contribution_balance,
+        ia.dividend_per_share,
+        ia.interest_amount,
+        ia.net_returns,
+        ia.created_at,
+        u.staff_number,
+        p.surname,
+        p.other_names,
+        p.staff_school_id,
+        adm.username AS distributed_by_name
+      FROM interest_allocations ia
+      JOIN users u ON u.id = ia.user_id
+      LEFT JOIN profiles p ON p.user_id = ia.user_id
+      LEFT JOIN admins adm ON adm.id = ia.distributed_by
+      ORDER BY ia.period DESC, u.staff_number ASC
+    `).all();
+
+    // Filter by period if provided
+    let filtered = period
+      ? rows.filter(r => r.period === period)
+      : rows;
+
+    // Filter by search keyword (welfare ID, staff ID, or name)
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      filtered = filtered.filter(r => {
+        const fullName = `${r.other_names || ''} ${r.surname || ''}`.toLowerCase();
+        return (
+          (r.staff_number || '').toLowerCase().includes(q) ||
+          (r.staff_school_id || '').toLowerCase().includes(q) ||
+          fullName.includes(q)
+        );
+      });
+    }
+
+    // Build list of distinct periods for the dropdown
+    const allPeriods = [...new Set(rows.map(r => r.period))].sort().reverse();
+
+    res.json({ allocations: filtered, periods: allPeriods });
+  } catch (err) {
+    console.error('interest-allocations error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+module.exports = router;
