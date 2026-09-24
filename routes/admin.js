@@ -1789,6 +1789,36 @@ router.delete('/applications/:id', async (req, res) => {
 
 // ── Interest Distribution ─────────────────────────────────────────────────────
 
+// GET /api/admin/overheads/all — all overhead records with staff details
+router.get('/overheads/all', async (req, res) => {
+  const db = getDb();
+  try {
+    const rows = await db.prepare(`
+      SELECT
+        o.id,
+        o.scope,
+        o.type,
+        o.amount,
+        o.month,
+        o.description,
+        o.created_at,
+        u.staff_number,
+        p.surname,
+        p.other_names,
+        p.staff_school_id
+      FROM overheads o
+      JOIN users u ON u.id = o.user_id
+      LEFT JOIN profiles p ON p.user_id = o.user_id
+      ORDER BY o.created_at DESC
+      LIMIT 500
+    `).all();
+    res.json({ overheads: rows });
+  } catch (err) {
+    console.error('overheads/all error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // POST /api/admin/distribute-interest
 // Distributes last month's net returns (Returns on Investment - All Overheads)
 // proportionally to each staff member based on their contribution balance × dividend per share.

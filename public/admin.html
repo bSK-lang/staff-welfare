@@ -728,6 +728,32 @@
             </div>
           </form>
         </div>
+
+        <!-- Recent Overheads Table -->
+        <div class="card" style="margin-top:0;">
+          <div class="card-header">
+            <span class="card-title">Recent Overheads</span>
+            <button class="btn btn-ghost btn-sm" onclick="loadOverheadsMgmt()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Welfare ID</th>
+                  <th>Name</th>
+                  <th>Scope</th>
+                  <th>Type</th>
+                  <th class="text-right">Amount</th>
+                  <th>Description</th>
+                  <th>Date Recorded</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="overheads-table"><tr><td colspan="9" class="table-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- -- INTEREST ALLOCATIONS -- -->
@@ -3896,19 +3922,67 @@ async function recordBenefit(e) {
 async function loadOverheadsMgmt() {
   try {
     await loadStaffOptions();
-    
-    // Show a simple message since this section only has a form
-    console.log('Overheads Management loaded successfully');
-    
-    // Initialize form if needed
-    const overheadForm = document.getElementById('overheadForm');
-    if (overheadForm) {
-      // Clear form if it exists
-      overheadForm.reset();
+
+    // Load recent overheads table
+    const tbody = document.getElementById('overheads-table');
+    if (tbody) {
+      try {
+        const data = await api.get('/admin/overheads/all');
+        const rows = data.overheads || [];
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9" class="table-empty">No overhead records yet</td></tr>';
+        } else {
+          tbody.innerHTML = rows.map(o => {
+            const name = `${o.other_names || ''} ${o.surname || ''}`.trim() || '—';
+            const scopeBadge = o.scope === 'group'
+              ? '<span class="badge badge-blue">Group</span>'
+              : '<span class="badge badge-green">Individual</span>';
+            const typeBadge = {
+              purchases: '<span class="badge badge-orange">Purchases</span>',
+              donations: '<span class="badge badge-purple">Donations</span>',
+              loss:      '<span class="badge badge-red">Loss</span>'
+            }[o.type] || o.type;
+            return `<tr>
+              <td style="font-weight:600;">${o.month || '—'}</td>
+              <td><span class="sdm-link" onclick="openStaffDashboardModal(0)"
+                style="color:#1e3a8a;cursor:pointer;font-weight:600;text-decoration:underline dotted;"
+                title="View Staff Dashboard">${o.staff_number || '—'}</span></td>
+              <td>${escapeHtml(name)}</td>
+              <td>${scopeBadge}</td>
+              <td>${typeBadge}</td>
+              <td class="text-right fw-bold">${fmtCurrency(o.amount)}</td>
+              <td style="font-size:12px;color:var(--text-muted);">${escapeHtml(o.description || '—')}</td>
+              <td style="font-size:12px;">${fmtDate(o.created_at)}</td>
+              <td>
+                <button class="btn btn-danger btn-sm" onclick="deleteOverhead(${o.id})">
+                  <i class="fa-solid fa-trash"></i> Delete
+                </button>
+              </td>
+            </tr>`;
+          }).join('');
+        }
+      } catch (tableErr) {
+        tbody.innerHTML = `<tr><td colspan="9" class="table-empty text-danger">Error loading overheads: ${tableErr.message}</td></tr>`;
+      }
     }
+
+    const overheadForm = document.getElementById('overheadForm');
+    if (overheadForm) overheadForm.reset();
   } catch (error) {
     console.error('Error loading overheads management:', error);
     toast('Error loading Overheads Management. Please refresh the page.', 'error');
+  }
+}
+
+async function deleteOverhead(id) {
+  if (!confirm('Delete this overhead record? This cannot be undone.')) return;
+  try {
+    await api.delete(`/overheads/${id}`);
+    toast('Overhead deleted', 'success');
+    loadOverheadsMgmt();
+    loadDashboard();
+  } catch (err) {
+    toast(err.message || 'Failed to delete', 'error');
   }
 }
 
@@ -3931,6 +4005,7 @@ async function recordOverhead(e) {
     document.getElementById('overheadForm').reset();
     document.getElementById('oh-staff-search').value = '';
     loadDashboard();
+    loadOverheadsMgmt();
   } catch(e) { toast(e.message,'error'); }
 }
 
