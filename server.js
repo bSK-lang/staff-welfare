@@ -155,33 +155,18 @@ app.get('/api/health', async (req, res) => {
 app.get('/api/test-db', async (req, res) => {
   try {
     if (!process.env.DATABASE_URL) {
-      return res.json({ 
-        error: 'DATABASE_URL not set',
-        hasDbUrl: false
-      });
+      return res.json({ error: 'DATABASE_URL not set', hasDbUrl: false });
     }
-    
-    const { Pool } = require('pg');
-    const testPool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
-      connectionTimeoutMillis: 5000
-    });
-    
-    const result = await testPool.query('SELECT NOW() as time, version() as version');
-    await testPool.end();
-    
+    const { query } = require('./database/schema-postgres.js');
+    const result = await query('SELECT NOW() AS time, version() AS version');
     res.json({
       success: true,
-      time: result.rows[0].time,
-      version: result.rows[0].version.substring(0, 50)
+      time:    result.rows[0].time,
+      version: result.rows[0].version.substring(0, 50),
+      driver:  '@neondatabase/serverless'
     });
   } catch (error) {
-    res.json({
-      error: error.message,
-      code: error.code,
-      hasDbUrl: !!process.env.DATABASE_URL
-    });
+    res.json({ error: error.message, hasDbUrl: !!process.env.DATABASE_URL });
   }
 });
 
