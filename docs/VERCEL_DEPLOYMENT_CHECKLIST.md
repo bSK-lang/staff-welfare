@@ -12,12 +12,13 @@
 
 **Database Connection String:**
 ```
-postgresql://neondb_owner:npg_Z7pv1sVRBSGy@ep-restless-salad-axqiooqi-pooler.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+postgresql://<username>:<password>@<host>.neon.tech/<dbname>?sslmode=require
 ```
+> ⚠️ Get this from your Neon dashboard → Project → Connection Details. Never hardcode credentials here.
 
 **JWT Secret (Production):**
 ```
-k9mX#pL2vN8qR$tY5wZ@jF7nB4cH6dG0sA3eU1iO9xK8vM2wQ5rT7yP0nL4bV6cX
+<generate a strong random secret — e.g. run: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))">
 ```
 
 ---
@@ -47,12 +48,12 @@ Click **"Environment Variables"** section and add each one:
 
 #### Variable 1: DATABASE_URL
 - [ ] Name: `DATABASE_URL`
-- [ ] Value: `postgresql://neondb_owner:npg_Z7pv1sVRBSGy@ep-restless-salad-axqiooqi-pooler.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require`
+- [ ] Value: `postgresql://<username>:<password>@<host>.neon.tech/<dbname>?sslmode=require` *(get from Neon dashboard)*
 - [ ] Environment: Production, Preview, Development (check all)
 
 #### Variable 2: JWT_SECRET
 - [ ] Name: `JWT_SECRET`
-- [ ] Value: `k9mX#pL2vN8qR$tY5wZ@jF7nB4cH6dG0sA3eU1iO9xK8vM2wQ5rT7yP0nL4bV6cX`
+- [ ] Value: *generate a strong random secret — never commit the real value*
 - [ ] Environment: Production, Preview, Development (check all)
 
 #### Variable 3: NODE_ENV
