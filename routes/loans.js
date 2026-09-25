@@ -112,8 +112,8 @@ router.post('/', authenticateToken, [
   const db = getDb();
   let { user_id, category_id, amount_disbursed, interest_rate, loan_term_months, notes } = req.body;
 
-  // Staff can only apply for their own loans
-  if (req.user.type === 'staff' && req.user.id !== parseInt(user_id)) {
+  // Staff can only apply for their own loans — use parseInt on both sides to prevent type-coercion bypass
+  if (req.user.type === 'staff' && parseInt(req.user.id, 10) !== parseInt(user_id, 10)) {
     return res.status(403).json({ error: 'You can only apply for your own loans' });
   }
 
@@ -253,7 +253,11 @@ router.put('/:id/approve', authenticateToken, requireAdmin, [
 router.put('/:id/reject', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();
   try {
-    await db.prepare("UPDATE loans SET status = 'rejected', updated_at = datetime('now') WHERE id = ?")
+    const loan = await db.prepare('SELECT id, status FROM loans WHERE id = ?').get(req.params.id);
+    if (!loan) return res.status(404).json({ error: 'Loan not found' });
+    if (loan.status !== 'pending') return res.status(400).json({ error: `Loan cannot be rejected — current status is '${loan.status}'` });
+
+    await db.prepare("UPDATE loans SET status = 'rejected', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
       .run(req.params.id);
     res.json({ message: 'Loan rejected' });
   } catch (err) {

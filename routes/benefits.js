@@ -61,9 +61,50 @@ router.post('/request', authenticateToken, [
   const db = getDb();
   const userId = req.user.id;
   const { amount, reason } = req.body;
+  const requestedAmount = parseFloat(amount);
 
   try {
-    // Check if there's already a pending request from this user
+    // ── Guard: amount must not exceed revised accrued benefit ─────────────────
+    // Contributions
+    const contribRow = await db.prepare(
+      'SELECT COALESCE(SUM(amount),0) AS total FROM monthly_contributions WHERE user_id=?'
+    ).get(userId);
+    const contributions = parseFloat(contribRow.total) || 0;
+
+    // Benefits already withdrawn
+    const bwRow = await db.prepare(
+      'SELECT COALESCE(SUM(amount),0) AS total FROM benefits_withdrawn WHERE user_id=?'
+    ).get(userId);
+    const benefitsWithdrawn = parseFloat(bwRow.total) || 0;
+
+    // Loan balance (principal + interest - repayments)
+    const loanRows = await db.prepare(
+      'SELECT amount_disbursed, interest_rate FROM loans WHERE user_id=? AND status IN (\'active\',\'closed\')'
+    ).all(userId);
+    const repayRows = await db.prepare(
+      'SELECT loan_id, SUM(amount) AS total FROM loan_repayments WHERE user_id=? AND type=\'recovery\' GROUP BY loan_id'
+    ).all(userId);
+    const repayMap = {};
+    repayRows.forEach(r => { repayMap[r.loan_id] = parseFloat(r.total) || 0; });
+    let loanBalance = 0;
+    loanRows.forEach(l => {
+      const rate = l.interest_rate || 0;
+      const ratePercent = rate < 1 ? rate * 100 : rate;
+      const totalOwed = l.amount_disbursed * (1 + ratePercent / 100);
+      loanBalance += Math.max(0, totalOwed - (repayMap[l.id] || 0));
+    });
+
+    const accruedBenefit    = Math.max(0, contributions - benefitsWithdrawn);
+    const revisedAccrued    = accruedBenefit - loanBalance;
+
+    if (requestedAmount > revisedAccrued) {
+      return res.status(400).json({
+        error: `Requested amount (${requestedAmount.toFixed(2)}) exceeds your revised accrued benefit (${revisedAccrued.toFixed(2)}).`,
+        revised_accrued: revisedAccrued
+      });
+    }
+
+    // ── Guard: only one pending request at a time ─────────────────────────────
     const existing = await db.prepare(
       "SELECT id FROM benefit_requests WHERE user_id = ? AND status = 'pending'"
     ).get(userId);
@@ -74,7 +115,7 @@ router.post('/request', authenticateToken, [
     const result = await db.prepare(`
       INSERT INTO benefit_requests (user_id, amount, reason)
       VALUES (?, ?, ?)
-    `).run(userId, parseFloat(amount), reason.trim());
+    `).run(userId, requestedAmount, reason.trim());
 
     res.status(201).json({ id: result.lastInsertRowid, message: 'Benefit withdrawal request submitted successfully' });
   } catch (err) {

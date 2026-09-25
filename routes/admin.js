@@ -614,72 +614,6 @@ router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
   }
 });
 
-// POST /api/admin/staff/:id/test-password - Test if a password matches for a user
-router.post('/staff/:id/test-password', [
-  body('password').notEmpty()
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
-  const db = getDb();
-  const { password } = req.body;
-
-  try {
-    const user = await db.get('SELECT id, email, password FROM users WHERE id = ?', [req.params.id]);
-    
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-
-    // Check if password is NULL
-    if (!user.password) {
-      return res.json({ 
-        match: false, 
-        error: 'User has NULL password - needs to be reset',
-        hasPassword: false
-      });
-    }
-
-    const passwordMatch = bcrypt.compareSync(password, user.password);
-    
-    res.json({
-      email: user.email,
-      password_matches: passwordMatch,
-      test_password_length: password.length,
-      hash_length: user.password.length
-    });
-  } catch (err) {
-    console.error('Test password error:', err);
-    res.status(500).json({ error: 'Server error: ' + err.message });
-  }
-});
-
-// GET /api/admin/staff/:id/verify - Debug endpoint to verify staff credentials
-router.get('/staff/:id/verify', async (req, res) => {
-  const db = getDb();
-  try {
-    const user = await db.get('SELECT id, email, staff_number, password, is_active, must_change_password FROM users WHERE id = ?', [req.params.id]);
-    
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
-    
-    // Return user info without the actual password hash
-    res.json({
-      id: user.id,
-      email: user.email,
-      staff_number: user.staff_number,
-      is_active: user.is_active,
-      must_change_password: user.must_change_password,
-      password_hash_length: user.password ? user.password.length : 0,
-      password_starts_with: user.password ? user.password.substring(0, 7) : 'none'
-    });
-  } catch (err) {
-    console.error('Verify user error:', err);
-    res.status(500).json({ error: 'Server error: ' + err.message });
-  }
-});
-
 // PUT /api/admin/staff/:id  – update staff
 router.put('/staff/:id', [
   body('surname').optional({ checkFalsy: true }).notEmpty().trim(),
@@ -793,18 +727,18 @@ router.put('/staff/:id/reset-password', [
   try {
     const { new_password } = req.body;
     const userId = req.params.id;
-    
+
+    // Verify user exists and is not an admin-role account
+    const user = await db.prepare('SELECT id, role FROM users WHERE id = ?').get(userId);
+    if (!user) return res.status(404).json({ error: 'Staff member not found' });
+    if (user.role === 'admin') return res.status(403).json({ error: 'Cannot reset admin account passwords via this endpoint. Use admin account management instead.' });
+
     // Hash the password
     const hash = bcrypt.hashSync(new_password, 12);
-    
-    // Simple direct query
-    if (process.env.DATABASE_URL) {
-      // PostgreSQL
-      await db.run('UPDATE users SET password = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [hash, userId]);
-    } else {
-      // SQLite
-      await db.run("UPDATE users SET password = ?, updated_at = datetime('now') WHERE id = ?", [hash, userId]);
-    }
+
+    await db.prepare(
+      `UPDATE users SET password = ?, must_change_password = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+    ).run(hash, userId);
 
     res.json({ message: 'Password reset successfully' });
   } catch (err) {
