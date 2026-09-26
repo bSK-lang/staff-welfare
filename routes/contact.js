@@ -2,19 +2,18 @@ const express = require('express');
 const router = express.Router();
 const { getDb, adaptQuery, usePostgres } = require('../database/db-adapter');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
+const { validate } = require('../middleware/validate.js');
+const {
+  contactSubmitSchema,
+  contactUpdateStatusSchema,
+  idParamSchema,
+} = require('../schemas/index.js');
 
 // Submit contact form (public endpoint)
-router.post('/submit', async (req, res) => {
+router.post('/submit', validate(contactSubmitSchema), async (req, res) => {
+  const { fullName, email, phone, subject, message } = req.body;
+  const db = getDb();
   try {
-    const { fullName, email, phone, subject, message } = req.body;
-
-    // Validation
-    if (!fullName || !email || !subject || !message) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-
-    const db = getDb();
-    
     if (usePostgres) {
       // PostgreSQL: use RETURNING to get the ID
       const query = adaptQuery(
@@ -109,14 +108,10 @@ router.get('/messages/stats', authenticateToken, requireAdmin, async (req, res) 
 });
 
 // Update message status (admin only)
-router.patch('/messages/:id/status', authenticateToken, requireAdmin, async (req, res) => {
+router.patch('/messages/:id/status', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(contactUpdateStatusSchema), async (req, res) => {
   try {
     const { id } = req.params;
     const { status, adminNotes } = req.body;
-
-    if (!['unread', 'read', 'replied', 'archived'].includes(status)) {
-      return res.status(400).json({ error: 'Invalid status' });
-    }
 
     const db = getDb();
     
@@ -146,7 +141,7 @@ router.patch('/messages/:id/status', authenticateToken, requireAdmin, async (req
 });
 
 // Delete message (admin only)
-router.delete('/messages/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.delete('/messages/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   try {
     const { id } = req.params;
     const db = getDb();

@@ -1,22 +1,20 @@
 const express = require('express');
 const router = express.Router();
-const { body, validationResult } = require('express-validator');
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
+const { validate } = require('../middleware/validate.js');
+const {
+  benefitWithdrawSchema,
+  benefitRequestSchema,
+  benefitReviewSchema,
+  idParamSchema,
+} = require('../schemas/index.js');
 const { sendBenefitDecisionNotification } = require('../services/emailService.js');
 
 // ─── Benefit Withdrawals (admin-recorded) ────────────────────────────────────
 
 // POST /api/benefits — admin directly records a completed withdrawal
-router.post('/', authenticateToken, requireAdmin, [
-  body('user_id').isInt({ min: 1 }),
-  body('amount').isFloat({ min: 0.01 }),
-  body('month').matches(/^\d{4}-\d{2}$/),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
-  const db = getDb();
+router.post('/', authenticateToken, requireAdmin, validate(benefitWithdrawSchema), async (req, res) => {
   const { user_id, amount, month, notes } = req.body;
 
   try {
@@ -36,7 +34,7 @@ router.post('/', authenticateToken, requireAdmin, [
 });
 
 // DELETE /api/benefits/:id — admin deletes a withdrawal record
-router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   try {
     const result = await db.prepare('DELETE FROM benefits_withdrawn WHERE id = ?').run(req.params.id);
@@ -51,13 +49,7 @@ router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
 // ─── Benefit Requests (staff-initiated workflow) ──────────────────────────────
 
 // POST /api/benefits/request — staff submits a benefit withdrawal request
-router.post('/request', authenticateToken, [
-  body('amount').isFloat({ min: 0.01 }),
-  body('reason').trim().notEmpty().withMessage('Reason is required'),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.post('/request', authenticateToken, validate(benefitRequestSchema), async (req, res) => {
   const db = getDb();
   const userId = req.user.id;
   const { amount, reason } = req.body;
@@ -243,12 +235,7 @@ router.get('/requests/my', authenticateToken, async (req, res) => {
 });
 
 // PUT /api/benefits/requests/:id — admin approves or rejects a request
-router.put('/requests/:id', authenticateToken, requireAdmin, [
-  body('action').isIn(['approve', 'reject']).withMessage('Action must be approve or reject'),
-  body('admin_notes').optional().trim(),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+router.put('/requests/:id', authenticateToken, requireAdmin, validate(benefitReviewSchema), async (req, res) => {
 
   const db = getDb();
   const requestId = parseInt(req.params.id);
@@ -310,7 +297,7 @@ router.put('/requests/:id', authenticateToken, requireAdmin, [
 });
 
 // DELETE /api/benefits/requests/:id — admin deletes a benefit request
-router.delete('/requests/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.delete('/requests/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   try {
     const result = await db.prepare('DELETE FROM benefit_requests WHERE id = ?').run(req.params.id);

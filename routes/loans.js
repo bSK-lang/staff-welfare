@@ -1,9 +1,16 @@
 const express = require('express');
 const router = express.Router();
-const { body, validationResult } = require('express-validator');
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
 const { sendLoanApprovalNotification } = require('../services/emailService.js');
+const { validate } = require('../middleware/validate.js');
+const {
+  loanCreateSchema,
+  loanApproveSchema,
+  loanRepaymentSchema,
+  loanEditSchema,
+  idParamSchema,
+} = require('../schemas/index.js');
 
 // GET /api/loans/:userId - get all loans for a user
 router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
@@ -99,16 +106,7 @@ router.get('/:userId/:loanId/repayments', authenticateToken, requireOwnerOrAdmin
 });
 
 // POST /api/loans - staff applies / admin creates a loan
-router.post('/', authenticateToken, [
-  body('user_id').isInt({ min: 1 }),
-  body('category_id').isInt({ min: 1, max: 9 }),
-  body('amount_disbursed').isFloat({ min: 0.01 }),
-  body('interest_rate').optional().isFloat({ min: 0 }),
-  body('loan_term_months').isInt({ min: 1 }),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.post('/', authenticateToken, validate(loanCreateSchema), async (req, res) => {
   const db = getDb();
   let { user_id, category_id, amount_disbursed, interest_rate, loan_term_months, notes } = req.body;
 
@@ -160,14 +158,7 @@ router.post('/', authenticateToken, [
 });
 
 // PUT /api/loans/:id/approve - admin approves a loan and sets interest rate
-router.put('/:id/approve', authenticateToken, requireAdmin, [
-  body('interest_rate').isFloat({ min: 0 }).withMessage('Interest rate must be a positive number')
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return res.status(400).json({ errors: errors.array() });
-  }
-
+router.put('/:id/approve', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(loanApproveSchema), async (req, res) => {
   const db = getDb();
   const { interest_rate } = req.body;
 
@@ -267,14 +258,7 @@ router.put('/:id/reject', authenticateToken, requireAdmin, async (req, res) => {
 });
 
 // POST /api/loans/:id/repayment - admin records repayment
-router.post('/:id/repayment', authenticateToken, requireAdmin, [
-  body('amount').isFloat({ min: 0.01 }),
-  body('type').isIn(['recovery', 'refund']),
-  body('month').matches(/^\d{4}-\d{2}$/),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(loanRepaymentSchema), async (req, res) => {
   const db = getDb();
   
   try {
@@ -320,14 +304,7 @@ router.get('/categories/all', authenticateToken, async (req, res) => {
 });
 
 // PUT /api/loans/:id/edit - admin edits loan amount, interest rate and term
-router.put('/:id/edit', authenticateToken, requireAdmin, [
-  body('amount_disbursed').isFloat({ min: 0.01 }),
-  body('interest_rate').isFloat({ min: 0 }),
-  body('loan_term_months').isInt({ min: 1 }),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(loanEditSchema), async (req, res) => {
   const db = getDb();
   const loanId = parseInt(req.params.id);
   const { amount_disbursed, interest_rate, loan_term_months } = req.body;
@@ -358,7 +335,7 @@ router.put('/:id/edit', authenticateToken, requireAdmin, [
 });
 
 // DELETE /api/loans/:id - admin deletes a loan (and associated repayments)
-router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   const loanId = parseInt(req.params.id);
   

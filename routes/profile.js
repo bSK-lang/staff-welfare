@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const { body, validationResult } = require('express-validator');
 const multer = require('multer');
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireOwnerOrAdmin } = require('../middleware/auth.js');
+const { validate } = require('../middleware/validate.js');
+const { profileUpdateSchema, userIdParamSchema } = require('../schemas/index.js');
 
 // Configure multer for in-memory storage (base64)
 const upload = multer({
@@ -50,19 +51,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 });
 
 // PUT /api/profile/:userId
-router.put('/:userId', authenticateToken, requireOwnerOrAdmin, [
-  body('first_name').optional().trim(),
-  body('surname').notEmpty().trim(),
-  body('other_names').notEmpty().trim().withMessage('Other names are required'),
-  body('phone').optional().trim(),
-  body('next_of_kin').optional().trim(),
-  body('next_of_kin_contact').optional().trim(),
-  body('beneficiaries').optional().isArray({ max: 4 })
-    .withMessage('Maximum 4 beneficiaries allowed'),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.put('/:userId', authenticateToken, requireOwnerOrAdmin, validate(userIdParamSchema, 'params'), validate(profileUpdateSchema), async (req, res) => {
   const db = getDb();
   const userId = parseInt(req.params.userId);
   const { first_name, surname, other_names, phone, next_of_kin, next_of_kin_contact, beneficiaries } = req.body;

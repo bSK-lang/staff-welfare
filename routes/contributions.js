@@ -1,10 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const { body, validationResult } = require('express-validator');
 const multer = require('multer');
 const xlsx = require('xlsx');
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
+const { validate } = require('../middleware/validate.js');
+const { contributionCreateSchema, idParamSchema } = require('../schemas/index.js');
 
 // Configure multer for file uploads
 const upload = multer({ 
@@ -46,20 +47,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 });
 
 // POST /api/contributions - admin adds a contribution
-router.post('/', authenticateToken, requireAdmin, [
-  body('user_id').isInt({ min: 1 }).withMessage('Valid user ID is required'),
-  body('amount').isFloat({ min: 0.01 }).withMessage('Amount must be greater than 0'),
-  body('month').matches(/^\d{4}-\d{2}$/).withMessage('Month format must be YYYY-MM (e.g., 2026-09)'),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    console.log('Validation errors:', errors.array());
-    return res.status(400).json({ 
-      error: errors.array()[0].msg,
-      errors: errors.array() 
-    });
-  }
-
+router.post('/', authenticateToken, requireAdmin, validate(contributionCreateSchema), async (req, res) => {
   const db = getDb();
   const { user_id, amount, month, notes } = req.body;
 
@@ -87,7 +75,7 @@ router.post('/', authenticateToken, requireAdmin, [
 });
 
 // DELETE /api/contributions/:id - admin removes a contribution
-router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   try {
     const result = await db.run('DELETE FROM monthly_contributions WHERE id = ?', [req.params.id]);

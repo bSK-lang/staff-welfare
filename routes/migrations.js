@@ -1,6 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { getDb } = require('../database/db-adapter.js');
+const { authenticateToken, requireAdmin } = require('../middleware/auth.js');
+
+// All migration endpoints require admin authentication — DDL mutations must never be public
+router.use(authenticateToken, requireAdmin);
 
 // POST /api/migrations/add-otp-columns - Add OTP columns to users table
 router.post('/add-otp-columns', async (req, res) => {

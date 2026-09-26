@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const { body, validationResult } = require('express-validator');
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
+const { validate } = require('../middleware/validate.js');
+const { overheadCreateSchema, idParamSchema } = require('../schemas/index.js');
 
 // GET /api/overheads/:userId
 router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
@@ -38,17 +39,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 });
 
 // POST /api/overheads
-router.post('/', authenticateToken, requireAdmin, [
-  body('user_id').isInt({ min: 1 }),
-  body('scope').isIn(['individual', 'group']),
-  body('type').isIn(['purchases', 'donations', 'loss']),
-  body('amount').isFloat({ min: 0.01 }),
-  body('month').matches(/^\d{4}-\d{2}$/),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
-  const db = getDb();
+router.post('/', authenticateToken, requireAdmin, validate(overheadCreateSchema), async (req, res) => {
   const { user_id, scope, type, amount, month, description } = req.body;
 
   try {
@@ -68,7 +59,7 @@ router.post('/', authenticateToken, requireAdmin, [
 });
 
 // DELETE /api/overheads/:id
-router.delete('/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   try {
     const result = await db.prepare('DELETE FROM overheads WHERE id = ?').run(req.params.id);

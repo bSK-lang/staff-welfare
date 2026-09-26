@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { getDb } = require('../database/db-adapter.js');
+const { validate } = require('../middleware/validate.js');
+const { applicationCreateSchema } = require('../schemas/index.js');
 
 // Generate unique reference number
 function generateReferenceNumber() {
@@ -10,57 +12,16 @@ function generateReferenceNumber() {
 }
 
 // POST /api/applications - Submit new membership application
-router.post('/', async (req, res) => {
-  console.log('📝 Application submission received');
-  
+router.post('/', validate(applicationCreateSchema), async (req, res) => {
   try {
     const {
-      surname,
-      otherNames,
-      dob,
-      gender,
-      phone,
-      email,
-      nokName,
-      nokPhone,
-      nokRelationship,
-      employeeId,
-      department,
-      jobTitle,
-      employmentType,
-      employmentDate,
-      supervisorName,
-      supervisorEmail,
-      monthlyContribution,
-      deductionStartMonth
+      surname, otherNames, dob, gender, phone, email,
+      nokName, nokPhone, nokRelationship,
+      employeeId, department, jobTitle, employmentType, employmentDate,
+      supervisorName, supervisorEmail,
+      monthlyContribution, deductionStartMonth
     } = req.body;
 
-    console.log('📋 Application data:', { email, employeeId, surname, otherNames });
-
-    // Validation
-    if (!surname || !otherNames || !dob || !gender || !phone || !email ||
-        !nokName || !nokPhone || !nokRelationship ||
-        !employeeId || !department || !jobTitle || !employmentType || !employmentDate ||
-        !monthlyContribution || !deductionStartMonth) {
-      console.log('❌ Validation failed: missing required fields');
-      return res.status(400).json({ error: 'All required fields must be provided' });
-    }
-
-    // Email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      console.log('❌ Validation failed: invalid email');
-      return res.status(400).json({ error: 'Invalid email address' });
-    }
-    
-    // Validate supervisor email if provided
-    if (supervisorEmail && !emailRegex.test(supervisorEmail)) {
-      console.log('❌ Validation failed: invalid supervisor email');
-      return res.status(400).json({ error: 'Invalid supervisor email address' });
-    }
-
-    console.log('🔍 Checking for existing application...');
-    
     // Check if email or employee ID already exists
     const db = getDb();
     const existing = await db.get(

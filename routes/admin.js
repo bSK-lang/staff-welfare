@@ -1,6 +1,5 @@
 const express = require('express');
 const router = express.Router();
-const { body, validationResult } = require('express-validator');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const multer = require('multer');
@@ -8,6 +7,25 @@ const xlsx = require('xlsx');
 const { getDb, adaptQuery } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin } = require('../middleware/auth.js');
 const { sendAdminPrivilegesGranted } = require('../services/emailService.js');
+const { validate } = require('../middleware/validate.js');
+const { z } = require('zod');
+const {
+  adminCreateSchema,
+  adminFromStaffSchema,
+  adminProfileUpdateSchema,
+  adminSettingSchema,
+  staffCreateSchema,
+  staffUpdateSchema,
+  staffResetPasswordSchema,
+  staffChangeRoleSchema,
+  distributeInterestSchema,
+  interestAllocationsQuerySchema,
+  applicationRejectSchema,
+  applicationQuerySchema,
+  breakdownQuerySchema,
+  idParamSchema,
+  staffIdParamSchema,
+} = require('../schemas/index.js');
 
 // Configure multer for file uploads
 const upload = multer({ 
@@ -161,16 +179,7 @@ router.get('/admins', async (req, res) => {
 });
 
 // POST /api/admin/admins - Create new admin account
-router.post('/admins', [
-  body('username').notEmpty().trim().isLength({ min: 3 }),
-  body('email').isEmail(),
-  body('full_name').notEmpty().trim(),
-  body('password').notEmpty().isLength({ min: 6 }),
-  body('linked_staff_id').optional().isInt(),
-  body('require_password_change').optional().isBoolean()
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+router.post('/admins', validate(adminCreateSchema), async (req, res) => {
 
   const db = getDb();
   const { username, email, full_name, password, linked_staff_id, require_password_change } = req.body;
@@ -247,12 +256,7 @@ router.post('/admins', [
 });
 
 // POST /api/admin/admins/from-staff/:staffId - Create admin account from existing staff
-router.post('/admins/from-staff/:staffId', [
-  body('username').notEmpty().trim().isLength({ min: 3 }),
-  body('password').notEmpty().isLength({ min: 6 })
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+router.post('/admins/from-staff/:staffId', validate(staffIdParamSchema, 'params'), validate(adminFromStaffSchema), async (req, res) => {
 
   const { staffId } = req.params;
   const { username, password } = req.body;
@@ -420,30 +424,11 @@ router.get('/staff', async (req, res) => {
 });
 
 // POST /api/admin/staff  – create staff account
-router.post('/staff', [
-  body('staff_number').notEmpty().trim(),
-  body('email').trim(),
-  body('surname').notEmpty().trim(),
-  body('other_names').notEmpty().trim(),
-  body('monthly_contribution').optional().isFloat({ min: 0 }),
-  body('deduction_start_month').optional().matches(/^\d{4}-\d{2}$/),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.post('/staff', validate(staffCreateSchema), async (req, res) => {
   const db = getDb();
-  const { 
-    staff_number, 
-    staff_school_id, 
-    email, 
-    first_name, 
-    surname, 
-    other_names, 
-    phone, 
-    next_of_kin, 
-    next_of_kin_contact,
-    monthly_contribution,
-    deduction_start_month
+  const {
+    staff_number, staff_school_id, email, first_name, surname, other_names,
+    phone, next_of_kin, next_of_kin_contact, monthly_contribution, deduction_start_month
   } = req.body;
 
   try {
@@ -615,36 +600,12 @@ router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
 });
 
 // PUT /api/admin/staff/:id  – update staff
-router.put('/staff/:id', [
-  body('surname').optional({ checkFalsy: true }).notEmpty().trim(),
-  body('other_names').optional({ checkFalsy: true }).notEmpty().trim(),
-  body('email').optional({ checkFalsy: true }).trim(),
-  body('monthly_contribution').optional({ nullable: true }).isFloat({ min: 0 }),
-  body('deduction_start_month').optional({ nullable: true, checkFalsy: true }).custom((value) => {
-    if (!value) return true; // Allow empty/null
-    if (!/^\d{4}-\d{2}$/.test(value)) {
-      throw new Error('Deduction start month must be in YYYY-MM format');
-    }
-    return true;
-  }),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.put('/staff/:id', validate(idParamSchema, 'params'), validate(staffUpdateSchema), async (req, res) => {
   const db = getDb();
-  const { 
-    first_name, 
-    surname, 
-    other_names, 
-    phone, 
-    account_number, 
-    next_of_kin, 
-    next_of_kin_contact,
-    email,
-    staff_number,
-    staff_school_id,
-    monthly_contribution,
-    deduction_start_month
+  const {
+    first_name, surname, other_names, phone, account_number,
+    next_of_kin, next_of_kin_contact, email, staff_number,
+    staff_school_id, monthly_contribution, deduction_start_month
   } = req.body;
 
   try {
@@ -717,11 +678,7 @@ router.put('/staff/:id/toggle', async (req, res) => {
 });
 
 // PUT /api/admin/staff/:id/reset-password
-router.put('/staff/:id/reset-password', [
-  body('new_password').isLength({ min: 6 }),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+router.put('/staff/:id/reset-password', validate(idParamSchema, 'params'), validate(staffResetPasswordSchema), async (req, res) => {
 
   const db = getDb();
   try {
@@ -748,11 +705,7 @@ router.put('/staff/:id/reset-password', [
 });
 
 // PUT /api/admin/staff/:id/change-role - change user role between admin and staff
-router.put('/staff/:id/change-role', [
-  body('new_role').isIn(['admin', 'staff'])
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+router.put('/staff/:id/change-role', validate(idParamSchema, 'params'), validate(staffChangeRoleSchema), async (req, res) => {
 
   const db = getDb();
   const { new_role } = req.body;
@@ -1070,11 +1023,7 @@ router.get('/settings', async (req, res) => {
 });
 
 // PUT /api/admin/settings/:key
-router.put('/settings/:key', [
-  body('value').notEmpty(),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+router.put('/settings/:key', validate(adminSettingSchema), async (req, res) => {
 
   const db = getDb();
   try {
@@ -1090,11 +1039,7 @@ router.put('/settings/:key', [
 });
 
 // PUT /api/admin/profile/:id - Update admin email/password
-router.put('/profile/:id', [
-  body('current_password').notEmpty(),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+router.put('/profile/:id', validate(idParamSchema, 'params'), validate(adminProfileUpdateSchema), async (req, res) => {
 
   const { current_password, new_email, new_password } = req.body;
   const userId = parseInt(req.params.id);
@@ -1217,12 +1162,7 @@ router.post('/fix-null-passwords', async (req, res) => {
 });
 
 // POST /api/admin/check-user-password - Check if a user's password is set correctly
-router.post('/check-user-password', [
-  body('email').isEmail()
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.post('/check-user-password', validate(z.object({ email: z.string().email() })), async (req, res) => {
   const db = getDb();
   const { email } = req.body;
   
@@ -1263,10 +1203,10 @@ router.post('/check-user-password', [
 });
 
 // GET /api/admin/breakdown?year=2026 — monthly breakdown for all summary card metrics
-router.get('/breakdown', authenticateToken, requireAdmin, async (req, res) => {
+router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuerySchema, 'query'), async (req, res) => {
   const db  = getDb();
   const { usePostgres } = require('../database/db-adapter.js');
-  const year = parseInt(req.query.year) || new Date().getFullYear();
+  const year = req.query.year || new Date().getFullYear();
 
   // Date truncation expression — SQLite vs PostgreSQL
   const monthExpr = usePostgres
@@ -1352,7 +1292,7 @@ router.get('/breakdown', authenticateToken, requireAdmin, async (req, res) => {
 // ── Membership Applications Management ───────────────────────────────────────
 
 // GET /api/admin/applications - Get all membership applications
-router.get('/applications', async (req, res) => {
+router.get('/applications', validate(applicationQuerySchema, 'query'), async (req, res) => {
   const db = getDb();
   try {
     const { status } = req.query;
@@ -1626,12 +1566,7 @@ router.put('/applications/:id/approve', async (req, res) => {
 });
 
 // PUT /api/admin/applications/:id/reject - Reject application
-router.put('/applications/:id/reject', [
-  body('rejection_reason').notEmpty().trim()
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.put('/applications/:id/reject', validate(idParamSchema, 'params'), validate(applicationRejectSchema), async (req, res) => {
   const db = getDb();
   const { rejection_reason } = req.body;
   
@@ -1757,15 +1692,7 @@ router.get('/overheads/all', async (req, res) => {
 // Distributes last month's net returns (Returns on Investment - All Overheads)
 // proportionally to each staff member based on their contribution balance × dividend per share.
 // Guarded: same period cannot be distributed twice.
-router.post('/distribute-interest', [
-  body('period')
-    .optional()
-    .matches(/^\d{4}-\d{2}$/)
-    .withMessage('period must be YYYY-MM format'),
-], async (req, res) => {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
-
+router.post('/distribute-interest', validate(distributeInterestSchema), async (req, res) => {
   const db = getDb();
   const { usePostgres } = require('../database/db-adapter.js');
 
@@ -1939,7 +1866,7 @@ router.post('/distribute-interest', [
 // GET /api/admin/interest-allocations
 // Returns all interest allocation records.
 // Query params: ?period=YYYY-MM  &search=keyword
-router.get('/interest-allocations', async (req, res) => {
+router.get('/interest-allocations', validate(interestAllocationsQuerySchema, 'query'), async (req, res) => {
   const db = getDb();
   const { period, search } = req.query;
 
