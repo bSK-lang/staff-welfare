@@ -1872,10 +1872,11 @@ function toggleSidebar() {
 
 // Close sidebar when clicking overlay
 window.addEventListener('DOMContentLoaded', () => {
-  // Load pending loans count for sidebar badge
-  loadPendingLoans();
-  // Load pending benefit requests count for sidebar badge
-  try { loadBenefitRequests(); } catch(e) { console.warn('Benefit requests not loaded:', e); }
+  // Delay badge loads to allow DB warm-up on cold starts
+  setTimeout(() => {
+    loadPendingLoans();
+    try { loadBenefitRequests(); } catch(e) { console.warn('Benefit requests not loaded:', e); }
+  }, 3000);
   
   document.getElementById('sidebar').addEventListener('click', (e) => {
     if (e.target.id === 'sidebar' || e.target.classList.contains('sidebar')) {
@@ -4750,7 +4751,8 @@ document.addEventListener('click', (e) => {
 });
 
 // -- Init --------------------------------------------------------------------
-loadDashboard();
+// loadDashboard and loadStaffOptions are triggered by showSection() in the
+// auth block above — no need to call them again here.
 loadStaffOptions();
 
 // -- Membership Applications -------------------------------------------------
@@ -5056,9 +5058,9 @@ async function deleteApplication(id, referenceNumber) {
   }
 }
 
-// Update badge on page load
-updateApplicationsBadge();
-setInterval(updateApplicationsBadge, 60000); // Update every minute
+// Update badge on page load — delayed to allow DB warm-up on cold starts
+setTimeout(updateApplicationsBadge, 3000);
+setInterval(updateApplicationsBadge, 60000);
 
 // -- Contact Messages ------------------------------------------------------
 let currentContactFilter = 'all';
@@ -5260,9 +5262,9 @@ async function updateContactMessagesBadge() {
   }
 }
 
-// Update badge on page load
-updateContactMessagesBadge();
-setInterval(updateContactMessagesBadge, 60000); // Update every minute
+// Update badge on page load — delayed to allow DB warm-up on cold starts
+setTimeout(updateContactMessagesBadge, 3000);
+setInterval(updateContactMessagesBadge, 60000);
 
 // -- Phone Number Prefix Handler --------------------------------------------
 (function initPhonePrefix() {
