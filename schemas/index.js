@@ -62,8 +62,8 @@ const authChangePasswordSchema = z.object({
 
 const authSendOtpSchema = z.object({
   email:    emailStr,
-  staffId:  nonEmptyStr.max(100),
-  welfareId: nonEmptyStr.max(100),
+  staffId:  z.string().min(1).max(100),
+  welfareId: z.string().min(1).max(100),
 });
 
 const authResetPasswordSchema = z.object({
@@ -77,19 +77,19 @@ const authResetPasswordSchema = z.object({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const beneficiarySchema = z.object({
-  full_name:    nonEmptyStr.max(255),
-  relationship: optionalStr.max(100),
-  phone:        optionalStr.max(30),
+  full_name:    z.string().min(1).max(255),
+  relationship: z.string().max(100).optional(),
+  phone:        z.string().max(30).optional(),
   share_percent: z.coerce.number().min(0).max(100),
 });
 
 const profileUpdateSchema = z.object({
-  first_name:          optionalStr.max(100),
-  surname:             nonEmptyStr.max(100),
-  other_names:         nonEmptyStr.max(100),
-  phone:               optionalStr.max(30),
-  next_of_kin:         optionalStr.max(255),
-  next_of_kin_contact: optionalStr.max(30),
+  first_name:          z.string().max(100).optional(),
+  surname:             z.string().min(1).max(100),
+  other_names:         z.string().min(1).max(100),
+  phone:               z.string().max(30).optional(),
+  next_of_kin:         z.string().max(255).optional(),
+  next_of_kin_contact: z.string().max(30).optional(),
   beneficiaries:       z.array(beneficiarySchema).max(4).optional(),
 });
 
@@ -152,7 +152,7 @@ const benefitRequestSchema = z.object({
 
 const benefitReviewSchema = z.object({
   action:      z.enum(['approve', 'reject']),
-  admin_notes: optionalStr.max(1000),
+  admin_notes: z.string().max(1000).optional(),
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -173,30 +173,30 @@ const overheadCreateSchema = z.object({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const staffCreateSchema = z.object({
-  staff_number:          nonEmptyStr.max(50),
+  staff_number:          z.string().min(1).max(50),
   email:                 emailStr,
-  surname:               nonEmptyStr.max(100),
-  other_names:           nonEmptyStr.max(100),
-  first_name:            optionalStr.max(100),
-  staff_school_id:       optionalStr.max(50),
-  phone:                 optionalStr.max(30),
-  next_of_kin:           optionalStr.max(255),
-  next_of_kin_contact:   optionalStr.max(30),
+  surname:               z.string().min(1).max(100),
+  other_names:           z.string().min(1).max(100),
+  first_name:            z.string().max(100).optional(),
+  staff_school_id:       z.string().max(50).optional(),
+  phone:                 z.string().max(30).optional(),
+  next_of_kin:           z.string().max(255).optional(),
+  next_of_kin_contact:   z.string().max(30).optional(),
   monthly_contribution:  z.coerce.number().min(0).optional(),
   deduction_start_month: monthStr.optional(),
 });
 
 const staffUpdateSchema = z.object({
-  staff_number:          optionalStr.max(50),
+  staff_number:          z.string().max(50).optional(),
   email:                 emailStr.optional(),
-  surname:               optionalStr.max(100),
-  other_names:           optionalStr.max(100),
-  first_name:            optionalStr.max(100),
-  staff_school_id:       optionalStr.max(50),
-  phone:                 optionalStr.max(30),
-  account_number:        optionalStr.max(50),
-  next_of_kin:           optionalStr.max(255),
-  next_of_kin_contact:   optionalStr.max(30),
+  surname:               z.string().max(100).optional(),
+  other_names:           z.string().max(100).optional(),
+  first_name:            z.string().max(100).optional(),
+  staff_school_id:       z.string().max(50).optional(),
+  phone:                 z.string().max(30).optional(),
+  account_number:        z.string().max(50).optional(),
+  next_of_kin:           z.string().max(255).optional(),
+  next_of_kin_contact:   z.string().max(30).optional(),
   monthly_contribution:  z.coerce.number().min(0).nullable().optional(),
   deduction_start_month: monthStr.nullable().optional(),
 });
@@ -214,9 +214,9 @@ const staffChangeRoleSchema = z.object({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const adminCreateSchema = z.object({
-  username:                nonEmptyStr.min(3).max(50).trim(),
+  username:                z.string().min(3).max(50).trim(),
   email:                   emailStr,
-  full_name:               nonEmptyStr.max(255).trim(),
+  full_name:               z.string().min(1).max(255).trim(),
   password:                passwordStr,
   linked_staff_id:         positiveInt.optional(),
   require_password_change: z.boolean().optional(),
@@ -258,21 +258,21 @@ const interestAllocationsQuerySchema = z.object({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const applicationCreateSchema = z.object({
-  surname:              nonEmptyStr.max(100),
-  otherNames:           nonEmptyStr.max(100),
+  surname:              z.string().min(1).max(100),
+  otherNames:           z.string().min(1).max(100),
   dob:                  z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date of birth must be YYYY-MM-DD'),
   gender:               z.enum(['Male', 'Female', 'Other', 'Prefer not to say']),
   phone:                z.string().min(7).max(30),
   email:                emailStr,
-  nokName:              nonEmptyStr.max(255),
+  nokName:              z.string().min(1).max(255),
   nokPhone:             z.string().min(7).max(30),
-  nokRelationship:      nonEmptyStr.max(100),
-  employeeId:           nonEmptyStr.max(100),
-  department:           nonEmptyStr.max(100),
-  jobTitle:             nonEmptyStr.max(100),
+  nokRelationship:      z.string().min(1).max(100),
+  employeeId:           z.string().min(1).max(100),
+  department:           z.string().min(1).max(100),
+  jobTitle:             z.string().min(1).max(100),
   employmentType:       z.enum(['Full-time', 'Part-time', 'Contract', 'Temporary']),
   employmentDate:       z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Employment date must be YYYY-MM-DD'),
-  supervisorName:       optionalStr.max(255),
+  supervisorName:       z.string().max(255).optional(),
   supervisorEmail:      emailStr.optional().or(z.literal('')),
   monthlyContribution:  z.coerce.number().min(1, 'Monthly contribution must be greater than 0'),
   deductionStartMonth:  monthStr,
@@ -283,7 +283,7 @@ const applicationCreateSchema = z.object({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const applicationRejectSchema = z.object({
-  rejection_reason: nonEmptyStr.max(1000).trim(),
+  rejection_reason: z.string().min(1).max(1000).trim(),
 });
 
 const applicationQuerySchema = z.object({
@@ -295,16 +295,16 @@ const applicationQuerySchema = z.object({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const contactSubmitSchema = z.object({
-  fullName: nonEmptyStr.max(255).trim(),
+  fullName: z.string().min(1).max(255).trim(),
   email:    emailStr,
-  phone:    optionalStr.max(30),
-  subject:  nonEmptyStr.max(255).trim(),
+  phone:    z.string().max(30).optional(),
+  subject:  z.string().min(1).max(255).trim(),
   message:  z.string().min(1, 'Message is required').max(5000).trim(),
 });
 
 const contactUpdateStatusSchema = z.object({
   status:     z.enum(['unread', 'read', 'replied', 'archived']),
-  adminNotes: optionalStr.max(2000),
+  adminNotes: z.string().max(2000).optional(),
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
