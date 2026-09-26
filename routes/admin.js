@@ -1921,3 +1921,117 @@ router.get('/interest-allocations', validate(interestAllocationsQuerySchema, 'qu
 });
 
 module.exports = router;
+
+// ── MFA (TOTP) ───────────────────────────────────────────────────────────────
+const speakeasy = require('speakeasy');
+const QRCode    = require('qrcode');
+
+// GET /api/admin/mfa/setup
+// Generates a new TOTP secret + QR code for the logged-in admin.
+// Does NOT enable MFA yet — the admin must verify a code first.
+router.get('/mfa/setup', async (req, res) => {
+  try {
+    const secret = speakeasy.generateSecret({
+      name:   `RMU Welfare (${req.user.email})`,
+      issuer: 'RMU Staff Welfare Fund',
+      length: 20,
+    });
+
+    // Store the pending secret (not yet enabled) so verify can confirm it
+    const db = getDb();
+    await db.prepare(
+      'UPDATE admins SET mfa_secret = ?, mfa_enabled = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+    ).run(secret.base32, req.user.id);
+
+    // Return QR code as a data URL so the frontend can render it directly
+    const qrDataUrl = await QRCode.toDataURL(secret.otpauth_url);
+
+    res.json({
+      secret:  secret.base32,  // manual-entry fallback
+      qr:      qrDataUrl,      // <img src={qr}>
+    });
+  } catch (err) {
+    console.error('MFA setup error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// POST /api/admin/mfa/verify
+// Confirms the TOTP code and enables MFA for the logged-in admin.
+router.post('/mfa/verify', async (req, res) => {
+  const { token } = req.body;
+  if (!token || !/^\d{6}$/.test(String(token))) {
+    return res.status(400).json({ error: 'A 6-digit code is required' });
+  }
+  try {
+    const db    = getDb();
+    const admin = await db.prepare(
+      'SELECT mfa_secret FROM admins WHERE id = ?'
+    ).get(req.user.id);
+
+    if (!admin?.mfa_secret) {
+      return res.status(400).json({ error: 'No MFA setup in progress. Start setup first.' });
+    }
+
+    const valid = speakeasy.totp.verify({
+      secret:   admin.mfa_secret,
+      encoding: 'base32',
+      token:    String(token),
+      window:   1,  // allow 30 s clock drift
+    });
+
+    if (!valid) {
+      return res.status(400).json({ error: 'Invalid code. Please try again.' });
+    }
+
+    await db.prepare(
+      'UPDATE admins SET mfa_enabled = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+    ).run(req.user.id);
+
+    res.json({ message: 'MFA enabled successfully.' });
+  } catch (err) {
+    console.error('MFA verify error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// DELETE /api/admin/mfa
+// Disables MFA — requires current password confirmation.
+router.delete('/mfa', async (req, res) => {
+  const { password } = req.body;
+  if (!password) {
+    return res.status(400).json({ error: 'Current password is required to disable MFA' });
+  }
+  try {
+    const db    = getDb();
+    const admin = await db.prepare('SELECT password FROM admins WHERE id = ?').get(req.user.id);
+    if (!admin) return res.status(404).json({ error: 'Admin not found' });
+
+    const bcrypt = require('bcryptjs');
+    if (!bcrypt.compareSync(password, admin.password)) {
+      return res.status(401).json({ error: 'Incorrect password' });
+    }
+
+    await db.prepare(
+      'UPDATE admins SET mfa_secret = NULL, mfa_enabled = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+    ).run(req.user.id);
+
+    res.json({ message: 'MFA disabled.' });
+  } catch (err) {
+    console.error('MFA disable error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// GET /api/admin/mfa/status — returns mfa_enabled flag for the logged-in admin
+router.get('/mfa/status', async (req, res) => {
+  try {
+    const db    = getDb();
+    const admin = await db.prepare(
+      'SELECT mfa_enabled FROM admins WHERE id = ?'
+    ).get(req.user.id);
+    res.json({ mfa_enabled: Boolean(admin?.mfa_enabled) });
+  } catch (err) {
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});

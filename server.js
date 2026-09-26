@@ -205,60 +205,51 @@ app.use(async (req, res, next) => {
 });
 
 // ── Security middleware ───────────────────────────────────────────────────────
-const crypto = require('crypto');
 
-// Generate a fresh nonce per request for CSP script-src
-app.use((req, res, next) => {
-  res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
-  next();
-});
+// Helmet — HSTS, information-disclosure headers, framing protection, etc.
+app.use(helmet({
+  // ── HSTS: 1 year, include subdomains, eligible for preload ─────────────────
+  hsts: {
+    maxAge:            31536000,
+    includeSubDomains: true,
+    preload:           true,
+  },
 
-// Helmet — HSTS, CSP, information-disclosure headers, etc.
-app.use((req, res, next) => {
-  helmet({
-    // ── HSTS: 1 year, include subdomains, eligible for preload ───────────────
-    hsts: {
-      maxAge:            31536000,
-      includeSubDomains: true,
-      preload:           true,
+  // ── CSP ─────────────────────────────────────────────────────────────────────
+  // unsafe-inline is required because the admin/staff pages have large inline
+  // script blocks. unsafe-eval is kept only because jsPDF requires it.
+  // connectSrc is restricted to self only.
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc:     ["'self'"],
+      scriptSrc:      ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdnjs.cloudflare.com"],
+      scriptSrcElem:  ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
+      scriptSrcAttr:  ["'unsafe-inline'"],
+      styleSrc:       ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
+      fontSrc:        ["'self'", "https://cdnjs.cloudflare.com"],
+      imgSrc:         ["'self'", "data:", "blob:"],
+      connectSrc:     ["'self'"],
+      objectSrc:      ["'none'"],
+      baseUri:        ["'self'"],
+      formAction:     ["'self'"],
+      frameAncestors: ["'none'"],
+      upgradeInsecureRequests: [],
     },
+  },
 
-    // ── CSP: nonce-based, no unsafe-inline / unsafe-eval ────────────────────
-    // The admin page loads jsPDF from cdnjs so we whitelist that host only.
-    // All inline scripts must use the per-request nonce.
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc:     ["'self'"],
-        scriptSrc:      ["'self'", `'nonce-${res.locals.cspNonce}'`, "https://cdnjs.cloudflare.com"],
-        scriptSrcElem:  ["'self'", `'nonce-${res.locals.cspNonce}'`, "https://cdnjs.cloudflare.com"],
-        scriptSrcAttr:  ["'none'"],
-        styleSrc:       ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
-        fontSrc:        ["'self'", "https://cdnjs.cloudflare.com"],
-        imgSrc:         ["'self'", "data:"],
-        connectSrc:     ["'self'"],
-        objectSrc:      ["'none'"],
-        baseUri:        ["'self'"],
-        formAction:     ["'self'"],
-        frameAncestors: ["'none'"],
-        upgradeInsecureRequests: [],
-      },
-    },
+  // ── Remove server fingerprinting ────────────────────────────────────────────
+  hidePoweredBy: true,
 
-    // ── Remove server fingerprinting headers ─────────────────────────────────
-    hidePoweredBy: true,               // removes X-Powered-By: Express
-    xPoweredBy:    false,
+  // ── Other sensible defaults ──────────────────────────────────────────────────
+  referrerPolicy:            { policy: 'strict-origin-when-cross-origin' },
+  xContentTypeOptions:       true,
+  xFrameOptions:             { action: 'deny' },
+  xXssProtection:            false,   // deprecated; CSP supersedes it
+  crossOriginOpenerPolicy:   { policy: 'same-origin' },
+  crossOriginResourcePolicy: { policy: 'same-origin' },
+}));
 
-    // ── Other sensible defaults ───────────────────────────────────────────────
-    referrerPolicy:         { policy: 'strict-origin-when-cross-origin' },
-    xContentTypeOptions:    true,      // X-Content-Type-Options: nosniff
-    xFrameOptions:          { action: 'deny' },
-    xXssProtection:         false,     // deprecated; CSP supersedes it
-    crossOriginOpenerPolicy: { policy: 'same-origin' },
-    crossOriginResourcePolicy: { policy: 'same-origin' },
-  })(req, res, next);
-});
-
-// ── Permissions-Policy: disable unused browser features ─────────────────────
+// ── Permissions-Policy: block unused browser features ───────────────────────
 app.use((req, res, next) => {
   res.set(
     'Permissions-Policy',

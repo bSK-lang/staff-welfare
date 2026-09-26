@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const speakeasy = require('speakeasy');
 const { getDb, adaptQuery } = require('../database/db-adapter.js');
 const { authenticateToken } = require('../middleware/auth.js');
 const { validate } = require('../middleware/validate.js');
@@ -142,6 +143,18 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
+    // ── MFA check ─────────────────────────────────────────────────────────────
+    // If MFA is enabled, issue a short-lived mfa_token instead of a full JWT.
+    // The client must present this token + a valid TOTP code to /admin-login-mfa.
+    if (admin.mfa_enabled) {
+      const mfaToken = jwt.sign(
+        { id: admin.id, type: 'admin_mfa_pending' },
+        process.env.JWT_SECRET,
+        { expiresIn: '5m' }  // 5 minutes to complete TOTP step
+      );
+      return res.json({ mfa_required: true, mfa_token: mfaToken });
+    }
+
     console.log('🎫 Generating JWT token...');
     let token;
     try {
@@ -212,6 +225,89 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
       error: 'Login failed. Please try again.',
       debug: process.env.NODE_ENV === 'production' ? undefined : err.message
     });
+  }
+});
+
+// POST /api/auth/admin-login-mfa
+// Step 2: verifies the TOTP code using the mfa_token from step 1.
+// On success issues the full session JWT.
+router.post('/admin-login-mfa', async (req, res) => {
+  const { mfa_token, totp_code } = req.body;
+
+  if (!mfa_token || !totp_code) {
+    return res.status(400).json({ error: 'mfa_token and totp_code are required' });
+  }
+  if (!/^\d{6}$/.test(String(totp_code))) {
+    return res.status(400).json({ error: 'totp_code must be a 6-digit number' });
+  }
+
+  let decoded;
+  try {
+    decoded = jwt.verify(mfa_token, process.env.JWT_SECRET);
+  } catch {
+    return res.status(401).json({ error: 'MFA token expired or invalid. Please log in again.' });
+  }
+
+  if (decoded.type !== 'admin_mfa_pending') {
+    return res.status(401).json({ error: 'Invalid MFA token type' });
+  }
+
+  const db = getDb();
+  try {
+    const admin = await db.prepare(
+      'SELECT id, username, email, full_name, is_active, must_change_password, mfa_secret, mfa_enabled FROM admins WHERE id = ?'
+    ).get(decoded.id);
+
+    if (!admin || !admin.is_active) {
+      return res.status(401).json({ error: 'Account not found or deactivated' });
+    }
+    if (!admin.mfa_secret || !admin.mfa_enabled) {
+      return res.status(400).json({ error: 'MFA is not configured for this account' });
+    }
+
+    const valid = speakeasy.totp.verify({
+      secret:   admin.mfa_secret,
+      encoding: 'base32',
+      token:    String(totp_code),
+      window:   1,
+    });
+
+    if (!valid) {
+      return res.status(401).json({ error: 'Invalid authentication code. Please try again.' });
+    }
+
+    // Issue full session token
+    const token = jwt.sign(
+      { id: admin.id, type: 'admin', username: admin.username },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
+    );
+
+    // Audit log
+    try {
+      const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.ip || 'unknown';
+      const ua = req.headers['user-agent'] || 'Unknown';
+      const auditQ = adaptQuery(
+        `INSERT INTO admin_audit_log (admin_id, action, ip_address, user_agent, session_token) VALUES (?,?,?,?,?)`,
+        [admin.id, 'login', ip, ua, token.substring(0, 20)]
+      );
+      await db.run(auditQ.sql, auditQ.params);
+    } catch { /* non-critical */ }
+
+    res.json({
+      token,
+      must_change_password: Boolean(admin.must_change_password),
+      user: {
+        id:       admin.id,
+        username: admin.username,
+        email:    admin.email,
+        type:     'admin',
+        name:     admin.full_name,
+      },
+    });
+  } catch (err) {
+    console.error('admin-login-mfa error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 

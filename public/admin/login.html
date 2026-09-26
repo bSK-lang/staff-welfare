@@ -49,6 +49,32 @@
     </button>
     <div id="loginError" style="display:none;margin-top:12px;padding:10px 14px;background:#fadbd8;border-radius:8px;color:#922b21;font-size:13px;"></div>
   </form>
+
+  <!-- Step 2: TOTP (shown only when MFA is enabled) -->
+  <form id="adminMfaForm" style="display:none;">
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="width:52px;height:52px;background:rgba(255,255,255,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+        <i class="fa-solid fa-mobile-screen-button" style="font-size:22px;color:#fff;"></i>
+      </div>
+      <p style="color:rgba(255,255,255,0.9);font-size:14px;margin:0;">
+        Enter the 6-digit code from your authenticator app.
+      </p>
+    </div>
+    <div class="form-group" style="margin-bottom:22px">
+      <label>Authentication Code</label>
+      <input type="text" id="totp-code" class="form-control"
+             placeholder="000000" maxlength="6" pattern="[0-9]{6}"
+             inputmode="numeric" autocomplete="one-time-code" required
+             style="letter-spacing:8px;font-size:22px;text-align:center;font-family:monospace;"/>
+    </div>
+    <button type="submit" class="btn btn-login" style="width:100%;justify-content:center;padding:12px">
+      <i class="fa-solid fa-check" style="margin-right:8px"></i> Verify Code
+    </button>
+    <button type="button" onclick="cancelMfa()" style="width:100%;margin-top:10px;background:none;border:none;color:rgba(255,255,255,0.7);cursor:pointer;font-size:13px;padding:6px;">
+      ← Back to login
+    </button>
+    <div id="mfaError" style="display:none;margin-top:12px;padding:10px 14px;background:#fadbd8;border-radius:8px;color:#922b21;font-size:13px;"></div>
+  </form>
   
   <div style="margin-top:20px;text-align:center;font-size:13px;color:rgba(255,255,255,0.8);">
     <p>Admin credentials required</p>
@@ -60,72 +86,112 @@
 
 <script src="/js/api.js?v=3.0.0"></script>
 <script>
-  console.log('Admin login page loaded - Version 3.0.0');
-  
   // Check if already logged in as admin
   const existingUser = getUser();
   if (existingUser && existingUser.type === 'admin') {
-    console.log('Admin already logged in');
     window.location.replace('/admin');
   }
 
-  // Handle form submission
-  const form = document.getElementById('adminLoginForm');
-  if (form) {
-    form.addEventListener('submit', async function(e) {
-      e.preventDefault();
-      console.log('Admin form submitted');
-      
-      const btn = e.target.querySelector('button[type=submit]');
-      const errEl = document.getElementById('loginError');
-      errEl.style.display = 'none';
+  // Stores the short-lived MFA token between step 1 and step 2
+  let _mfaToken = null;
 
-      const origText = btn.innerHTML;
-      btn.innerHTML = '<span class="spinner"></span> Signing in…';
-      btn.disabled = true;
+  // ── Step 1: username + password ──────────────────────────────────────────
+  document.getElementById('adminLoginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
 
-      try {
-        const username = document.getElementById('username').value.trim();
-        const password = document.getElementById('password').value;
-        
-        console.log('Attempting admin login for:', username);
-        
-        const data = await api.post('/auth/admin-login', { username, password });
-        
-        console.log('Admin login API response:', data);
-        
-        if (!data || !data.token || !data.user) {
-          console.error('Invalid response structure:', data);
-          throw new Error('Invalid response from server');
-        }
-        
-        console.log('Setting admin session with user:', data.user);
-        setSession(data);
-        console.log('Session saved, user type:', data.user.type);
-        
-        // Store login timestamp for display
-        localStorage.setItem('last_login_time', new Date().toISOString());
-        
-        // Check if password change is required
-        if (data.must_change_password) {
-          console.log('Password change required, redirecting to /change-password');
-          window.location.replace('/change-password');
-          return;
-        }
+    const btn    = e.target.querySelector('button[type=submit]');
+    const errEl  = document.getElementById('loginError');
+    errEl.style.display = 'none';
 
-        // Redirect to admin dashboard
-        console.log('Redirecting to admin dashboard');
-        window.location.replace('/admin');
-      } catch (err) {
-        console.error('Admin login error:', err);
-        errEl.textContent = err.message || 'Invalid username or password';
-        errEl.style.display = 'block';
-        btn.innerHTML = origText;
-        btn.disabled = false;
+    const origText = btn.innerHTML;
+    btn.innerHTML  = '<span class="spinner"></span> Signing in…';
+    btn.disabled   = true;
+
+    try {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      const data = await api.post('/auth/admin-login', { username, password });
+
+      if (data.mfa_required) {
+        // MFA is enabled — show TOTP step
+        _mfaToken = data.mfa_token;
+        document.getElementById('adminLoginForm').style.display = 'none';
+        document.getElementById('adminMfaForm').style.display   = 'block';
+        document.getElementById('totp-code').focus();
+        return;
       }
-    });
-  } else {
-    console.error('Admin login form not found!');
+
+      if (!data.token || !data.user) throw new Error('Invalid response from server');
+
+      setSession(data);
+      localStorage.setItem('last_login_time', new Date().toISOString());
+
+      if (data.must_change_password) {
+        window.location.replace('/change-password');
+        return;
+      }
+      window.location.replace('/admin');
+
+    } catch (err) {
+      errEl.textContent   = err.message || 'Invalid username or password';
+      errEl.style.display = 'block';
+    } finally {
+      btn.innerHTML = origText;
+      btn.disabled  = false;
+    }
+  });
+
+  // ── Step 2: TOTP verification ─────────────────────────────────────────────
+  document.getElementById('adminMfaForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const btn   = e.target.querySelector('button[type=submit]');
+    const errEl = document.getElementById('mfaError');
+    errEl.style.display = 'none';
+
+    const origText = btn.innerHTML;
+    btn.innerHTML  = '<span class="spinner"></span> Verifying…';
+    btn.disabled   = true;
+
+    try {
+      const totp_code = document.getElementById('totp-code').value.trim();
+
+      const data = await api.post('/auth/admin-login-mfa', {
+        mfa_token: _mfaToken,
+        totp_code,
+      });
+
+      if (!data.token || !data.user) throw new Error('Invalid response from server');
+
+      setSession(data);
+      localStorage.setItem('last_login_time', new Date().toISOString());
+
+      if (data.must_change_password) {
+        window.location.replace('/change-password');
+        return;
+      }
+      window.location.replace('/admin');
+
+    } catch (err) {
+      errEl.textContent   = err.message || 'Invalid code. Please try again.';
+      errEl.style.display = 'block';
+      document.getElementById('totp-code').value = '';
+      document.getElementById('totp-code').focus();
+    } finally {
+      btn.innerHTML = origText;
+      btn.disabled  = false;
+    }
+  });
+
+  function cancelMfa() {
+    _mfaToken = null;
+    document.getElementById('adminMfaForm').style.display   = 'none';
+    document.getElementById('adminLoginForm').style.display = 'block';
+    document.getElementById('totp-code').value              = '';
+    document.getElementById('mfaError').style.display       = 'none';
+    document.getElementById('password').value               = '';
+    document.getElementById('username').focus();
   }
 </script>
 </body>

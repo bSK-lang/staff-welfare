@@ -110,4 +110,36 @@ router.post('/add-interest-allocations', async (req, res) => {
   }
 });
 
+// POST /api/migrations/add-mfa-columns — Add MFA columns to admins table
+router.post('/add-mfa-columns', async (req, res) => {
+  const db = getDb();
+  try {
+    // PostgreSQL: ADD COLUMN IF NOT EXISTS is supported
+    // SQLite: ALTER TABLE ADD COLUMN silently succeeds even if column exists in some versions
+    // We guard with a try/catch per column
+    const columns = [
+      { name: 'mfa_secret',  def: 'TEXT' },
+      { name: 'mfa_enabled', def: 'INTEGER NOT NULL DEFAULT 0' },
+    ];
+
+    const results = [];
+    for (const col of columns) {
+      try {
+        await db.run(
+          `ALTER TABLE admins ADD COLUMN ${col.name} ${col.def}`
+        );
+        results.push(`${col.name}: added`);
+      } catch (colErr) {
+        // Column already exists — not an error
+        results.push(`${col.name}: already exists`);
+      }
+    }
+
+    res.json({ message: 'MFA columns migration complete', results });
+  } catch (err) {
+    console.error('MFA migration error:', err);
+    res.status(500).json({ error: 'Migration failed', details: err.message });
+  }
+});
+
 module.exports = router;

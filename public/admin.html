@@ -1064,6 +1064,70 @@
             </form>
           </div>
         </div>
+
+        <!-- Two-Factor Authentication (TOTP / MFA) -->
+        <div class="card" style="max-width:600px;margin:0 auto 24px auto">
+          <div class="card-header">
+            <span class="card-title">Two-Factor Authentication</span>
+            <span id="mfa-status-badge"></span>
+          </div>
+          <div class="card-body">
+
+            <!-- Status row -->
+            <div id="mfa-status-info" style="background:var(--bg);border-radius:8px;padding:14px 16px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div>
+                <div style="font-weight:600;color:var(--text);margin-bottom:2px;" id="mfa-status-text">Checking…</div>
+                <div style="font-size:12px;color:var(--text-muted);">Authenticator app required on each login when enabled.</div>
+              </div>
+              <div id="mfa-action-btns" style="display:flex;gap:8px;flex-shrink:0;"></div>
+            </div>
+
+            <!-- Setup panel (hidden until "Enable" clicked) -->
+            <div id="mfa-setup-panel" style="display:none;">
+              <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
+                Scan this QR code with <strong>Google Authenticator</strong>, <strong>Authy</strong>, or any TOTP app.
+                Then enter the 6-digit code below to confirm.
+              </p>
+              <div style="text-align:center;margin-bottom:16px;">
+                <img id="mfa-qr-img" src="" alt="MFA QR Code"
+                     style="width:200px;height:200px;border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff;">
+              </div>
+              <details style="margin-bottom:16px;">
+                <summary style="font-size:12px;color:var(--text-muted);cursor:pointer;">Can't scan? Enter code manually</summary>
+                <code id="mfa-secret-text" style="display:block;word-break:break-all;font-size:13px;padding:10px;background:var(--bg);border-radius:6px;margin-top:8px;"></code>
+              </details>
+              <div class="form-group" style="margin-bottom:16px;">
+                <label style="font-size:13px;font-weight:600;">Verification Code *</label>
+                <input type="text" id="mfa-verify-input" class="form-control"
+                       placeholder="Enter 6-digit code from your app"
+                       maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                       style="letter-spacing:6px;font-size:20px;text-align:center;font-family:monospace;">
+              </div>
+              <div style="display:flex;gap:10px;">
+                <button class="btn btn-admin" onclick="mfaConfirmEnable()">Confirm &amp; Enable MFA</button>
+                <button class="btn btn-ghost" onclick="mfaCancelSetup()">Cancel</button>
+              </div>
+              <div id="mfa-setup-error" class="error-message" style="display:none;margin-top:12px;"></div>
+            </div>
+
+            <!-- Disable panel (hidden until "Disable" clicked) -->
+            <div id="mfa-disable-panel" style="display:none;">
+              <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
+                Enter your current password to confirm disabling two-factor authentication.
+              </p>
+              <div class="form-group" style="margin-bottom:16px;">
+                <label style="font-size:13px;font-weight:600;">Current Password *</label>
+                <input type="password" id="mfa-disable-password" class="form-control" placeholder="Your admin password">
+              </div>
+              <div style="display:flex;gap:10px;">
+                <button class="btn btn-danger btn-sm" onclick="mfaConfirmDisable()">Disable MFA</button>
+                <button class="btn btn-ghost btn-sm" onclick="mfaCancelDisable()">Cancel</button>
+              </div>
+              <div id="mfa-disable-error" class="error-message" style="display:none;margin-top:12px;"></div>
+            </div>
+
+          </div>
+        </div>
       </div>
 
     </main>
@@ -4314,12 +4378,123 @@ async function clearAuditLog() {
 // -- Settings ----------------------------------------------------------------
 async function loadSettings() {
   try {
-    // Load admin email
     const user = getUser();
     if (user) {
       document.getElementById('current-admin-email').textContent = user.email;
     }
+    await loadMfaStatus();
   } catch(e) { toast(e.message,'error'); }
+}
+
+// ── MFA helpers ───────────────────────────────────────────────────────────────
+
+async function loadMfaStatus() {
+  const statusText  = document.getElementById('mfa-status-text');
+  const actionBtns  = document.getElementById('mfa-action-btns');
+  const badge       = document.getElementById('mfa-status-badge');
+
+  try {
+    // We read MFA state from the admins list endpoint (admin fetches themselves)
+    // Simpler: call a lightweight dedicated endpoint. We infer from the setup
+    // attempt — just render buttons and let the API tell us on action.
+    // For now, try to GET setup and see if mfa_enabled comes back via the
+    // profile endpoint we already have.
+    const data = await api.get('/admin/mfa/status').catch(() => null);
+    const enabled = data?.mfa_enabled;
+
+    if (enabled) {
+      statusText.textContent   = '✅ Two-factor authentication is enabled';
+      statusText.style.color   = 'var(--success)';
+      badge.innerHTML          = '<span class="badge badge-green">Enabled</span>';
+      actionBtns.innerHTML     = `<button class="btn btn-ghost btn-sm" onclick="mfaStartDisable()">Disable</button>`;
+    } else {
+      statusText.textContent   = '⚠️ Two-factor authentication is not enabled';
+      statusText.style.color   = 'var(--warning)';
+      badge.innerHTML          = '<span class="badge badge-orange">Disabled</span>';
+      actionBtns.innerHTML     = `<button class="btn btn-admin btn-sm" onclick="mfaStartSetup()">Enable MFA</button>`;
+    }
+  } catch {
+    statusText.textContent = 'Could not load MFA status';
+    actionBtns.innerHTML   = `<button class="btn btn-admin btn-sm" onclick="mfaStartSetup()">Enable MFA</button>`;
+  }
+}
+
+async function mfaStartSetup() {
+  const panel    = document.getElementById('mfa-setup-panel');
+  const errEl    = document.getElementById('mfa-setup-error');
+  const qrImg    = document.getElementById('mfa-qr-img');
+  const secretEl = document.getElementById('mfa-secret-text');
+  errEl.style.display = 'none';
+
+  try {
+    const data = await api.get('/admin/mfa/setup');
+    qrImg.src          = data.qr;
+    secretEl.textContent = data.secret;
+    panel.style.display  = 'block';
+    document.getElementById('mfa-verify-input').value = '';
+    document.getElementById('mfa-verify-input').focus();
+  } catch(err) {
+    toast(err.message || 'Failed to start MFA setup', 'error');
+  }
+}
+
+async function mfaConfirmEnable() {
+  const token  = document.getElementById('mfa-verify-input').value.trim();
+  const errEl  = document.getElementById('mfa-setup-error');
+  errEl.style.display = 'none';
+
+  if (!/^\d{6}$/.test(token)) {
+    errEl.textContent   = 'Please enter the 6-digit code from your authenticator app.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  try {
+    await api.post('/admin/mfa/verify', { token });
+    toast('MFA enabled successfully! It will be required on your next login.', 'success');
+    document.getElementById('mfa-setup-panel').style.display = 'none';
+    await loadMfaStatus();
+  } catch(err) {
+    errEl.textContent   = err.message || 'Invalid code. Please try again.';
+    errEl.style.display = 'block';
+  }
+}
+
+function mfaCancelSetup() {
+  document.getElementById('mfa-setup-panel').style.display = 'none';
+}
+
+function mfaStartDisable() {
+  document.getElementById('mfa-disable-panel').style.display = 'block';
+  document.getElementById('mfa-disable-password').value = '';
+  document.getElementById('mfa-disable-error').style.display = 'none';
+  document.getElementById('mfa-disable-password').focus();
+}
+
+async function mfaConfirmDisable() {
+  const password = document.getElementById('mfa-disable-password').value;
+  const errEl    = document.getElementById('mfa-disable-error');
+  errEl.style.display = 'none';
+
+  if (!password) {
+    errEl.textContent   = 'Password is required.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  try {
+    await apiFetch('/admin/mfa', { method: 'DELETE', body: JSON.stringify({ password }) });
+    toast('MFA disabled.', 'success');
+    document.getElementById('mfa-disable-panel').style.display = 'none';
+    await loadMfaStatus();
+  } catch(err) {
+    errEl.textContent   = err.message || 'Failed to disable MFA.';
+    errEl.style.display = 'block';
+  }
+}
+
+function mfaCancelDisable() {
+  document.getElementById('mfa-disable-panel').style.display = 'none';
 }
 
 async function updateAdminProfile(e) {
