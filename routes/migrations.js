@@ -168,3 +168,36 @@ router.post('/add-email-queue', async (req, res) => {
     res.status(500).json({ error: 'Migration failed', details: err.message });
   }
 });
+
+// POST /api/migrations/clear-interest-test-data — Delete all interest_allocations and email_queue records
+router.post('/clear-interest-test-data', async (req, res) => {
+  const db = getDb();
+  try {
+    const { period } = req.body; // optional — if provided, only delete that period
+
+    let allocDeleted, queueDeleted;
+
+    if (period) {
+      const r1 = await db.run('DELETE FROM interest_allocations WHERE period = ?', [period]);
+      const r2 = await db.run('DELETE FROM email_queue WHERE period_month = ?', [period]);
+      allocDeleted = r1.changes;
+      queueDeleted = r2.changes;
+    } else {
+      const r1 = await db.run('DELETE FROM interest_allocations', []);
+      const r2 = await db.run('DELETE FROM email_queue', []);
+      allocDeleted = r1.changes;
+      queueDeleted = r2.changes;
+    }
+
+    res.json({
+      message: period
+        ? `Cleared test data for period ${period}`
+        : 'Cleared ALL interest_allocations and email_queue records',
+      interest_allocations_deleted: allocDeleted,
+      email_queue_deleted:          queueDeleted,
+    });
+  } catch (err) {
+    console.error('Clear test data error:', err);
+    res.status(500).json({ error: 'Failed to clear test data', details: err.message });
+  }
+});
