@@ -15,6 +15,7 @@ const { sendBenefitDecisionNotification } = require('../services/emailService.js
 
 // POST /api/benefits — admin directly records a completed withdrawal
 router.post('/', authenticateToken, requireAdmin, validate(benefitWithdrawSchema), async (req, res) => {
+  const db = getDb();
   const { user_id, amount, month, notes } = req.body;
 
   try {

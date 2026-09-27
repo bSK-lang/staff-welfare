@@ -48,11 +48,6 @@ async function ensureDbInitialized() {
     console.log('🔄 Initializing database...');
     
     // Add comprehensive error logging for Vercel debugging
-    console.log('Environment check:');
-    console.log('- NODE_ENV:', process.env.NODE_ENV);
-    console.log('- DATABASE_URL exists:', !!process.env.DATABASE_URL);
-    console.log('- VERCEL:', process.env.VERCEL);
-    console.log('- AWS_LAMBDA_FUNCTION_NAME:', process.env.AWS_LAMBDA_FUNCTION_NAME);
     
     dbInitPromise = Promise.race([
       initializeDatabase().catch(err => {
@@ -84,7 +79,6 @@ async function ensureDbInitialized() {
 
 // Start initialization immediately when module loads
 // This runs once per container lifetime in serverless
-console.log('🚀 Pre-initializing database on module load...');
 ensureDbInitialized().catch(err => {
   console.error('⚠️  Pre-initialization failed (will retry on first request):', err.message);
 });
@@ -103,70 +97,44 @@ app.get('/api/ping', (req, res) => {
 
 // Database health check endpoint
 app.get('/api/health', async (req, res) => {
-  try {
-    console.log('🩺 Health check requested');
-    
-    if (!dbInitialized) {
-      console.log('⚠️  Database not initialized, attempting init...');
-      await ensureDbInitialized();
+  const healthInfo = {
+    status: 'ok',
+    database: usePostgres ? 'PostgreSQL' : 'SQLite',
+    dbInitialized,
+    environment: process.env.NODE_ENV || 'development',
+    timestamp: new Date().toISOString(),
+  };
+  if (dbInitialized) {
+    try {
+      const { getDb } = require('./database/db-adapter.js');
+      await getDb().get('SELECT 1 as test');
+      healthInfo.dbConnection = 'working';
+    } catch (err) {
+      healthInfo.dbConnection = 'failed';
     }
-    
-    const { getDb } = require('./database/db-adapter.js');
-    const db = getDb();
-    
-    // Test database connection
-    const testQuery = usePostgres 
-      ? 'SELECT NOW() as test_time' 
-      : 'SELECT datetime("now") as test_time';
-    
-    const result = await Promise.race([
-      usePostgres 
-        ? db.query(testQuery)
-        : db.get(testQuery),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Health check timeout')), 3000)
-      )
-    ]);
-    
-    const testTime = usePostgres ? result.rows[0].test_time : result.test_time;
-    
-    res.json({
-      status: 'healthy',
-      timestamp: Date.now(),
-      database: usePostgres ? 'PostgreSQL' : 'SQLite',
-      dbInitialized: true,
-      testTime: testTime,
-      environment: process.env.NODE_ENV || 'development'
-    });
-    
-  } catch (error) {
-    console.error('❌ Health check failed:', error);
-    res.status(500).json({
-      status: 'unhealthy',
-      timestamp: Date.now(),
-      error: error.message,
-      dbInitialized: dbInitialized,
-      dbError: dbInitError?.message
-    });
   }
+  res.json(healthInfo);
 });
 
-// Test DB connection endpoint
+// Test DB connection endpoint — admin only
 app.get('/api/test-db', async (req, res) => {
+  // Verify admin JWT
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Unauthorised' });
   try {
-    if (!process.env.DATABASE_URL) {
-      return res.json({ error: 'DATABASE_URL not set', hasDbUrl: false });
-    }
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (decoded.type !== 'admin') return res.status(403).json({ error: 'Admin only' });
+  } catch {
+    return res.status(401).json({ error: 'Invalid token' });
+  }
+  try {
+    if (!process.env.DATABASE_URL) return res.json({ error: 'DATABASE_URL not set' });
     const { query } = require('./database/schema-postgres.js');
-    const result = await query('SELECT NOW() AS time, version() AS version');
-    res.json({
-      success: true,
-      time:    result.rows[0].time,
-      version: result.rows[0].version.substring(0, 50),
-      driver:  '@neondatabase/serverless'
-    });
+    const result = await query('SELECT NOW() AS time');
+    res.json({ success: true, time: result.rows[0].time, driver: '@neondatabase/serverless' });
   } catch (error) {
-    res.json({ error: error.message, hasDbUrl: !!process.env.DATABASE_URL });
+    res.json({ error: error.message });
   }
 });
 
@@ -320,11 +288,9 @@ app.use('/css', express.static(path.join(__dirname, 'public/css'), {
 // ── Serve Static Frontend ─────────────────────────────────────────────────────
 // Serve static files from public directory
 app.use(express.static(path.join(__dirname, 'public'), {
-  // Add proper headers for JavaScript files
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.js')) {
       res.set('Content-Type', 'application/javascript');
-      console.log('📜 Serving JS file:', filePath);
     }
     // Never cache HTML files — always serve fresh
     if (filePath.endsWith('.html')) {
@@ -335,20 +301,8 @@ app.use(express.static(path.join(__dirname, 'public'), {
   }
 }));
 
-// Debug middleware to log all requests (can be removed in production)
-app.use((req, res, next) => {
-  // Log all requests, not just admin-related ones
-  console.log(`📍 Request: ${req.method} ${req.path}`);
-  console.log(`   Referer: ${req.get('Referer') || 'direct'}`);
-  console.log(`   Accept: ${req.get('Accept') || 'none'}`);
-  console.log(`   User-Agent: ${req.get('User-Agent')?.substring(0, 50) || 'none'}...`);
-  console.log('---');
-  next();
-});
-
 // Special handler to ensure JS files are served with correct content-type
 app.get('/js/*.js', (req, res, next) => {
-  console.log('🔧 Explicit JS handler for:', req.path);
   res.set('Content-Type', 'application/javascript');
   next();
 });
@@ -394,8 +348,6 @@ app.get('/api/health', async (req, res) => {
   
   res.json(healthInfo);
 });
-
-// ── Clean URL Routes (without .html) ──────────────────────────────────────────
 // Portal routes
 app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
@@ -403,7 +355,6 @@ app.get('/login', (req, res) => {
 
 // Admin dashboard routes - handle both /admin and /admin/
 app.get('/admin', (req, res) => {
-  console.log('📍 Serving admin dashboard for:', req.path);
   res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.set('Pragma', 'no-cache');
   res.set('Expires', '0');
@@ -426,7 +377,6 @@ app.get('/admin', (req, res) => {
 });
 
 app.get('/admin/', (req, res) => {
-  console.log('📍 Serving admin dashboard for:', req.path);
   res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.set('Pragma', 'no-cache');
   res.set('Expires', '0');
@@ -450,7 +400,6 @@ app.get('/admin/', (req, res) => {
 
 // Emergency admin page without external JS dependencies
 app.get('/admin/simple', (req, res) => {
-  console.log('📍 Serving emergency admin page');
   res.sendFile(path.join(__dirname, 'public', 'admin-simple.html'));
 });
 

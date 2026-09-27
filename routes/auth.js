@@ -84,12 +84,10 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
 
   let db;
   try {
-    console.log('🔍 Getting database connection...');
     db = getDb();
     if (!db) {
       throw new Error('Database connection failed');
     }
-    console.log('✅ Database connection obtained');
   } catch (dbError) {
     console.error('❌ Database connection error:', dbError);
     return res.status(500).json({ 
@@ -99,11 +97,9 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
   }
 
   try {
-    console.log('🔍 Searching for admin user:', username);
     
     // Find admin by username (case-insensitive) with timeout protection
     const query = adaptQuery('SELECT * FROM admins WHERE LOWER(username) = LOWER(?)', [username]);
-    console.log('📝 Executing query:', query.sql, query.params);
     
     const admin = await Promise.race([
       db.get(query.sql, query.params),
@@ -112,15 +108,12 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
       )
     ]);
     
-    console.log('📊 Admin search result:', admin ? 'Found' : 'Not found');
 
     if (!admin) {
-      console.log('❌ Admin not found for username:', username);
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
     if (!admin.is_active) {
-      console.log('❌ Admin account deactivated:', username);
       return res.status(403).json({ error: 'Account is deactivated. Contact system administrator.' });
     }
 
@@ -129,7 +122,6 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
       return res.status(500).json({ error: 'Account setup incomplete.' });
     }
 
-    console.log('🔐 Verifying password...');
     let passwordMatch;
     try {
       passwordMatch = bcrypt.compareSync(password, admin.password);
@@ -139,7 +131,6 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
     }
     
     if (!passwordMatch) {
-      console.log('❌ Password mismatch for admin:', username);
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
@@ -155,7 +146,6 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
       return res.json({ mfa_required: true, mfa_token: mfaToken });
     }
 
-    console.log('🎫 Generating JWT token...');
     let token;
     try {
       token = jwt.sign(
@@ -168,7 +158,6 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
       return res.status(500).json({ error: 'Token generation failed.' });
     }
 
-    console.log('📝 Logging admin login to audit log...');
     // Log admin login to audit log with error protection
     try {
       const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress || req.ip || 'unknown';
@@ -186,13 +175,11 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
           setTimeout(() => reject(new Error('Audit log timeout')), 5000)
         )
       ]);
-      console.log('✅ Audit log entry created');
     } catch (auditError) {
       console.error('⚠️  Audit log failed (non-critical):', auditError.message);
       // Don't fail the login for audit log issues
     }
 
-    console.log('✅ Admin login successful for:', username);
     res.json({
       token,
       must_change_password: Boolean(admin.must_change_password),
@@ -317,7 +304,6 @@ router.post('/change-password', authenticateToken, validate(authChangePasswordSc
   const db = getDb();
 
   try {
-    console.log(`🔐 Change password request for user ID: ${req.user.id}, type: ${req.user.type}`);
     
     let user = null;
     let tableName = '';
@@ -327,12 +313,10 @@ router.post('/change-password', authenticateToken, validate(authChangePasswordSc
       tableName = 'admins';
       const adminQuery = adaptQuery('SELECT * FROM admins WHERE id = ?', [req.user.id]);
       user = await db.get(adminQuery.sql, adminQuery.params);
-      console.log(`📝 Admin user found: ${user ? 'Yes' : 'No'}`);
     } else {
       tableName = 'users';
       const userQuery = adaptQuery('SELECT * FROM users WHERE id = ?', [req.user.id]);
       user = await db.get(userQuery.sql, userQuery.params);
-      console.log(`📝 Staff user found: ${user ? 'Yes' : 'No'}`);
     }
     
     if (!user) {
@@ -348,11 +332,9 @@ router.post('/change-password', authenticateToken, validate(authChangePasswordSc
     // Verify current password
     const passwordMatch = bcrypt.compareSync(current_password, user.password);
     if (!passwordMatch) {
-      console.log(`❌ Current password incorrect for user ${user.id} (${req.user.type})`);
       return res.status(401).json({ error: 'Current password is incorrect' });
     }
 
-    console.log('✅ Current password verified, updating to new password...');
 
     // Hash the new password
     const hash = bcrypt.hashSync(new_password, 12);
@@ -368,13 +350,12 @@ router.post('/change-password', authenticateToken, validate(authChangePasswordSc
       );
     } else {
       updateQuery = adaptQuery(
-        `UPDATE ${tableName} SET password = ?, must_change_password = 0, updated_at = datetime('now') WHERE id = ?`,
+        `UPDATE ${tableName} SET password = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
         [hash, req.user.id]
       );
     }
     
     const result = await db.run(updateQuery.sql, updateQuery.params);
-    console.log(`✅ Password updated successfully for ${req.user.type} user ${req.user.id}, rows affected: ${result.changes || 'unknown'}`);
 
     res.json({ message: 'Password changed successfully' });
   } catch (err) {
@@ -430,14 +411,12 @@ router.post('/logout', authenticateToken, async (req, res) => {
         // Update that specific entry with logout time
         const updateQuery = adaptQuery(
           `UPDATE admin_audit_log 
-           SET logout_time = datetime('now'), action = 'logout'
+           SET logout_time = CURRENT_TIMESTAMP, action = 'logout'
            WHERE id = ?`,
           [recentLogin.id]
         );
         await db.run(updateQuery.sql, updateQuery.params);
-        console.log(`✅ Admin logout recorded for admin ${req.user.id}, session ${recentLogin.id}`);
       } else {
-        console.log(`⚠️  No active login session found for admin ${req.user.id}`);
       }
     }
     
@@ -455,7 +434,6 @@ router.post('/send-otp', validate(authSendOtpSchema), async (req, res) => {
   const db = getDb();
 
   try {
-    console.log('🔍 Verifying user identity for OTP:', { email, staffId, welfareId });
 
     // First, find the user by email and welfare ID
     const userQuery = adaptQuery(`
@@ -466,15 +444,11 @@ router.post('/send-otp', validate(authSendOtpSchema), async (req, res) => {
         AND LOWER(u.staff_number) = LOWER(?)
     `, [email, welfareId]);
     
-    console.log('📝 User query:', userQuery.sql, userQuery.params);
     const user = await db.get(userQuery.sql, userQuery.params);
-    console.log('📝 User found:', user ? 'Yes' : 'No');
 
     if (!user) {
-      console.log('❌ No matching user found for email and welfare ID');
       return res.status(400).json({ 
         error: 'Invalid details provided. Please check your information and try again.',
-        debug: 'User not found by email and welfare ID'
       });
     }
 
@@ -485,28 +459,22 @@ router.post('/send-otp', validate(authSendOtpSchema), async (req, res) => {
       WHERE user_id = ?
     `, [user.id]);
 
-    console.log('📝 Profile staff ID query:', profileQuery2.sql, profileQuery2.params);
     const profile = await db.get(profileQuery2.sql, profileQuery2.params);
-    console.log('📝 Profile found:', profile ? 'Yes' : 'No', profile);
 
     if (!profile || !profile.staff_school_id || profile.staff_school_id.toLowerCase() !== staffId.toLowerCase()) {
-      console.log('❌ Staff ID does not match profile record');
       return res.status(400).json({ 
         error: 'Invalid details provided. Please check your information and try again.',
-        debug: `Staff ID mismatch. Expected: ${profile?.staff_school_id}, Got: ${staffId}`
       });
     }
 
     if (!user.is_active) {
-      console.log('❌ User account is deactivated');
       return res.status(403).json({ 
         error: 'Account is deactivated. Please contact administrator.' 
       });
     }
 
     // Generate secure 6-digit OTP
-    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-    console.log('🔐 Generated OTP:', otpCode);
+    const otpCode = require('crypto').randomInt(100000, 1000000).toString();
 
     // Hash the OTP for storage
     const otpHash = bcrypt.hashSync(otpCode, 10);
@@ -531,13 +499,12 @@ router.post('/send-otp', validate(authSendOtpSchema), async (req, res) => {
         UPDATE users 
         SET reset_otp_hash = ?, 
             reset_otp_expires_at = ?,
-            updated_at = datetime('now')
+            updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `, [otpHash, expiresAt.toISOString(), user.id]);
     }
 
     await db.run(updateQuery.sql, updateQuery.params);
-    console.log('✅ OTP hash saved to database');
 
     // Send OTP via email
     let emailSent = false;
@@ -548,7 +515,6 @@ router.post('/send-otp', validate(authSendOtpSchema), async (req, res) => {
         : 'User';
 
       await sendPasswordResetOTP(user.email, fullName, otpCode);
-      console.log('✅ OTP email sent successfully');
       emailSent = true;
     } catch (emailError) {
       console.error('❌ Failed to send OTP email:', emailError);
@@ -578,7 +544,6 @@ router.post('/send-otp', validate(authSendOtpSchema), async (req, res) => {
     console.error('Error stack:', err.stack);
     res.status(500).json({ 
       error: 'Server error during verification. Please try again.',
-      debug: err.message,
       stack: process.env.NODE_ENV === 'production' ? undefined : err.stack
     });
   }
@@ -590,7 +555,6 @@ router.post('/reset-password', validate(authResetPasswordSchema), async (req, re
   const db = getDb();
 
   try {
-    console.log('🔍 Verifying OTP for password reset:', { email, otp: '******' });
 
     // Find user by email
     const userQuery = adaptQuery(`
@@ -602,17 +566,14 @@ router.post('/reset-password', validate(authResetPasswordSchema), async (req, re
     const user = await db.get(userQuery.sql, userQuery.params);
 
     if (!user) {
-      console.log('❌ User not found');
       return res.status(400).json({ error: 'Invalid request' });
     }
 
     if (!user.is_active) {
-      console.log('❌ User account is deactivated');
       return res.status(403).json({ error: 'Account is deactivated' });
     }
 
     if (!user.reset_otp_hash || !user.reset_otp_expires_at) {
-      console.log('❌ No OTP found for user');
       return res.status(400).json({ error: 'No OTP request found. Please request a new OTP.' });
     }
 
@@ -621,7 +582,6 @@ router.post('/reset-password', validate(authResetPasswordSchema), async (req, re
     const now = new Date();
 
     if (now > expiresAt) {
-      console.log('❌ OTP has expired');
       
       // Clear expired OTP
       const clearQuery = adaptQuery(`
@@ -639,11 +599,9 @@ router.post('/reset-password', validate(authResetPasswordSchema), async (req, re
     // Verify OTP
     const otpMatch = bcrypt.compareSync(otp, user.reset_otp_hash);
     if (!otpMatch) {
-      console.log('❌ Invalid OTP provided');
       return res.status(400).json({ error: 'Invalid OTP. Please check and try again.' });
     }
 
-    console.log('✅ OTP verified successfully');
 
     // Hash new password
     const newPasswordHash = bcrypt.hashSync(newPassword, 12);
@@ -669,13 +627,12 @@ router.post('/reset-password', validate(authResetPasswordSchema), async (req, re
             reset_otp_hash = NULL,
             reset_otp_expires_at = NULL,
             must_change_password = 0,
-            updated_at = datetime('now')
+            updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `, [newPasswordHash, user.id]);
     }
 
     await db.run(updateQuery.sql, updateQuery.params);
-    console.log('✅ Password updated successfully');
 
     // Send confirmation email (optional, don't fail if it errors)
     try {
@@ -687,7 +644,6 @@ router.post('/reset-password', validate(authResetPasswordSchema), async (req, re
 
       const { sendPasswordResetConfirmation } = require('../services/emailService.js');
       await sendPasswordResetConfirmation(user.email, fullName);
-      console.log('✅ Password reset confirmation email sent');
     } catch (emailError) {
       console.error('⚠️  Failed to send confirmation email (non-critical):', emailError.message || emailError);
     }

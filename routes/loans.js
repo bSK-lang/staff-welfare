@@ -12,6 +12,145 @@ const {
   idParamSchema,
 } = require('../schemas/index.js');
 
+
+
+// GET /api/loans/categories/all - get all loan categories
+router.get('/categories/all', authenticateToken, async (req, res) => {
+  try {
+    const categories = await getDb().prepare('SELECT * FROM loan_categories').all();
+    res.json(categories);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+
+
+// GET /api/loans/repayments/all - admin gets all recent repayments
+router.get('/repayments/all', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  try {
+    const repayments = await db.prepare(`
+      SELECT
+        lr.id, lr.loan_id, lr.user_id, lr.amount, lr.type, lr.month, lr.notes, lr.created_at,
+        l.amount_disbursed, l.interest_rate, l.loan_term_months,
+        lc.name as category_name,
+        u.staff_number as welfare_id,
+        p.other_names, p.surname
+      FROM loan_repayments lr
+      JOIN loans l ON l.id = lr.loan_id
+      JOIN loan_categories lc ON lc.id = l.category_id
+      JOIN users u ON u.id = lr.user_id
+      LEFT JOIN profiles p ON p.user_id = lr.user_id
+      ORDER BY lr.created_at DESC
+      LIMIT 100
+    `).all();
+
+    const enriched = repayments.map(r => ({
+      ...r,
+      welfareId: r.welfare_id,
+      staffName: `${r.other_names || ''} ${r.surname || ''}`.trim() || r.welfare_id
+    }));
+
+    res.json(enriched);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+
+
+// GET /api/loans/recent/all - admin gets all recent loans with staff details
+router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  
+  try {
+    const loans = await db.prepare(`
+      SELECT 
+        l.id,
+        l.amount_disbursed,
+        l.amount_received,
+        l.interest_rate,
+        l.status,
+        l.created_at,
+        l.user_id,
+        u.staff_number,
+        p.surname,
+        p.first_name,
+        p.other_names,
+        lc.name as category_name
+      FROM loans l
+      JOIN users u ON u.id = l.user_id
+      LEFT JOIN profiles p ON p.user_id = l.user_id
+      JOIN loan_categories lc ON lc.id = l.category_id
+      ORDER BY l.created_at DESC
+      LIMIT 20
+    `).all();
+    
+    // Get repayments for all these loans in one query
+    const loanIds = loans.map(l => l.id);
+    let repayments = [];
+    
+    if (loanIds.length > 0) {
+      // For PostgreSQL we need to handle the IN clause differently
+      const placeholders = loanIds.map((_, i) => `?`).join(',');
+      repayments = await db.prepare(`
+        SELECT loan_id, type, SUM(amount) as total
+        FROM loan_repayments
+        WHERE loan_id IN (${placeholders})
+        GROUP BY loan_id, type
+      `).all(...loanIds);
+    }
+    
+    // Build repayment map
+    const repaymentMap = {};
+    repayments.forEach(r => {
+      if (!repaymentMap[r.loan_id]) repaymentMap[r.loan_id] = { recovered: 0, refunded: 0 };
+      if (r.type === 'recovery') repaymentMap[r.loan_id].recovered = parseFloat(r.total);
+      if (r.type === 'refund') repaymentMap[r.loan_id].refunded = parseFloat(r.total);
+    });
+    
+    // Calculate loan balance for each loan
+    const enrichedLoans = loans.map(loan => {
+      const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
+      const rate = loan.interest_rate || 0;
+      const ratePercent = rate < 1 ? rate * 100 : rate;
+      const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
+      const loanBalance = Math.max(0, totalOwed - rep.recovered);
+      
+      // Build staff name from available fields
+      let staffName = 'N/A';
+      if (loan.first_name || loan.surname) {
+        const firstName = loan.first_name || '';
+        const surname = loan.surname || '';
+        const otherNames = loan.other_names || '';
+        staffName = `${surname} ${firstName} ${otherNames}`.trim();
+      }
+      
+      return {
+        id: loan.id,
+        user_id: loan.user_id,
+        welfareId: loan.staff_number || `USER${loan.user_id}`,
+        staffName: staffName,
+        amount_disbursed: parseFloat(loan.amount_disbursed),
+        loan_balance: loanBalance,
+        category_name: loan.category_name,
+        interest_rate: loan.interest_rate,
+        loan_term_months: loan.loan_term_months,
+        status: loan.status,
+        created_at: loan.created_at
+      };
+    });
+    
+    res.json(enrichedLoans);
+  } catch (err) {
+    console.error('Error fetching recent loans:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // GET /api/loans/:userId - get all loans for a user
 router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
   const db = getDb();
@@ -281,7 +420,7 @@ router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamS
     `).get(req.params.id);
 
     if (totals.recovered >= loan.amount_received) {
-      await db.prepare("UPDATE loans SET status = 'closed', updated_at = datetime('now') WHERE id = ?")
+      await db.prepare("UPDATE loans SET status = 'closed', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
         .run(req.params.id);
     }
 
@@ -291,18 +430,6 @@ router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamS
     res.status(500).json({ error: 'Server error' });
   }
 });
-
-// GET /api/loans/categories/all - get all loan categories
-router.get('/categories/all', authenticateToken, async (req, res) => {
-  try {
-    const categories = await getDb().prepare('SELECT * FROM loan_categories').all();
-    res.json(categories);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
 // PUT /api/loans/:id/edit - admin edits loan amount, interest rate and term
 router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(loanEditSchema), async (req, res) => {
   const db = getDb();
@@ -363,127 +490,4 @@ router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, '
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
-
-// GET /api/loans/repayments/all - admin gets all recent repayments
-router.get('/repayments/all', authenticateToken, requireAdmin, async (req, res) => {
-  const db = getDb();
-  try {
-    const repayments = await db.prepare(`
-      SELECT
-        lr.id, lr.loan_id, lr.user_id, lr.amount, lr.type, lr.month, lr.notes, lr.created_at,
-        l.amount_disbursed, l.interest_rate, l.loan_term_months,
-        lc.name as category_name,
-        u.staff_number as welfare_id,
-        p.other_names, p.surname
-      FROM loan_repayments lr
-      JOIN loans l ON l.id = lr.loan_id
-      JOIN loan_categories lc ON lc.id = l.category_id
-      JOIN users u ON u.id = lr.user_id
-      LEFT JOIN profiles p ON p.user_id = lr.user_id
-      ORDER BY lr.created_at DESC
-      LIMIT 100
-    `).all();
-
-    const enriched = repayments.map(r => ({
-      ...r,
-      welfareId: r.welfare_id,
-      staffName: `${r.other_names || ''} ${r.surname || ''}`.trim() || r.welfare_id
-    }));
-
-    res.json(enriched);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
-  }
-});
-
-// GET /api/loans/recent/all - admin gets all recent loans with staff details
-router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
-  const db = getDb();
-  
-  try {
-    const loans = await db.prepare(`
-      SELECT 
-        l.id,
-        l.amount_disbursed,
-        l.amount_received,
-        l.interest_rate,
-        l.status,
-        l.created_at,
-        l.user_id,
-        u.staff_number,
-        p.surname,
-        p.first_name,
-        p.other_names,
-        lc.name as category_name
-      FROM loans l
-      JOIN users u ON u.id = l.user_id
-      LEFT JOIN profiles p ON p.user_id = l.user_id
-      JOIN loan_categories lc ON lc.id = l.category_id
-      ORDER BY l.created_at DESC
-      LIMIT 20
-    `).all();
-    
-    // Get repayments for all these loans in one query
-    const loanIds = loans.map(l => l.id);
-    let repayments = [];
-    
-    if (loanIds.length > 0) {
-      // For PostgreSQL we need to handle the IN clause differently
-      const placeholders = loanIds.map((_, i) => `?`).join(',');
-      repayments = await db.prepare(`
-        SELECT loan_id, type, SUM(amount) as total
-        FROM loan_repayments
-        WHERE loan_id IN (${placeholders})
-        GROUP BY loan_id, type
-      `).all(...loanIds);
-    }
-    
-    // Build repayment map
-    const repaymentMap = {};
-    repayments.forEach(r => {
-      if (!repaymentMap[r.loan_id]) repaymentMap[r.loan_id] = { recovered: 0, refunded: 0 };
-      if (r.type === 'recovery') repaymentMap[r.loan_id].recovered = parseFloat(r.total);
-      if (r.type === 'refund') repaymentMap[r.loan_id].refunded = parseFloat(r.total);
-    });
-    
-    // Calculate loan balance for each loan
-    const enrichedLoans = loans.map(loan => {
-      const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
-      const rate = loan.interest_rate || 0;
-      const ratePercent = rate < 1 ? rate * 100 : rate;
-      const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
-      const loanBalance = Math.max(0, totalOwed - rep.recovered);
-      
-      // Build staff name from available fields
-      let staffName = 'N/A';
-      if (loan.first_name || loan.surname) {
-        const firstName = loan.first_name || '';
-        const surname = loan.surname || '';
-        const otherNames = loan.other_names || '';
-        staffName = `${surname} ${firstName} ${otherNames}`.trim();
-      }
-      
-      return {
-        id: loan.id,
-        user_id: loan.user_id,
-        welfareId: loan.staff_number || `USER${loan.user_id}`,
-        staffName: staffName,
-        amount_disbursed: parseFloat(loan.amount_disbursed),
-        loan_balance: loanBalance,
-        category_name: loan.category_name,
-        interest_rate: loan.interest_rate,
-        loan_term_months: loan.loan_term_months,
-        status: loan.status,
-        created_at: loan.created_at
-      };
-    });
-    
-    res.json(enrichedLoans);
-  } catch (err) {
-    console.error('Error fetching recent loans:', err);
-    res.status(500).json({ error: 'Server error: ' + err.message });
-  }
-});
-
 module.exports = router;

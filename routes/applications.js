@@ -30,13 +30,11 @@ router.post('/', validate(applicationCreateSchema), async (req, res) => {
     );
 
     if (existing) {
-      console.log('❌ Application already exists');
       return res.status(409).json({ 
         error: 'An application with this email or employee ID already exists' 
       });
     }
 
-    console.log('🎲 Generating reference number...');
     
     // Generate unique reference number
     let referenceNumber;
@@ -52,14 +50,12 @@ router.post('/', validate(applicationCreateSchema), async (req, res) => {
     } while (attempts < 10);
 
     if (attempts === 10) {
-      console.log('❌ Failed to generate unique reference number');
       return res.status(500).json({ error: 'Failed to generate unique reference number' });
     }
 
     // Construct full name
     const fullName = `${surname} ${otherNames}`;
 
-    console.log('💾 Inserting application into database...');
     
     // Insert application
     const result = await db.run(`
@@ -105,19 +101,16 @@ router.post('/', validate(applicationCreateSchema), async (req, res) => {
       deductionStartMonth
     ]);
 
-    console.log('✅ Application inserted successfully');
 
     // Send confirmation email (don't fail if email sending fails)
     try {
       const { sendApplicationConfirmation } = require('../services/emailService.js');
       await sendApplicationConfirmation(email, fullName, referenceNumber);
-      console.log('✅ Confirmation email sent to:', email);
     } catch (emailError) {
       console.error('⚠️  Failed to send confirmation email (non-critical):', emailError.message);
       // Continue anyway - application was saved successfully
     }
 
-    console.log('🎉 Application submission completed successfully');
 
     res.status(201).json({
       success: true,
@@ -131,12 +124,7 @@ router.post('/', validate(applicationCreateSchema), async (req, res) => {
     console.error('Error message:', error.message);
     console.error('Error stack:', error.stack);
     
-    // Send detailed error for debugging
-    res.status(500).json({ 
-      error: 'Failed to submit application. Please try again.',
-      debug: error.message,
-      code: error.code
-    });
+    res.status(500).json({ error: 'Failed to submit application. Please try again.' });
   }
 });
 

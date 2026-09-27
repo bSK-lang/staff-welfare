@@ -411,7 +411,7 @@ router.get('/staff', async (req, res) => {
              p.monthly_contribution, p.deduction_start_month
       FROM users u
       LEFT JOIN profiles p ON p.user_id = u.id
-      WHERE u.staff_number != 'ADMIN001'
+      WHERE u.role = 'staff'
       ORDER BY u.staff_number
     `, []);
     
@@ -470,7 +470,7 @@ router.post('/staff', validate(staffCreateSchema), async (req, res) => {
 
     res.status(201).json({ 
       id: userId, 
-      message: 'Staff account created successfully with default password: password123'
+      message: 'Staff account created successfully. Default password has been set.'
     });
   } catch (err) {
     console.error('Staff creation error:', err);
@@ -623,7 +623,7 @@ router.put('/staff/:id', validate(idParamSchema, 'params'), validate(staffUpdate
         updateValues.push(staff_number);
       }
       
-      updateFields.push("updated_at = datetime('now')");
+      updateFields.push("updated_at = CURRENT_TIMESTAMP");
       updateValues.push(req.params.id);
       
       await db.prepare(`UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`)
@@ -643,7 +643,7 @@ router.put('/staff/:id', validate(idParamSchema, 'params'), validate(staffUpdate
         staff_school_id = COALESCE(?, staff_school_id),
         monthly_contribution = COALESCE(?, monthly_contribution),
         deduction_start_month = COALESCE(?, deduction_start_month),
-        updated_at    = datetime('now')
+        updated_at    = CURRENT_TIMESTAMP
       WHERE user_id = ?
     `).run(first_name||null, surname||null, other_names||null,
            phone||null, account_number||null, next_of_kin||null, 
@@ -667,7 +667,7 @@ router.put('/staff/:id/toggle', async (req, res) => {
     if (!user) return res.status(404).json({ error: 'Staff not found' });
 
     const newStatus = user.is_active ? 0 : 1;
-    await db.prepare("UPDATE users SET is_active = ?, updated_at = datetime('now') WHERE id = ?")
+    await db.prepare("UPDATE users SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
       .run(newStatus, req.params.id);
 
     res.json({ is_active: newStatus, message: `Account ${newStatus ? 'activated' : 'deactivated'}` });
@@ -756,7 +756,7 @@ router.put('/staff/:id/change-role', validate(idParamSchema, 'params'), validate
             email = ?, 
             password = ?, 
             must_change_password = 1,
-            updated_at = datetime('now') 
+            updated_at = CURRENT_TIMESTAMP 
         WHERE id = ?
       `, [new_role, adminEmail, hash, userId]);
 
@@ -764,14 +764,13 @@ router.put('/staff/:id/change-role', validate(idParamSchema, 'params'), validate
         message: `User promoted to admin successfully`,
         new_role,
         admin_email: adminEmail,
-        default_password: 'password123',
         must_change_password: true,
         info: 'New admin login credentials have been generated. User must change password on first login.'
       });
     } 
     // If demoting from admin to staff, keep existing credentials
     else {
-      await db.run("UPDATE users SET role = ?, updated_at = datetime('now') WHERE id = ?", [new_role, userId]);
+      await db.run("UPDATE users SET role = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", [new_role, userId]);
 
       res.json({ 
         message: `User role changed to ${new_role} successfully`, 
@@ -918,7 +917,7 @@ router.get('/ledger/staff', async (req, res) => {
       LEFT JOIN profiles p ON p.user_id = u.id
       WHERE u.is_active = 1 
         AND u.staff_number IS NOT NULL 
-        AND u.staff_number != 'ADMIN001'
+        AND u.role = 'staff'
       ORDER BY u.staff_number ASC
     `).all();
 
@@ -1028,7 +1027,7 @@ router.put('/settings/:key', validate(adminSettingSchema), async (req, res) => {
   const db = getDb();
   try {
     await db.prepare(`
-      UPDATE system_settings SET value = ?, updated_by = ?, updated_at = datetime('now') WHERE key = ?
+      UPDATE system_settings SET value = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ?
     `).run(req.body.value, req.user.id, req.params.key);
 
     res.json({ message: 'Setting updated' });
@@ -1194,7 +1193,6 @@ router.post('/check-user-password', validate(z.object({ email: z.string().email(
       },
       passwordIsNull,
       passwordMatchesDefault,
-      passwordHashPrefix: user.password ? user.password.substring(0, 10) : null
     });
   } catch (err) {
     console.error('Check user password error:', err);
@@ -1524,8 +1522,8 @@ router.put('/applications/:id/approve', async (req, res) => {
         UPDATE membership_applications 
         SET status = 'approved',
             reviewed_by = ?,
-            reviewed_at = datetime('now'),
-            updated_at = datetime('now')
+            reviewed_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `, [req.user.id, req.params.id]);
     }
@@ -1603,8 +1601,8 @@ router.put('/applications/:id/reject', validate(idParamSchema, 'params'), valida
         SET status = 'rejected',
             rejection_reason = ?,
             reviewed_by = ?,
-            reviewed_at = datetime('now'),
-            updated_at = datetime('now')
+            reviewed_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `, [rejection_reason, req.user.id, req.params.id]);
     }
@@ -1920,7 +1918,6 @@ router.get('/interest-allocations', validate(interestAllocationsQuerySchema, 'qu
   }
 });
 
-module.exports = router;
 
 // ── MFA (TOTP) ───────────────────────────────────────────────────────────────
 const speakeasy = require('speakeasy');
@@ -2035,3 +2032,5 @@ router.get('/mfa/status', async (req, res) => {
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
+
+module.exports = router;

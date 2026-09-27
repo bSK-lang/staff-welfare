@@ -40,6 +40,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
 // POST /api/overheads
 router.post('/', authenticateToken, requireAdmin, validate(overheadCreateSchema), async (req, res) => {
+  const db = getDb();
   const { user_id, scope, type, amount, month, description } = req.body;
 
   try {

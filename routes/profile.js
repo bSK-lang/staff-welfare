@@ -72,7 +72,7 @@ router.put('/:userId', authenticateToken, requireOwnerOrAdmin, validate(userIdPa
         UPDATE profiles SET
           first_name = ?, surname = ?, other_names = ?,
           phone = ?, next_of_kin = ?, next_of_kin_contact = ?,
-          updated_at = datetime('now')
+          updated_at = CURRENT_TIMESTAMP
         WHERE user_id = ?
       `).run(first_name, surname, other_names || null, phone || null,
              next_of_kin || null, next_of_kin_contact || null, userId);

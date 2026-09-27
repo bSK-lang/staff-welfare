@@ -48,12 +48,10 @@
 
 <script src="/js/api.js?v=2.4.2"></script>
 <script>
-  console.log('Login page loaded - Version 2.4.2');
   
   // Check if already logged in
   const existingUser = getUser();
   if (existingUser) {
-    console.log('User already logged in:', existingUser.type || existingUser.role);
     if (existingUser.type === 'admin' || existingUser.role === 'admin') {
       window.location.replace('/admin');
     } else if (existingUser.type === 'staff' || existingUser.role === 'staff') {
@@ -66,7 +64,6 @@
   if (form) {
     form.addEventListener('submit', async function(e) {
       e.preventDefault();
-      console.log('Form submitted');
       
       const btn = e.target.querySelector('button[type=submit]');
       const errEl = document.getElementById('loginError');
@@ -80,20 +77,16 @@
         const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
         
-        console.log('Attempting login for:', email);
         
         const data = await api.post('/auth/login', { email, password });
         
-        console.log('Login API response:', data);
         
         if (!data || !data.token || !data.user) {
           console.error('Invalid response structure:', data);
           throw new Error('Invalid response from server');
         }
         
-        console.log('Setting session with user:', data.user);
         setSession(data);
-        console.log('Session saved, user role:', data.user.role);
         
         // Store login timestamp for display
         localStorage.setItem('last_login_time', new Date().toISOString());
@@ -103,18 +96,14 @@
         
         // Check if password change is required
         if (data.must_change_password) {
-          console.log('Password change required, redirecting to /change-password');
           window.location.replace('/change-password');
           return;
         }
 
         // Redirect based on role - always to dashboard
-        console.log('Redirecting based on type:', data.user.type || data.user.role);
         if (data.user.type === 'admin' || data.user.role === 'admin') {
-          console.log('Redirecting to /admin');
           window.location.replace('/admin');
         } else {
-          console.log('Redirecting to /staff');
           window.location.replace('/staff');
         }
       } catch (err) {
@@ -189,7 +178,6 @@
         btnSendOTP.disabled = true;
 
         try {
-          console.log('Sending OTP request...');
           
           const data = await api.post('/auth/send-otp', { 
             email, 
@@ -197,7 +185,6 @@
             welfareId 
           });
           
-          console.log('OTP sent successfully:', data);
           
           // Hide step 1, show step 2
           document.getElementById('step1Fields').style.display = 'none';
@@ -265,7 +252,6 @@
         btn.disabled = true;
 
         try {
-          console.log('Resetting password...');
           
           const data = await api.post('/auth/reset-password', { 
             email,
@@ -273,7 +259,6 @@
             newPassword
           });
           
-          console.log('Password reset successfully:', data);
           
           // Show success message
           successEl.innerHTML = `

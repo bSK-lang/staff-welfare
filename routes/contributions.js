@@ -52,12 +52,20 @@ router.post('/', authenticateToken, requireAdmin, validate(contributionCreateSch
   const { user_id, amount, month, notes } = req.body;
 
   try {
-    // Check user exists (allow all roles, not just staff)
+    // Check user exists
     const user = await db.get('SELECT id, role FROM users WHERE id = ?', [user_id]);
     if (!user) return res.status(404).json({ error: 'User not found' });
-    
-    // Optional: Prevent recording contributions for admin-only accounts
-    // if (user.role === 'admin') return res.status(400).json({ error: 'Cannot record contributions for admin accounts' });
+
+    // Guard against duplicate contributions for the same user + month
+    const duplicate = await db.get(
+      'SELECT id FROM monthly_contributions WHERE user_id = ? AND month = ?',
+      [user_id, month]
+    );
+    if (duplicate) {
+      return res.status(409).json({
+        error: `A contribution for ${month} already exists for this staff member. Delete it first or edit the existing record.`
+      });
+    }
 
     const result = await db.run(`
       INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
