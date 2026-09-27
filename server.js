@@ -23,7 +23,8 @@ const adminRoutes = require('./routes/admin.js');
 const historicalRoutes = require('./routes/historical-import.js');
 const applicationsRoutes = require('./routes/applications.js');
 const migrationsRoutes = require('./routes/migrations.js');
-const contactRoutes = require('./routes/contact.js');
+const contactRoutes    = require('./routes/contact.js');
+const cronRoutes       = require('./routes/cron.js');
 // ── Init DB (async) ───────────────────────────────────────────────────────────
 let dbInitialized = false;
 let dbInitPromise = null;
@@ -271,6 +272,7 @@ app.use('/api/historical',    historicalRoutes);
 app.use('/api/applications',  applicationsRoutes);
 app.use('/api/migrations',    migrationsRoutes);
 app.use('/api/contact',       contactRoutes);
+app.use('/api/cron',          cronRoutes);
 
 // Move static file serving after API routes
 app.use('/js', express.static(path.join(__dirname, 'public/js'), {

@@ -1113,6 +1113,177 @@ This is an automated notification. Please do not reply to this email.`
   }
 }
 
+/**
+ * sendInterestAllocationNotification
+ * Sent to each staff member after the monthly interest distribution runs.
+ *
+ * @param {string} recipientEmail
+ * @param {string} fullName
+ * @param {string} period           YYYY-MM e.g. '2026-08'
+ * @param {number} interestAmount   GHC allocated this period
+ * @param {number} contributionBalance  Staff's total contribution balance
+ * @param {number} dividendPerShare  The dividend per share used
+ * @returns {Promise<Object>}
+ */
+async function sendInterestAllocationNotification(
+  recipientEmail,
+  fullName,
+  period,
+  interestAmount,
+  contributionBalance,
+  dividendPerShare
+) {
+  if (!resend) {
+    console.warn('⚠️  Email service not configured. Skipping interest allocation email.');
+    return { success: false, message: 'Email service not configured' };
+  }
+
+  const portalUrl = `${process.env.BASE_URL || 'https://rmustaffwelfarefund.com'}/login`;
+
+  // Format month for display e.g. '2026-08' → 'August 2026'
+  const [y, m] = period.split('-');
+  const monthName = new Date(parseInt(y), parseInt(m) - 1, 1)
+    .toLocaleString('en-US', { month: 'long', year: 'numeric' });
+
+  const fmt = (n) =>
+    `GHC ${parseFloat(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Interest Allocated — ${monthName}</title>
+</head>
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" border="0"
+             style="background:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);max-width:600px;">
+
+        <!-- Header -->
+        <tr>
+          <td style="background-color:#1E3A8A;padding:40px 32px;border-bottom:1px solid #1E40AF;">
+            <h1 style="margin:0;color:#FFFFFF;font-size:24px;font-weight:600;">Interest Allocated</h1>
+            <p style="margin:8px 0 0 0;color:#DBEAFE;font-size:13px;">RMU STAFF WELFARE FUND — ${monthName}</p>
+          </td>
+        </tr>
+
+        <!-- Body -->
+        <tr>
+          <td style="padding:48px 32px;">
+            <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${fullName},</p>
+            <p style="margin:0 0 32px 0;font-size:15px;line-height:1.7;color:#2D3748;">
+              We are pleased to inform you that your interest allocation for
+              <strong>${monthName}</strong> has been credited to your welfare account.
+            </p>
+
+            <!-- Summary box -->
+            <table width="100%" cellpadding="0" cellspacing="0" border="0"
+                   style="background:#F0F4FF;border-radius:8px;margin-bottom:32px;">
+              <tr>
+                <td style="padding:24px 28px;">
+                  <table width="100%" cellpadding="0" cellspacing="8">
+                    <tr>
+                      <td style="font-size:13px;color:#4A5568;padding:6px 0;">Period</td>
+                      <td style="font-size:13px;font-weight:600;color:#1A1A1A;text-align:right;">${monthName}</td>
+                    </tr>
+                    <tr>
+                      <td style="font-size:13px;color:#4A5568;padding:6px 0;">Your Contribution Balance</td>
+                      <td style="font-size:13px;font-weight:600;color:#1A1A1A;text-align:right;">${fmt(contributionBalance)}</td>
+                    </tr>
+                    <tr>
+                      <td style="font-size:13px;color:#4A5568;padding:6px 0;">Dividend per Share</td>
+                      <td style="font-size:13px;font-weight:600;color:#1A1A1A;text-align:right;">${parseFloat(dividendPerShare).toFixed(6)}</td>
+                    </tr>
+                    <tr>
+                      <td colspan="2" style="border-top:1px solid #CBD5E0;padding-top:12px;"></td>
+                    </tr>
+                    <tr>
+                      <td style="font-size:16px;font-weight:700;color:#1E3A8A;padding:4px 0;">Interest Allocated</td>
+                      <td style="font-size:18px;font-weight:700;color:#15803D;text-align:right;">${fmt(interestAmount)}</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:0 0 32px 0;font-size:14px;line-height:1.7;color:#4A5568;">
+              Log in to the staff portal to view your full account statement including
+              contributions, accrued benefits, and all interest allocations.
+            </p>
+
+            <div style="text-align:center;margin-bottom:32px;">
+              <a href="${portalUrl}"
+                 style="display:inline-block;background-color:#1E3A8A;color:#FFFFFF;text-decoration:none;
+                        padding:14px 40px;border-radius:2px;font-weight:500;font-size:14px;letter-spacing:0.3px;">
+                View My Account
+              </a>
+            </div>
+
+            <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">
+              For queries, contact us at
+              <a href="mailto:gabriel.akakpo@rmu.edu.gh"
+                 style="color:#1E3A8A;text-decoration:none;">gabriel.akakpo@rmu.edu.gh</a>
+            </p>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+            <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+            <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated notification. Please do not reply to this email.</p>
+          </td>
+        </tr>
+
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const text = `
+RMU Staff Welfare Fund — Interest Allocated
+
+Dear ${fullName},
+
+Your interest allocation for ${monthName} has been credited to your welfare account.
+
+Period:                   ${monthName}
+Contribution Balance:     ${fmt(contributionBalance)}
+Dividend per Share:       ${parseFloat(dividendPerShare).toFixed(6)}
+Interest Allocated:       ${fmt(interestAmount)}
+
+Log in to view your full account: ${portalUrl}
+
+For queries: gabriel.akakpo@rmu.edu.gh
+---
+RMU STAFF WELFARE FUND — Automated notification.
+  `;
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from:    FROM_NOREPLY,
+      to:      recipientEmail,
+      subject: `Interest Allocated — ${monthName} | RMU Staff Welfare Fund`,
+      html,
+      text,
+    });
+
+    if (error) {
+      console.error('❌ Error sending interest allocation email:', error);
+      return { success: false, error };
+    }
+
+    return { success: true, data };
+  } catch (error) {
+    console.error('❌ Failed to send interest allocation email:', error);
+    throw error;
+  }
+}
+
 module.exports = {
   sendApplicationConfirmation,
   sendApplicationApproval,
@@ -1121,5 +1292,6 @@ module.exports = {
   sendLoanApprovalNotification,
   sendAdminPrivilegesGranted,
   sendBenefitRequestNotification,
-  sendBenefitDecisionNotification
+  sendBenefitDecisionNotification,
+  sendInterestAllocationNotification,
 };
