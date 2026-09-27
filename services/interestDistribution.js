@@ -218,6 +218,41 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
     throw err;
   }
 
+  // ── 10. Populate email_queue (one row per staff, status=PENDING) ───────────
+  // We insert into email_queue here so the cron batch processor can send
+  // 100 emails/day across multiple days without re-running the calculation.
+  let queueInserted = 0;
+  for (const alloc of allocations) {
+    if (!alloc.email) continue;  // skip staff with no email on file
+    try {
+      const qSql = usePostgres
+        ? `INSERT INTO email_queue (staff_id, email, name, amount, period_month, status)
+           VALUES ($1,$2,$3,$4,$5,'PENDING')
+           ON CONFLICT DO NOTHING`
+        : `INSERT OR IGNORE INTO email_queue (staff_id, email, name, amount, period_month, status)
+           VALUES (?,?,?,?,?,'PENDING')`;
+
+      const qParams = [
+        alloc.user_id,
+        alloc.email,
+        alloc.name || alloc.staff_number,
+        alloc.interest_amount,
+        targetPeriod,
+      ];
+
+      if (usePostgres) {
+        const q = adaptQuery(qSql, qParams);
+        await db.run(q.sql, q.params);
+      } else {
+        await db.run(qSql, qParams);
+      }
+      queueInserted++;
+    } catch (qErr) {
+      // Non-fatal — log and continue
+      console.error(`[DIST] Failed to queue email for ${alloc.staff_number}:`, qErr.message);
+    }
+  }
+
   return {
     success:               true,
     period:                targetPeriod,
@@ -227,6 +262,7 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
     total_contributions:   totalContributions,
     dividend_per_share:    dividendPerShare,
     staff_count:           allocations.length,
+    queued_emails:         queueInserted,
     allocations,
   };
 }

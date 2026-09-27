@@ -143,3 +143,28 @@ router.post('/add-mfa-columns', async (req, res) => {
 });
 
 module.exports = router;
+
+// POST /api/migrations/add-email-queue — Create email_queue table
+router.post('/add-email-queue', async (req, res) => {
+  const db = getDb();
+  try {
+    await db.run(`
+      CREATE TABLE IF NOT EXISTS email_queue (
+        id           SERIAL PRIMARY KEY,
+        staff_id     INTEGER NOT NULL,
+        email        VARCHAR(255) NOT NULL,
+        name         VARCHAR(255) NOT NULL,
+        amount       DECIMAL(15,2) NOT NULL,
+        period_month VARCHAR(7) NOT NULL,
+        status       VARCHAR(10) NOT NULL DEFAULT 'PENDING',
+        error_msg    TEXT,
+        created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        sent_at      TIMESTAMP
+      )
+    `);
+    res.json({ message: 'email_queue table created successfully' });
+  } catch (err) {
+    console.error('Migration error:', err);
+    res.status(500).json({ error: 'Migration failed', details: err.message });
+  }
+});

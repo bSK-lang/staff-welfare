@@ -51,6 +51,10 @@
     {
       "path": "/api/cron/monthly-distribution",
       "schedule": "0 0 1 * *"
+    },
+    {
+      "path": "/api/cron/send-email-batch",
+      "schedule": "0 8 * * *"
     }
   ]
 }

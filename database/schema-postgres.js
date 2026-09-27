@@ -328,6 +328,22 @@ async function initializeDatabase() {
     `);
 
     await query(`
+      CREATE TABLE IF NOT EXISTS email_queue (
+        id           SERIAL PRIMARY KEY,
+        staff_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        email        VARCHAR(255) NOT NULL,
+        name         VARCHAR(255) NOT NULL,
+        amount       DECIMAL(15,2) NOT NULL,
+        period_month VARCHAR(7) NOT NULL,
+        status       VARCHAR(10) NOT NULL DEFAULT 'PENDING'
+                       CHECK(status IN ('PENDING','SENT','FAILED')),
+        error_msg    TEXT,
+        created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        sent_at      TIMESTAMP
+      )
+    `);
+
+    await query(`
       CREATE TABLE IF NOT EXISTS accrued_benefits (
         id SERIAL PRIMARY KEY,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

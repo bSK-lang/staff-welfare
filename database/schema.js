@@ -209,6 +209,19 @@ async function initializeDatabase() {
       UNIQUE(user_id, period)
     );
 
+    CREATE TABLE IF NOT EXISTS email_queue (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      staff_id     INTEGER NOT NULL,
+      email        TEXT NOT NULL,
+      name         TEXT NOT NULL,
+      amount       REAL NOT NULL,
+      period_month TEXT NOT NULL,
+      status       TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','SENT','FAILED')),
+      error_msg    TEXT,
+      created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+      sent_at      TEXT
+    );
+
     CREATE TABLE IF NOT EXISTS accrued_benefits (
       id              INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id         INTEGER NOT NULL,
