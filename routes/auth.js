@@ -338,24 +338,21 @@ router.post('/change-password', authenticateToken, validate(authChangePasswordSc
 
     // Hash the new password
     const hash = bcrypt.hashSync(new_password, 12);
-    
-    // Update password and clear must_change_password flag
-    const { usePostgres } = require('../database/db-adapter.js');
-    let updateQuery;
-    
-    if (usePostgres) {
-      updateQuery = adaptQuery(
-        `UPDATE ${tableName} SET password = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+
+    // Update using explicit table names — never interpolate user-controlled values into SQL
+    if (req.user.type === 'admin') {
+      const updateQuery = adaptQuery(
+        `UPDATE admins SET password = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
         [hash, req.user.id]
       );
+      await db.run(updateQuery.sql, updateQuery.params);
     } else {
-      updateQuery = adaptQuery(
-        `UPDATE ${tableName} SET password = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      const updateQuery = adaptQuery(
+        `UPDATE users SET password = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
         [hash, req.user.id]
       );
+      await db.run(updateQuery.sql, updateQuery.params);
     }
-    
-    const result = await db.run(updateQuery.sql, updateQuery.params);
 
     res.json({ message: 'Password changed successfully' });
   } catch (err) {

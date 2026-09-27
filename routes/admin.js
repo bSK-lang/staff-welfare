@@ -609,25 +609,19 @@ router.put('/staff/:id', validate(idParamSchema, 'params'), validate(staffUpdate
   } = req.body;
 
   try {
-    // Update users table (email and staff_number)
-    if (email || staff_number) {
-      const updateFields = [];
-      const updateValues = [];
-      
-      if (email) {
-        updateFields.push('email = ?');
-        updateValues.push(email);
-      }
-      if (staff_number) {
-        updateFields.push('staff_number = ?');
-        updateValues.push(staff_number);
-      }
-      
-      updateFields.push("updated_at = CURRENT_TIMESTAMP");
-      updateValues.push(req.params.id);
-      
-      await db.prepare(`UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`)
-        .run(...updateValues);
+    // Update users table (email and staff_number) — explicit queries, no dynamic SQL
+    if (email && staff_number) {
+      await db.prepare(
+        'UPDATE users SET email = ?, staff_number = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+      ).run(email, staff_number, req.params.id);
+    } else if (email) {
+      await db.prepare(
+        'UPDATE users SET email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+      ).run(email, req.params.id);
+    } else if (staff_number) {
+      await db.prepare(
+        'UPDATE users SET staff_number = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+      ).run(staff_number, req.params.id);
     }
     
     // Update profiles table
@@ -1051,15 +1045,10 @@ router.put('/profile/:id', validate(idParamSchema, 'params'), validate(adminProf
   const db = getDb();
 
   try {
-    // Determine which table to use based on JWT token type
-    const isAdminsTable = req.user.type === 'admin';
-    const tableName = isAdminsTable ? 'admins' : 'users';
-    
-    console.log(`Password change request for ID ${userId}, type: ${req.user.type}, table: ${tableName}`);
-    
-    // Get user from appropriate table
-    const user = await db.get(`SELECT * FROM ${tableName} WHERE id = ?`, [userId]);
-    
+    // This endpoint is admin-only — req.user.type is always 'admin' here.
+    // We always operate on the admins table. Never interpolate table names from user input.
+    const user = await db.get('SELECT * FROM admins WHERE id = ?', [userId]);
+
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -1072,19 +1061,18 @@ router.put('/profile/:id', validate(idParamSchema, 'params'), validate(adminProf
     // Update email if provided
     if (new_email && new_email !== user.email) {
       // Check if email already exists in both tables
-      const emailCheckUsers = await db.get('SELECT id FROM users WHERE email = ? AND id != ?', [new_email, userId]);
+      const emailCheckUsers  = await db.get('SELECT id FROM users  WHERE email = ? AND id != ?', [new_email, userId]);
       const emailCheckAdmins = await db.get('SELECT id FROM admins WHERE email = ? AND id != ?', [new_email, userId]);
-      
+
       if (emailCheckUsers || emailCheckAdmins) {
         return res.status(400).json({ error: 'Email already in use by another account' });
       }
-      
+
       const emailUpdateResult = await db.run(
-        `UPDATE ${tableName} SET email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, 
+        'UPDATE admins SET email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
         [new_email, userId]
       );
-      console.log(`Email update result for ${tableName}.${userId}:`, emailUpdateResult);
-      
+
       if (!emailUpdateResult || emailUpdateResult.changes === 0) {
         return res.status(500).json({ error: 'Email update failed: no rows affected' });
       }
@@ -1095,29 +1083,16 @@ router.put('/profile/:id', validate(idParamSchema, 'params'), validate(adminProf
       if (new_password.length < 6) {
         return res.status(400).json({ error: 'New password must be at least 6 characters' });
       }
-      
+
       const hash = bcrypt.hashSync(new_password, 12);
       const updateResult = await db.run(
-        `UPDATE ${tableName} SET password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`, 
+        'UPDATE admins SET password = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
         [hash, userId]
       );
-      
-      console.log(`Password update attempt for ${tableName}.${userId}:`, updateResult);
-      
-      // Verify the update actually affected a row
+
       if (!updateResult || updateResult.changes === 0) {
-        console.error(`Password update failed: no rows affected for ${tableName}.${userId}`);
         return res.status(500).json({ error: 'Password update failed: database did not update any rows' });
       }
-      
-      // Explicitly verify the password was updated by reading it back
-      const updatedUser = await db.get(`SELECT password FROM ${tableName} WHERE id = ?`, [userId]);
-      if (!updatedUser || updatedUser.password === user.password) {
-        console.error(`Password verification failed: hash unchanged in database for ${tableName}.${userId}`);
-        return res.status(500).json({ error: 'Password update verification failed: password unchanged in database' });
-      }
-      
-      console.log(`Password successfully updated and verified for ${tableName}.${userId}`);
     }
 
     res.json({ message: 'Admin profile updated successfully' });
