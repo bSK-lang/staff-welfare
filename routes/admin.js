@@ -865,15 +865,25 @@ router.get('/ledger', async (req, res) => {
     const benefitsWithdrawn = parseFloat(benefits.total) || 0;
     const contributions  = parseFloat(mc.total) || 0;
 
-    // Dividend = (Loan_Received - Loan_Disbursed) / (Accrued_Benefit - Benefits_Withdrawn)
-    // Simplified: accrued = contributions (base) — full formula needs per-staff ledger
     const profitNumerator   = loanReceived - loanDisbursed;
     const accrualDenominator = Math.max(contributions - benefitsWithdrawn, 1);
     const dividend = profitNumerator / accrualDenominator;
     const interest = dividend * profitNumerator;
 
-    // Accrued Benefit = Monthly Contributions + (Loan Disbursed & Interest - Loan Disbursed)
-    const accruedBenefit = contributions + (loanReceived - loanDisbursed);
+    // Accrued Benefit Summary = sum of each staff member's accrued benefit
+    // Per-staff accrued = MAX(0, their contributions - their benefits withdrawn)
+    const accruedBenefitRow = await db.prepare(`
+      SELECT COALESCE(SUM(CASE WHEN contrib > bw THEN contrib - bw ELSE 0 END), 0) AS total
+      FROM (
+        SELECT
+          u.id,
+          COALESCE((SELECT SUM(amount) FROM monthly_contributions WHERE user_id = u.id), 0) AS contrib,
+          COALESCE((SELECT SUM(amount) FROM benefits_withdrawn WHERE user_id = u.id), 0) AS bw
+        FROM users u
+        WHERE u.is_active = 1 AND u.role = 'staff'
+      ) sub
+    `).get();
+    const accruedBenefit = parseFloat(accruedBenefitRow.total) || 0;
 
     res.json({
       staff_count: staffCount,
