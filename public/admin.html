@@ -2157,22 +2157,21 @@ async function loadDashboard() {
       document.getElementById('dash-staff').textContent = data.staff_count || 0;
     }
 
-    // General Accounts Summary cards
-    document.getElementById('gas-contributions').textContent = fmtCurrency(data.total_contributions);
-    document.getElementById('gas-loans-disbursed').textContent = fmtCurrency(data.loan_disbursed);
-    document.getElementById('gas-loans-received').textContent = fmtCurrency(data.loan_received);
-    document.getElementById('gas-benefits-withdrawn').textContent = fmtCurrency(data.benefits_withdrawn);
-    document.getElementById('gas-net-profit').textContent = fmtCurrency(data.loan_interest || 0);
-    document.getElementById('gas-loan-refund').textContent = fmtCurrency(data.loan_refunded || 0);
-    // Accrued Benefit = Monthly Contributions + Returns on Investment (pre-computed server-side)
-    document.getElementById('gas-accrued-benefit').textContent = fmtCurrency(data.accrued_benefit);
-    
+    // General Accounts Summary cards — show current-month figures only
+    document.getElementById('gas-contributions').textContent     = fmtCurrency(data.month_contributions);
+    document.getElementById('gas-loans-disbursed').textContent   = fmtCurrency(data.month_loan_disbursed);
+    document.getElementById('gas-loans-received').textContent    = fmtCurrency(data.month_loan_received);
+    document.getElementById('gas-benefits-withdrawn').textContent = fmtCurrency(data.month_benefits);
+    document.getElementById('gas-net-profit').textContent        = fmtCurrency(data.month_roi || 0);
+    document.getElementById('gas-loan-refund').textContent       = fmtCurrency(data.month_loan_refunded || 0);
+    document.getElementById('gas-accrued-benefit').textContent   = fmtCurrency(data.accrued_benefit);
+
     // Current Asset = Accrued Benefit Summary - Loan Disbursed + Loan Amount Repaid
     const currentAsset = parseFloat(data.accrued_benefit || 0)
                        - parseFloat(data.loan_disbursed   || 0)
                        + parseFloat(data.loan_recovered   || 0);
     document.getElementById('gas-current-asset').textContent = fmtCurrency(currentAsset);
-    
+
     // Calculate dividend: (Loan Received - Loan Disbursed) / (Contributions - Benefits Withdrawn)
     const loanProfit = (data.loan_received || 0) - (data.loan_disbursed || 0);
     const netContributions = (data.total_contributions || 0) - (data.benefits_withdrawn || 0);
@@ -2185,15 +2184,14 @@ async function loadDashboard() {
     const ohLoss      = (oh.individual.loss||0)      + (oh.group.loss||0);
     const ohTotal     = ohPurchases + ohDonations + ohLoss;
 
-    // Update the summary card badge
-    document.getElementById('gas-overheads-total').textContent = fmtCurrency(ohTotal);
+    // Update the summary card badge — current month overheads
+    document.getElementById('gas-overheads-total').textContent = fmtCurrency(data.month_overheads || 0);
 
-    // Profits = Returns on Investment - Overheads
-    const profits = parseFloat(data.loan_interest || 0) - ohTotal;
-    document.getElementById('gas-profits').textContent = fmtCurrency(profits);
+    // Profits = current month ROI - current month Overheads
+    document.getElementById('gas-profits').textContent = fmtCurrency(data.month_profit || 0);
 
-    // Loan Recovered = total actual repayments recorded
-    document.getElementById('gas-loan-recovered').textContent = fmtCurrency(data.loan_recovered || 0);
+    // Loan Recovered = current month actual repayments recorded
+    document.getElementById('gas-loan-recovered').textContent = fmtCurrency(data.month_loan_recovered || 0);
 
     document.getElementById('dash-overheads').innerHTML = `
       <div style="padding:16px 20px;display:grid;gap:10px;">

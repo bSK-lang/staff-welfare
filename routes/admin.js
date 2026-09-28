@@ -801,6 +801,18 @@ router.delete('/staff/:id', async (req, res) => {
 // GET /api/admin/ledger  – system-wide financial summary
 router.get('/ledger', async (req, res) => {
   const db = getDb();
+  const { usePostgres } = require('../database/db-adapter.js');
+
+  // Current month string e.g. '2026-09'
+  const now = new Date();
+  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  // For created_at-based tables (loans, repayments, benefits, overheads) use year+month filter
+  const cmYearFilter  = usePostgres
+    ? `TO_CHAR(created_at, 'YYYY-MM') = $1`
+    : `strftime('%Y-%m', created_at) = ?`;
+  const cmMonthFilter = usePostgres
+    ? `TO_CHAR(TO_DATE(month, 'YYYY-MM'), 'YYYY-MM') = $1`
+    : `substr(month, 1, 7) = ?`;
 
   try {
     // Count only staff members (exclude pure admin accounts like ADMIN001)
@@ -836,6 +848,21 @@ router.get('/ledger', async (req, res) => {
       SELECT scope, type, COALESCE(SUM(amount),0) as total
       FROM overheads GROUP BY scope, type
     `).all();
+
+    // ── Current-month figures ─────────────────────────────────────────────
+    const [mcMonth, loansMonth, recoveredMonth, refundedMonth, benefitsMonth, overheadsMonth] = await Promise.all([
+      db.prepare(`SELECT COALESCE(SUM(amount),0) as total FROM monthly_contributions WHERE ${cmMonthFilter}`).get(currentMonth),
+      db.prepare(`SELECT COALESCE(SUM(amount_disbursed),0) as d, COALESCE(SUM(amount_received),0) as r FROM loans WHERE status IN ('active','closed') AND ${cmYearFilter}`).get(currentMonth),
+      db.prepare(`SELECT COALESCE(SUM(amount),0) as total FROM loan_repayments WHERE type='recovery' AND ${cmYearFilter}`).get(currentMonth),
+      db.prepare(`SELECT COALESCE(SUM(amount),0) as total FROM loan_repayments WHERE type='refund' AND ${cmYearFilter}`).get(currentMonth),
+      db.prepare(`SELECT COALESCE(SUM(amount),0) as total FROM benefits_withdrawn WHERE ${cmYearFilter}`).get(currentMonth),
+      db.prepare(`SELECT COALESCE(SUM(amount),0) as total FROM overheads WHERE ${cmYearFilter}`).get(currentMonth),
+    ]);
+
+    const loanDisbursedMonth  = parseFloat(loansMonth?.d) || 0;
+    const loanReceivedMonth   = parseFloat(loansMonth?.r) || 0;
+    const roiMonth            = loanReceivedMonth - loanDisbursedMonth;
+    const ohTotalMonth        = parseFloat(overheadsMonth?.total) || 0;
 
     const overheadSummary = { individual: {}, group: {} };
     if (overheads && Array.isArray(overheads)) {
@@ -893,6 +920,8 @@ router.get('/ledger', async (req, res) => {
 
     res.json({
       staff_count: staffCount,
+      current_month: currentMonth,
+      // All-time totals (used for ledger calculations)
       total_contributions: contributions,
       loan_disbursed: loanDisbursed,
       loan_received: loanReceived,
@@ -906,6 +935,16 @@ router.get('/ledger', async (req, res) => {
       profit: profitNumerator,
       accrued_benefit: accruedBenefit,
       pending_loans: pendingLoansWithNames,
+      // Current-month figures (used by the summary cards)
+      month_contributions:  parseFloat(mcMonth?.total)         || 0,
+      month_loan_disbursed: loanDisbursedMonth,
+      month_loan_received:  loanReceivedMonth,
+      month_roi:            roiMonth,
+      month_loan_recovered: parseFloat(recoveredMonth?.total)  || 0,
+      month_loan_refunded:  parseFloat(refundedMonth?.total)   || 0,
+      month_benefits:       parseFloat(benefitsMonth?.total)   || 0,
+      month_overheads:      ohTotalMonth,
+      month_profit:         Math.max(0, roiMonth - ohTotalMonth),
     });
   } catch (err) {
     console.error(err);
