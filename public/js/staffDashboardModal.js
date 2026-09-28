@@ -133,47 +133,6 @@
         ${card('Benefits Withdrawn',  fmt(s.benefits_withdrawn),         '#7c3aed')}
       </div>` : '';
 
-    // ── Loans table ───────────────────────────────────────────────────────
-    const activeLoans  = loans.filter(l => l.status === 'active');
-    const closedLoans  = loans.filter(l => l.status === 'closed');
-
-    const loansHtml = `
-      <div style="margin-bottom:24px;">
-        <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">
-          Loans (${loans.length})
-        </div>
-        ${loans.length ? `
-        <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:13px;">
-            <thead>
-              <tr style="background:#f1f5f9;">
-                <th style="padding:8px 10px;text-align:left;color:#64748b;font-weight:600;">Category</th>
-                <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Disbursed</th>
-                <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Balance</th>
-                <th style="padding:8px 10px;text-align:center;color:#64748b;font-weight:600;">Status</th>
-                <th style="padding:8px 10px;text-align:left;color:#64748b;font-weight:600;">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${loans.map(l => {
-                const sc = l.status === 'active' ? '#15803d' : l.status === 'closed' ? '#64748b' : '#f59e0b';
-                return `<tr style="border-bottom:1px solid #f1f5f9;">
-                  <td style="padding:8px 10px;">${esc(l.category_name || '—')}</td>
-                  <td style="padding:8px 10px;text-align:right;">${fmt(l.amount_disbursed)}</td>
-                  <td style="padding:8px 10px;text-align:right;font-weight:600;color:${(l.loan_balance||0)>0?'#b91c1c':'#64748b'};">${fmt(l.loan_balance)}</td>
-                  <td style="padding:8px 10px;text-align:center;">
-                    <span style="background:${sc}22;color:${sc};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">
-                      ${l.status.charAt(0).toUpperCase()+l.status.slice(1)}
-                    </span>
-                  </td>
-                  <td style="padding:8px 10px;color:#64748b;">${fmtDt(l.created_at)}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>` : '<p style="color:#94a3b8;font-size:13px;">No loans on record.</p>'}
-      </div>`;
-
     // ── Loan Repayments table ─────────────────────────────────────────────
     const loansWithRepayments = loans.filter(l => (l.total_recovered || 0) > 0 || (l.total_refunded || 0) > 0);
     const totalRepaid = loans.filter(l => l.status !== 'rejected' && l.status !== 'pending')
@@ -255,7 +214,7 @@
         </div>` : '<p style="color:#94a3b8;font-size:13px;">No contributions on record.</p>'}
       </div>`;
 
-    document.getElementById('sdm-body').innerHTML = profileHtml + finHtml + loansHtml + repaymentsHtml + contribHtml;
+    document.getElementById('sdm-body').innerHTML = profileHtml + finHtml + repaymentsHtml + contribHtml;
   }
 
   // ── Small card helper ────────────────────────────────────────────────────
