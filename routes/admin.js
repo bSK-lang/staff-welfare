@@ -872,6 +872,7 @@ router.get('/ledger', async (req, res) => {
 
     // Accrued Benefit Summary = sum of each staff member's accrued benefit
     // Per-staff accrued = MAX(0, their contributions - their benefits withdrawn)
+    // Includes all active welfare members (staff + admin-members) to match contributions total
     const accruedBenefitRow = await db.prepare(`
       SELECT COALESCE(SUM(CASE WHEN contrib > bw THEN contrib - bw ELSE 0 END), 0) AS total
       FROM (
@@ -880,7 +881,9 @@ router.get('/ledger', async (req, res) => {
           COALESCE((SELECT SUM(amount) FROM monthly_contributions WHERE user_id = u.id), 0) AS contrib,
           COALESCE((SELECT SUM(amount) FROM benefits_withdrawn WHERE user_id = u.id), 0) AS bw
         FROM users u
-        WHERE u.is_active = 1 AND u.role = 'staff'
+        WHERE u.is_active = 1
+          AND u.staff_number IS NOT NULL
+          AND (u.role = 'staff' OR (u.role = 'admin' AND u.staff_number NOT LIKE 'ADMIN%'))
       ) sub
     `).get();
     const accruedBenefit = parseFloat(accruedBenefitRow.total) || 0;

@@ -2141,7 +2141,7 @@ async function loadDashboard() {
     document.getElementById('gas-loans-disbursed').textContent = fmtCurrency(data.loan_disbursed);
     document.getElementById('gas-loans-received').textContent = fmtCurrency(data.loan_received);
     document.getElementById('gas-benefits-withdrawn').textContent = fmtCurrency(data.benefits_withdrawn);
-    document.getElementById('gas-net-profit').textContent = fmtCurrency(data.profit);
+    document.getElementById('gas-net-profit').textContent = fmtCurrency(data.loan_recovered || 0);
     document.getElementById('gas-loan-refund').textContent = fmtCurrency(data.loan_refunded || 0);
     // Accrued Benefit = Monthly Contributions + Returns on Investment (pre-computed server-side)
     document.getElementById('gas-accrued-benefit').textContent = fmtCurrency(data.accrued_benefit);
