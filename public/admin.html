@@ -2155,8 +2155,10 @@ async function loadDashboard() {
     // Accrued Benefit = Monthly Contributions + Returns on Investment (pre-computed server-side)
     document.getElementById('gas-accrued-benefit').textContent = fmtCurrency(data.accrued_benefit);
     
-    // Current Asset = Total Contributions - Benefits Withdrawn
-    const currentAsset = parseFloat(data.total_contributions || 0) - parseFloat(data.benefits_withdrawn || 0);
+    // Current Asset = Accrued Benefit Summary - Loan Disbursed + Loan Amount Repaid
+    const currentAsset = parseFloat(data.accrued_benefit || 0)
+                       - parseFloat(data.loan_disbursed   || 0)
+                       + parseFloat(data.loan_recovered   || 0);
     document.getElementById('gas-current-asset').textContent = fmtCurrency(currentAsset);
     
     // Calculate dividend: (Loan Received - Loan Disbursed) / (Contributions - Benefits Withdrawn)
