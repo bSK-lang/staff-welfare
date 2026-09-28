@@ -4232,15 +4232,25 @@ async function loadStaffLedger() {
 // Holds the full unfiltered dataset for client-side filtering
 let _iaAllData = [];
 let _iaPeriods = [];
+let _liveDividend = null; // fetched live from /admin/ledger
 
 async function loadInterestAllocations() {
   const tbody = document.getElementById('ia-table');
   tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Loading…</td></tr>';
 
   try {
-    const data = await api.get('/admin/interest-allocations');
+    // Fetch allocations and live dividend in parallel
+    const [data, ledger] = await Promise.all([
+      api.get('/admin/interest-allocations'),
+      api.get('/admin/ledger'),
+    ]);
     _iaAllData = data.allocations || [];
     _iaPeriods = data.periods    || [];
+
+    // Compute live dividend: (loan_received - loan_disbursed) / (contributions - benefits_withdrawn)
+    const lp = (ledger.loan_received || 0) - (ledger.loan_disbursed || 0);
+    const nc = Math.max((ledger.total_contributions || 0) - (ledger.benefits_withdrawn || 0), 1);
+    _liveDividend = lp / nc;
 
     // Populate period dropdown
     const periodSel = document.getElementById('ia-period-filter');
@@ -4282,7 +4292,7 @@ function filterInterestAllocations() {
 
   tbody.innerHTML = rows.map(r => {
     const name = `${r.other_names || ''} ${r.surname || ''}`.trim() || '—';
-    const dividendDisplay = parseFloat(r.dividend_per_share).toFixed(6);
+    const dividendDisplay = (_liveDividend !== null ? _liveDividend : parseFloat(r.dividend_per_share)).toFixed(6);
     return `<tr>
       <td><span style="font-weight:600;color:var(--primary);">${r.period}</span></td>
       <td><span class="sdm-link" onclick="openStaffDashboardModal(${r.user_id || 0})"
