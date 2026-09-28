@@ -212,6 +212,10 @@
                   <div class="summary-box-label">OVERHEAD SUMMARY</div>
                   <div class="summary-box-value" id="gas-overheads-total">&#8230;</div>
                 </div>
+                <div class="summary-box summary-box-green">
+                  <div class="summary-box-label">PROFITS</div>
+                  <div class="summary-box-value" id="gas-profits">&#8230;</div>
+                </div>
               </div>
             </div>
           </div>
@@ -2179,6 +2183,10 @@ async function loadDashboard() {
 
     // Update the summary card badge
     document.getElementById('gas-overheads-total').textContent = fmtCurrency(ohTotal);
+
+    // Profits = Returns on Investment - Overheads
+    const profits = parseFloat(data.loan_interest || 0) - ohTotal;
+    document.getElementById('gas-profits').textContent = fmtCurrency(profits);
 
     document.getElementById('dash-overheads').innerHTML = `
       <div style="padding:16px 20px;display:grid;gap:10px;">
