@@ -174,7 +174,57 @@
         </div>` : '<p style="color:#94a3b8;font-size:13px;">No loans on record.</p>'}
       </div>`;
 
-    // ── Monthly contributions (from ledger) ───────────────────────────────
+    // ── Loan Repayments table ─────────────────────────────────────────────
+    const loansWithRepayments = loans.filter(l => (l.total_recovered || 0) > 0 || (l.total_refunded || 0) > 0);
+    const totalRepaid = loans.reduce((s, l) => s + (l.total_recovered || 0), 0);
+    const repaymentsHtml = `
+      <div style="margin-bottom:24px;">
+        <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">
+          Loan Repayments
+        </div>
+        ${loans.length ? `
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="padding:8px 10px;text-align:left;color:#64748b;font-weight:600;">Category</th>
+                <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Disbursed</th>
+                <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Total Repayable</th>
+                <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Amount Repaid</th>
+                <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Outstanding</th>
+                <th style="padding:8px 10px;text-align:center;color:#64748b;font-weight:600;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${loans.map(l => {
+                const repaid = l.total_recovered || 0;
+                const outstanding = Math.max(0, l.loan_balance || 0);
+                const sc = l.status === 'active' ? '#15803d' : l.status === 'closed' ? '#64748b' : '#f59e0b';
+                return `<tr style="border-bottom:1px solid #f1f5f9;">
+                  <td style="padding:8px 10px;">${esc(l.category_name || '—')}</td>
+                  <td style="padding:8px 10px;text-align:right;">${fmt(l.amount_disbursed)}</td>
+                  <td style="padding:8px 10px;text-align:right;">${fmt(l.amount_received)}</td>
+                  <td style="padding:8px 10px;text-align:right;font-weight:600;color:#15803d;">${fmt(repaid)}</td>
+                  <td style="padding:8px 10px;text-align:right;font-weight:600;color:${outstanding > 0 ? '#b91c1c' : '#15803d'};">${fmt(outstanding)}</td>
+                  <td style="padding:8px 10px;text-align:center;">
+                    <span style="background:${sc}22;color:${sc};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">
+                      ${l.status.charAt(0).toUpperCase()+l.status.slice(1)}
+                    </span>
+                  </td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+            <tfoot>
+              <tr style="background:#f8fafc;border-top:2px solid #e2e8f0;">
+                <td colspan="3" style="padding:10px;font-weight:700;color:#1e293b;">Total</td>
+                <td style="padding:10px;text-align:right;font-weight:700;color:#15803d;">${fmt(totalRepaid)}</td>
+                <td style="padding:10px;text-align:right;font-weight:700;color:#b91c1c;">${fmt(loans.reduce((s,l) => s + Math.max(0, l.loan_balance||0), 0))}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>` : '<p style="color:#94a3b8;font-size:13px;">No loans on record.</p>'}
+      </div>`;
     const monthly = ledger ? (ledger.monthly_contributions || []) : [];
     const contribHtml = `
       <div>
@@ -201,7 +251,7 @@
         </div>` : '<p style="color:#94a3b8;font-size:13px;">No contributions on record.</p>'}
       </div>`;
 
-    document.getElementById('sdm-body').innerHTML = profileHtml + finHtml + loansHtml + contribHtml;
+    document.getElementById('sdm-body').innerHTML = profileHtml + finHtml + loansHtml + repaymentsHtml + contribHtml;
   }
 
   // ── Small card helper ────────────────────────────────────────────────────
