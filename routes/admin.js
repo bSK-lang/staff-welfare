@@ -1206,6 +1206,14 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
     ? `EXTRACT(YEAR FROM created_at) = $1`
     : `strftime('%Y', created_at) = ?`;
 
+  // contributions use the 'month' column (actual period), not created_at
+  const contribMonthExpr = usePostgres
+    ? `TO_CHAR(TO_DATE(month, 'YYYY-MM'), 'YYYY-MM')`
+    : `month`;
+  const contribYearFilter = usePostgres
+    ? `EXTRACT(YEAR FROM TO_DATE(month, 'YYYY-MM')) = $1`
+    : `substr(month, 1, 4) = ?`;
+
   try {
     // Helper — zero-fill all 12 months
     const allMonths = Array.from({ length: 12 }, (_, i) => {
@@ -1220,8 +1228,8 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
 
     const [contributions, disbursed, received, benefits, recovered, refunded] = await Promise.all([
       db.all(
-        `SELECT ${monthExpr} as month, COALESCE(SUM(amount),0) as total
-         FROM monthly_contributions WHERE ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        `SELECT ${contribMonthExpr} as month, COALESCE(SUM(amount),0) as total
+         FROM monthly_contributions WHERE ${contribYearFilter} GROUP BY 1 ORDER BY 1`,
         [usePostgres ? year : String(year)]
       ),
       db.all(
@@ -1254,8 +1262,8 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
     // Available years — earliest record year to current year
     const earliestRow = await db.get(
       usePostgres
-        ? `SELECT MIN(EXTRACT(YEAR FROM created_at)::int) as yr FROM monthly_contributions`
-        : `SELECT MIN(CAST(strftime('%Y', created_at) AS INTEGER)) as yr FROM monthly_contributions`
+        ? `SELECT MIN(EXTRACT(YEAR FROM TO_DATE(month, 'YYYY-MM'))::int) as yr FROM monthly_contributions`
+        : `SELECT MIN(CAST(substr(month, 1, 4) AS INTEGER)) as yr FROM monthly_contributions`
     , []);
     const earliest = (earliestRow && earliestRow.yr) ? parseInt(earliestRow.yr) : new Date().getFullYear();
     const availableYears = [];
