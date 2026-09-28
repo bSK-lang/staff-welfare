@@ -45,6 +45,43 @@
       bg:    '#f0f9ff',
       key:   'refunded',
     },
+    overheads: {
+      title: 'Overhead Summary',
+      color: '#991b1b',
+      bg:    '#fff1f2',
+      key:   'overheads',
+    },
+    profit: {
+      title: 'Profit',
+      color: '#15803d',
+      bg:    '#f0fdf4',
+      key:   'profit',
+    },
+    loanRecovered: {
+      title: 'Loan Recovered Summary',
+      color: '#1d4ed8',
+      bg:    '#eff6ff',
+      key:   'loanRecovered',
+    },
+    accrued: {
+      title: 'Accrued Benefit Summary',
+      color: '#4338ca',
+      bg:    '#eef2ff',
+      key:   'accrued',
+    },
+    currentAsset: {
+      title: 'Current Asset',
+      color: '#0f766e',
+      bg:    '#f0fdfa',
+      key:   'currentAsset',
+    },
+    dividend: {
+      title: 'Current Dividend Per Share',
+      color: '#7e22ce',
+      bg:    '#faf5ff',
+      key:   'dividend',
+      static: true,  // no monthly series — show a single value card
+    },
   };
 
   const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -164,6 +201,31 @@
 
       const rows = data[config.key] || [];
       const yearTotal = rows.reduce((s, r) => s + r.total, 0);
+
+      // ── Static card (dividend — no monthly series) ──────────────────────
+      if (config.static) {
+        const totalEl = document.getElementById('sb-year-total');
+        if (totalEl) totalEl.textContent = '—';
+        // Hide year selector row — not relevant for a single value
+        const yearRow = document.getElementById('sb-year-select');
+        if (yearRow) yearRow.closest('div').style.display = 'none';
+
+        const dividendVal = parseFloat(data.dividendPerShare || 0);
+        body.innerHTML = `
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;gap:16px;">
+            <div style="font-size:13px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.8px;">
+              Current Dividend Per Share
+            </div>
+            <div style="font-size:48px;font-weight:800;color:${config.color};">
+              ${dividendVal.toFixed(6)}
+            </div>
+            <div style="font-size:12px;color:#94a3b8;text-align:center;max-width:320px;">
+              Dividend = Net Returns ÷ Total Contributions.<br>
+              Each staff member's interest = their contribution balance × this value.
+            </div>
+          </div>`;
+        return;
+      }
 
       // Update year total label
       const totalEl = document.getElementById('sb-year-total');

@@ -1226,7 +1226,7 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
       return allMonths.map(mo => ({ month: mo, total: m[mo] || 0 }));
     };
 
-    const [contributions, disbursed, received, benefits, recovered, refunded] = await Promise.all([
+    const [contributions, disbursed, received, benefits, recovered, refunded, overheads, loanRecovered] = await Promise.all([
       db.all(
         `SELECT ${contribMonthExpr} as month, COALESCE(SUM(amount),0) as total
          FROM monthly_contributions WHERE ${contribYearFilter} GROUP BY 1 ORDER BY 1`,
@@ -1257,6 +1257,18 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
          FROM loan_repayments WHERE type='refund' AND ${yearFilter} GROUP BY 1 ORDER BY 1`,
         [usePostgres ? year : String(year)]
       ),
+      // Overheads — use the month column (actual period)
+      db.all(
+        `SELECT ${contribMonthExpr} as month, COALESCE(SUM(amount),0) as total
+         FROM overheads WHERE ${contribYearFilter} GROUP BY 1 ORDER BY 1`,
+        [usePostgres ? year : String(year)]
+      ),
+      // Loan recovered (actual repayments) — same as recovered but labelled separately
+      db.all(
+        `SELECT ${monthExpr} as month, COALESCE(SUM(amount),0) as total
+         FROM loan_repayments WHERE type='recovery' AND ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        [usePostgres ? year : String(year)]
+      ),
     ]);
 
     // Available years — earliest record year to current year
@@ -1278,6 +1290,45 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
       benefits:      toMap(benefits),
       recovered:     toMap(recovered),
       refunded:      toMap(refunded),
+      overheads:     toMap(overheads),
+      loanRecovered: toMap(loanRecovered),
+      // Derived per-month series
+      profit: (() => {
+        const recMap  = toMap(received);
+        const disMap  = toMap(disbursed);
+        const ohMap   = toMap(overheads);
+        return allMonths.map((mo, i) => ({
+          month: mo,
+          total: Math.max(0, (recMap[i].total - disMap[i].total) - ohMap[i].total),
+        }));
+      })(),
+      // Accrued benefit per month = contributions that month minus benefits withdrawn that month
+      accrued: (() => {
+        const cMap = toMap(contributions);
+        const bMap = toMap(benefits);
+        return allMonths.map((mo, i) => ({
+          month: mo,
+          total: Math.max(0, cMap[i].total - bMap[i].total),
+        }));
+      })(),
+      // Current asset per month = accrued - loan disbursed + loan recovered that month
+      currentAsset: (() => {
+        const cMap  = toMap(contributions);
+        const bMap  = toMap(benefits);
+        const dMap  = toMap(disbursed);
+        const lrMap = toMap(loanRecovered);
+        return allMonths.map((mo, i) => ({
+          month: mo,
+          total: Math.max(0, (cMap[i].total - bMap[i].total) - dMap[i].total + lrMap[i].total),
+        }));
+      })(),
+      // Dividend per share scalar — used by the static modal card
+      dividendPerShare: (() => {
+        const totalReceived  = toMap(received).reduce((s, r) => s + r.total, 0);
+        const totalDisbursed = toMap(disbursed).reduce((s, r) => s + r.total, 0);
+        const totalContrib   = toMap(contributions).reduce((s, r) => s + r.total, 0);
+        return totalContrib > 0 ? (totalReceived - totalDisbursed) / totalContrib : 0;
+      })(),
     });
   } catch (err) {
     console.error('Breakdown error:', err);
