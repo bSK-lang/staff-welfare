@@ -595,7 +595,16 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">Benefit Withdrawal Requests</span>
-            <button class="btn btn-ghost btn-sm" onclick="loadBenefitRequests()">Refresh</button>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input
+                type="text"
+                id="benefit-requests-search"
+                placeholder="Search by name or ID..."
+                style="padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:210px;background:var(--bg);color:var(--text);"
+                oninput="filterBenefitRequests()"
+              />
+              <button class="btn btn-ghost btn-sm" onclick="loadBenefitRequests()">Refresh</button>
+            </div>
           </div>
           <div id="benefit-requests-container">
             <div class="loading">Loading requests...</div>
@@ -3755,6 +3764,19 @@ async function recordRepayment(e) {
 }
 
 // -- Benefit Requests Inbox --------------------------------------------------
+let _benefitRequestsData = [];
+
+function filterBenefitRequests() {
+  const search = (document.getElementById('benefit-requests-search')?.value || '').trim().toLowerCase();
+  const filtered = search
+    ? _benefitRequestsData.filter(r => {
+        const name = `${r.other_names || ''} ${r.surname || ''}`.trim().toLowerCase();
+        return (r.staff_number || '').toLowerCase().includes(search) || name.includes(search);
+      })
+    : _benefitRequestsData;
+  renderBenefitRequests(filtered);
+}
+
 async function loadBenefitRequests() {
   const container = document.getElementById('benefit-requests-container');
   if (!container) return;
@@ -3762,6 +3784,7 @@ async function loadBenefitRequests() {
 
   try {
     const { requests } = await api.get('/benefits/requests/all');
+    _benefitRequestsData = requests || [];
 
     // Update sidebar badge
     const pending = requests.filter(r => r.status === 'pending');
@@ -3774,6 +3797,16 @@ async function loadBenefitRequests() {
         badge.style.display = 'none';
       }
     }
+
+    renderBenefitRequests(requests);
+  } catch(e) {
+    container.innerHTML = `<p class="error-message" style="padding:20px;">Failed to load requests: ${e.message}</p>`;
+  }
+}
+
+function renderBenefitRequests(requests) {
+  const container = document.getElementById('benefit-requests-container');
+  if (!container) return;
 
     if (!requests.length) {
       container.innerHTML = '<p style="padding:24px;color:#718096;text-align:center;">No benefit withdrawal requests yet.</p>';
@@ -3851,9 +3884,6 @@ async function loadBenefitRequests() {
 
     html += '</tbody></table></div>';
     container.innerHTML = html;
-  } catch(e) {
-    container.innerHTML = `<p class="error-message" style="padding:20px;">Failed to load requests: ${e.message}</p>`;
-  }
 }
 
 async function reviewBenefitRequest(id, action) {
