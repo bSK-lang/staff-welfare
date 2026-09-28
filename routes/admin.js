@@ -1361,12 +1361,18 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
           total: Math.max(0, (cMap[i].total - bMap[i].total) - dMap[i].total + lrMap[i].total),
         }));
       })(),
-      // Dividend per share scalar — used by the static modal card
-      dividendPerShare: (() => {
-        const totalReceived  = toMap(received).reduce((s, r) => s + r.total, 0);
-        const totalDisbursed = toMap(disbursed).reduce((s, r) => s + r.total, 0);
-        const totalContrib   = toMap(contributions).reduce((s, r) => s + r.total, 0);
-        return totalContrib > 0 ? (totalReceived - totalDisbursed) / totalContrib : 0;
+      // Dividend per share scalar — uses all-time figures to match the dashboard card formula
+      // (Loan Received - Loan Disbursed) / (Total Contributions - Benefits Withdrawn)
+      dividendPerShare: await (async () => {
+        const [rcv, dis, ctr, bwt] = await Promise.all([
+          db.prepare("SELECT COALESCE(SUM(amount_received),0) as t FROM loans WHERE status IN ('active','closed')").get(),
+          db.prepare("SELECT COALESCE(SUM(amount_disbursed),0) as t FROM loans WHERE status IN ('active','closed')").get(),
+          db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM monthly_contributions").get(),
+          db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM benefits_withdrawn").get(),
+        ]);
+        const netProfit  = (parseFloat(rcv.t) || 0) - (parseFloat(dis.t) || 0);
+        const netContrib = Math.max((parseFloat(ctr.t) || 0) - (parseFloat(bwt.t) || 0), 1);
+        return netProfit / netContrib;
       })(),
     });
   } catch (err) {
