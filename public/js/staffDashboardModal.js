@@ -176,7 +176,8 @@
 
     // ── Loan Repayments table ─────────────────────────────────────────────
     const loansWithRepayments = loans.filter(l => (l.total_recovered || 0) > 0 || (l.total_refunded || 0) > 0);
-    const totalRepaid = loans.reduce((s, l) => s + (l.total_recovered || 0), 0);
+    const totalRepaid = loans.filter(l => l.status !== 'rejected' && l.status !== 'pending')
+                             .reduce((s, l) => s + (l.total_recovered || 0), 0);
     const repaymentsHtml = `
       <div style="margin-bottom:24px;">
         <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">
@@ -196,10 +197,10 @@
               </tr>
             </thead>
             <tbody>
-              ${loans.map(l => {
+              ${loans.filter(l => l.status !== 'rejected' && l.status !== 'pending').map(l => {
                 const repaid = l.total_recovered || 0;
-                const outstanding = Math.max(0, l.loan_balance || 0);
-                const sc = l.status === 'active' ? '#15803d' : l.status === 'closed' ? '#64748b' : '#f59e0b';
+                const outstanding = Math.max(0, (l.amount_received || 0) - repaid);
+                const sc = l.status === 'active' ? '#15803d' : '#64748b';
                 return `<tr style="border-bottom:1px solid #f1f5f9;">
                   <td style="padding:8px 10px;">${esc(l.category_name || '—')}</td>
                   <td style="padding:8px 10px;text-align:right;">${fmt(l.amount_disbursed)}</td>
@@ -218,7 +219,10 @@
               <tr style="background:#f8fafc;border-top:2px solid #e2e8f0;">
                 <td colspan="3" style="padding:10px;font-weight:700;color:#1e293b;">Total</td>
                 <td style="padding:10px;text-align:right;font-weight:700;color:#15803d;">${fmt(totalRepaid)}</td>
-                <td style="padding:10px;text-align:right;font-weight:700;color:#b91c1c;">${fmt(loans.reduce((s,l) => s + Math.max(0, l.loan_balance||0), 0))}</td>
+                <td style="padding:10px;text-align:right;font-weight:700;color:#b91c1c;">${fmt(
+                  loans.filter(l => l.status !== 'rejected' && l.status !== 'pending')
+                       .reduce((s,l) => s + Math.max(0, (l.amount_received||0) - (l.total_recovered||0)), 0)
+                )}</td>
                 <td></td>
               </tr>
             </tfoot>
