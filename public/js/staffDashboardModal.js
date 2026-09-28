@@ -181,7 +181,7 @@
     const repaymentsHtml = `
       <div style="margin-bottom:24px;">
         <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">
-          Loan Repayments
+          Loan Summary
         </div>
         ${loans.length ? `
         <div style="overflow-x:auto;">
