@@ -3060,9 +3060,14 @@ async function loadContributionsMgmt() {
         <td>${fmtMonth(c.month)}</td>
         <td class="text-right">${fmtCurrency(c.amount)}</td>
         <td>
-          <button class="btn btn-sm btn-danger" onclick="deleteContribution(${c.id})">
-            Delete
-          </button>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-admin" onclick="openEditContributionModal(${c.id}, '${c.month}', ${c.amount}, '${escapeHtml(c.notes || '')}')">
+              Edit
+            </button>
+            <button class="btn btn-sm btn-danger" onclick="deleteContribution(${c.id})">
+              Delete
+            </button>
+          </div>
         </td>
       </tr>
     `).join('');
@@ -3129,6 +3134,68 @@ async function addContribution(e) {
   } catch(e) { 
     console.error('Contribution error:', e);
     toast(e.message || 'Failed to record contribution','error'); 
+  }
+}
+
+function openEditContributionModal(id, month, amount, notes) {
+  // Remove any existing modal
+  const old = document.getElementById('edit-contrib-overlay');
+  if (old) old.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'edit-contrib-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;padding:16px;';
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:12px;width:100%;max-width:440px;box-shadow:0 16px 48px rgba(0,0,0,0.22);overflow:hidden;">
+      <div style="background:#1e3a8a;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-size:15px;font-weight:700;">Edit Contribution</div>
+        <button onclick="document.getElementById('edit-contrib-overlay').remove()"
+          style="background:rgba(255,255,255,0.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;">×</button>
+      </div>
+      <div style="padding:20px;">
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:4px;">Month (YYYY-MM)</label>
+          <input id="edit-contrib-month" type="text" value="${month}" pattern="\\d{4}-\\d{2}"
+            style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;box-sizing:border-box;" />
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:4px;">Amount (GHC)</label>
+          <input id="edit-contrib-amount" type="number" min="0.01" step="0.01" value="${amount}"
+            style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;box-sizing:border-box;" />
+        </div>
+        <div style="margin-bottom:20px;">
+          <label style="font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:4px;">Notes</label>
+          <input id="edit-contrib-notes" type="text" value="${notes}"
+            style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;box-sizing:border-box;" />
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button onclick="document.getElementById('edit-contrib-overlay').remove()"
+            class="btn btn-ghost btn-sm">Cancel</button>
+          <button onclick="saveContributionEdit(${id})" class="btn btn-admin">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  `;
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  document.getElementById('edit-contrib-month').focus();
+}
+
+async function saveContributionEdit(id) {
+  const month  = document.getElementById('edit-contrib-month')?.value.trim();
+  const amount = document.getElementById('edit-contrib-amount')?.value;
+  const notes  = document.getElementById('edit-contrib-notes')?.value.trim();
+
+  if (!month || !/^\d{4}-\d{2}$/.test(month)) { toast('Enter a valid month (YYYY-MM)', 'error'); return; }
+  if (!amount || parseFloat(amount) <= 0) { toast('Enter a valid amount', 'error'); return; }
+
+  try {
+    await api.put(`/contributions/${id}`, { month, amount: parseFloat(amount), notes });
+    document.getElementById('edit-contrib-overlay').remove();
+    toast('Contribution updated successfully', 'success');
+    loadRecentContributions();
+  } catch (err) {
+    toast(err.message || 'Failed to update contribution', 'error');
   }
 }
 

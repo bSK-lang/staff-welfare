@@ -82,6 +82,44 @@ router.post('/', authenticateToken, requireAdmin, validate(contributionCreateSch
   }
 });
 
+// PUT /api/contributions/:id - admin edits a contribution
+router.put('/:id', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  const { amount, month, notes } = req.body;
+  const id = parseInt(req.params.id);
+
+  if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+    return res.status(400).json({ error: 'A valid amount is required' });
+  }
+  if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+    return res.status(400).json({ error: 'A valid month (YYYY-MM) is required' });
+  }
+
+  try {
+    // Check the record exists
+    const existing = await db.get('SELECT id, user_id FROM monthly_contributions WHERE id = ?', [id]);
+    if (!existing) return res.status(404).json({ error: 'Contribution not found' });
+
+    // Guard against duplicate for same user + month (excluding this record)
+    const duplicate = await db.get(
+      'SELECT id FROM monthly_contributions WHERE user_id = ? AND month = ? AND id != ?',
+      [existing.user_id, month, id]
+    );
+    if (duplicate) {
+      return res.status(409).json({ error: `A contribution for ${month} already exists for this staff member.` });
+    }
+
+    await db.run(
+      'UPDATE monthly_contributions SET amount = ?, month = ?, notes = ? WHERE id = ?',
+      [parseFloat(amount), month, notes || null, id]
+    );
+    res.json({ message: 'Contribution updated successfully' });
+  } catch (err) {
+    console.error('Contribution update error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // DELETE /api/contributions/:id - admin removes a contribution
 router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
