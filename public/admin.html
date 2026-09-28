@@ -208,6 +208,10 @@
                   <div class="summary-box-label">CURRENT DIVIDEND PER SHARE</div>
                   <div class="summary-box-value" id="gas-dividend">&#8230;</div>
                 </div>
+                <div class="summary-box summary-box-red">
+                  <div class="summary-box-label">OVERHEAD SUMMARY</div>
+                  <div class="summary-box-value" id="gas-overheads-total">&#8230;</div>
+                </div>
               </div>
             </div>
           </div>
@@ -2168,58 +2172,31 @@ async function loadDashboard() {
     document.getElementById('gas-dividend').textContent = fmt(calculatedDividend, 6);
 
     const oh = data.overhead_summary || { individual: {}, group: {} };
+    const ohPurchases = (oh.individual.purchases||0) + (oh.group.purchases||0);
+    const ohDonations = (oh.individual.donations||0) + (oh.group.donations||0);
+    const ohLoss      = (oh.individual.loss||0)      + (oh.group.loss||0);
+    const ohTotal     = ohPurchases + ohDonations + ohLoss;
+
+    // Update the summary card badge
+    document.getElementById('gas-overheads-total').textContent = fmtCurrency(ohTotal);
+
     document.getElementById('dash-overheads').innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:16px">
-        <!-- Individual Overheads -->
-        <div style="background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);padding:20px;border-radius:8px;color:white;box-shadow:0 2px 8px rgba(30,58,138,0.2)">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Individual</div>
-          </div>
-          <div style="display:grid;gap:10px">
-            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
-              <span style="font-size:12px;opacity:0.9">Purchases</span>
-              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.individual.purchases||0)}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
-              <span style="font-size:12px;opacity:0.9">Donations</span>
-              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.individual.donations||0)}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
-              <span style="font-size:12px;opacity:0.9">Loss</span>
-              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.individual.loss||0)}</span>
-            </div>
-          </div>
+      <div style="padding:16px 20px;display:grid;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--border);">
+          <span style="font-size:13px;color:var(--text-muted);">Purchases</span>
+          <span style="font-size:15px;font-weight:600;color:var(--text);">${fmtCurrency(ohPurchases)}</span>
         </div>
-        
-        <!-- Group Overheads -->
-        <div style="background:linear-gradient(135deg,#15803d 0%,#22c55e 100%);padding:20px;border-radius:8px;color:white;box-shadow:0 2px 8px rgba(21,128,61,0.2)">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            <div style="font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Group</div>
-          </div>
-          <div style="display:grid;gap:10px">
-            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
-              <span style="font-size:12px;opacity:0.9">Purchases</span>
-              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.group.purchases||0)}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
-              <span style="font-size:12px;opacity:0.9">Donations</span>
-              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.group.donations||0)}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.15);padding:10px 12px;border-radius:8px">
-              <span style="font-size:12px;opacity:0.9">Loss</span>
-              <span style="font-size:15px;font-weight:700">${fmtCurrency(oh.group.loss||0)}</span>
-            </div>
-          </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--border);">
+          <span style="font-size:13px;color:var(--text-muted);">Donations</span>
+          <span style="font-size:15px;font-weight:600;color:var(--text);">${fmtCurrency(ohDonations)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:8px;background:var(--bg);border:1px solid var(--border);">
+          <span style="font-size:13px;color:var(--text-muted);">Loss</span>
+          <span style="font-size:15px;font-weight:600;color:var(--text);">${fmtCurrency(ohLoss)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:8px;background:var(--primary);color:#fff;margin-top:4px;">
+          <span style="font-size:13px;font-weight:600;letter-spacing:0.4px;text-transform:uppercase;">Total Overheads</span>
+          <span style="font-size:17px;font-weight:700;">${fmtCurrency(ohTotal)}</span>
         </div>
       </div>`;
   } catch(e) { 
