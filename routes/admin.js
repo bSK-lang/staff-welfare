@@ -888,11 +888,15 @@ router.get('/ledger', async (req, res) => {
     `).get();
     const accruedBenefit = parseFloat(accruedBenefitRow.total) || 0;
 
+    // Interest to be received = total repayable (principal + interest) minus principal
+    const totalInterest = loanReceived - loanDisbursed;
+
     res.json({
       staff_count: staffCount,
       total_contributions: contributions,
       loan_disbursed: loanDisbursed,
       loan_received: loanReceived,
+      loan_interest: totalInterest,
       loan_recovered: actualRecovered.total,
       loan_refunded: actualRefunded.total,
       benefits_withdrawn: benefitsWithdrawn,
