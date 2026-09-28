@@ -219,10 +219,6 @@
             <div style="font-size:48px;font-weight:800;color:${config.color};">
               ${dividendVal.toFixed(6)}
             </div>
-            <div style="font-size:12px;color:#94a3b8;text-align:center;max-width:320px;">
-              Dividend = Net Returns ÷ Total Contributions.<br>
-              Each staff member's interest = their contribution balance × this value.
-            </div>
           </div>`;
         return;
       }
