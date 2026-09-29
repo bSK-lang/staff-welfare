@@ -175,50 +175,62 @@
                 <div class="summary-box summary-box-blue" onclick="openBreakdownModal('contributions')" style="cursor:pointer;">
                   <div class="summary-box-label">MONTHLY CONTRIBUTION SUMMARY</div>
                   <div class="summary-box-value" id="gas-contributions">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-yellow" onclick="openBreakdownModal('disbursed')" style="cursor:pointer;">
                   <div class="summary-box-label">LOAN DISBURSED SUMMARY</div>
                   <div class="summary-box-value" id="gas-loans-disbursed">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-green" onclick="openBreakdownModal('received')" style="cursor:pointer;">
                   <div class="summary-box-label">LOAN DISBURSED AND INTEREST SUMMARY</div>
                   <div class="summary-box-value" id="gas-loans-received">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-red" onclick="openBreakdownModal('benefits')" style="cursor:pointer;">
                   <div class="summary-box-label">BENEFITS WITHDRAWN SUMMARY</div>
                   <div class="summary-box-value" id="gas-benefits-withdrawn">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-orange" onclick="openBreakdownModal('recovered')" style="cursor:pointer;">
                   <div class="summary-box-label">RETURNS ON INVESTMENT SUMMARY</div>
                   <div class="summary-box-value" id="gas-net-profit">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-lightblue" onclick="openBreakdownModal('refunded')" style="cursor:pointer;">
                   <div class="summary-box-label">LOAN REFUND SUMMARY</div>
                   <div class="summary-box-value" id="gas-loan-refund">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-red" onclick="openBreakdownModal('overheads')" style="cursor:pointer;">
                   <div class="summary-box-label">OVERHEAD SUMMARY</div>
                   <div class="summary-box-value" id="gas-overheads-total">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-green" onclick="openBreakdownModal('profit')" style="cursor:pointer;">
                   <div class="summary-box-label">PROFIT</div>
                   <div class="summary-box-value" id="gas-profits">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-blue" onclick="openBreakdownModal('loanRecovered')" style="cursor:pointer;">
                   <div class="summary-box-label">LOAN RECOVERED</div>
                   <div class="summary-box-value" id="gas-loan-recovered">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-teal" onclick="openBreakdownModal('currentAsset')" style="cursor:pointer;">
                   <div class="summary-box-label">CURRENT ASSET</div>
                   <div class="summary-box-value" id="gas-current-asset">...</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-indigo" onclick="openBreakdownModal('accrued')" style="cursor:pointer;">
                   <div class="summary-box-label">ACCRUED BENEFIT SUMMARY</div>
                   <div class="summary-box-value" id="gas-accrued-benefit">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
                 <div class="summary-box summary-box-purple" onclick="openBreakdownModal('dividend')" style="cursor:pointer;">
                   <div class="summary-box-label">CURRENT DIVIDEND PER SHARE</div>
                   <div class="summary-box-value" id="gas-dividend">&#8230;</div>
+                  <div class="summary-box-month gas-month-label">&#8230;</div>
                 </div>
               </div>
             </div>
@@ -2165,6 +2177,10 @@ async function loadDashboard() {
     document.getElementById('gas-net-profit').textContent        = fmtCurrency(data.month_roi || 0);
     document.getElementById('gas-loan-refund').textContent       = fmtCurrency(data.month_loan_refunded || 0);
     document.getElementById('gas-accrued-benefit').textContent   = fmtCurrency(data.accrued_benefit);
+
+    // Stamp current month on every card
+    const monthLabel = data.current_month ? fmtMonth(data.current_month) : '';
+    document.querySelectorAll('.gas-month-label').forEach(el => { el.textContent = monthLabel; });
 
     // Current Asset = Accrued Benefit Summary - Loan Disbursed + Loan Amount Repaid
     const currentAsset = parseFloat(data.accrued_benefit || 0)

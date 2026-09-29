@@ -915,6 +915,15 @@ tbody tr:last-child td { border-bottom: none; }
   font-weight: 700;
 }
 
+.summary-box-month {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.55;
+  margin-top: 8px;
+}
+
 .info-banner {
   margin-bottom: 24px;
   padding: 16px;
