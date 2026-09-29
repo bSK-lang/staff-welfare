@@ -1749,12 +1749,15 @@ function escapeHtml(text) {
 // Utility function removed - using ui.js closeModal instead
 
 function toast(message, type = 'info') {
-  // Simple toast notification
+  // Simple toast notification — stacks vertically if multiple fire at once
+  const existing = document.querySelectorAll('.toast-notification');
+  const offset = 20 + existing.length * 60;
+
   const toast = document.createElement('div');
-  toast.className = `toast toast-${type}`;
-  toast.style.cssText = 'position:fixed;top:20px;right:20px;padding:16px 24px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:10000;min-width:250px;';
+  toast.className = `toast toast-${type} toast-notification`;
+  toast.style.cssText = `position:fixed;top:${offset}px;right:20px;padding:12px 20px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:10000;min-width:250px;max-width:360px;font-size:13px;transition:opacity 0.3s;`;
   toast.textContent = message;
-  
+
   if (type === 'success') {
     toast.style.borderColor = 'var(--success)';
     toast.style.background = 'var(--success-bg)';
@@ -1762,13 +1765,18 @@ function toast(message, type = 'info') {
     toast.style.borderColor = 'var(--danger)';
     toast.style.background = 'var(--danger-bg)';
   }
-  
+
   document.body.appendChild(toast);
-  
+
   setTimeout(() => {
-    toast.style.transition = 'opacity 0.3s';
     toast.style.opacity = '0';
-    setTimeout(() => toast.remove(), 300);
+    setTimeout(() => {
+      toast.remove();
+      // Restack remaining toasts
+      document.querySelectorAll('.toast-notification').forEach((t, i) => {
+        t.style.top = `${20 + i * 60}px`;
+      });
+    }, 300);
   }, 3000);
 }
 
