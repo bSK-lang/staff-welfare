@@ -3209,7 +3209,7 @@ async function saveContributionEdit(id) {
     await api.put(`/contributions/${id}`, { month, amount: parseFloat(amount), notes });
     document.getElementById('edit-contrib-overlay').remove();
     toast('Contribution updated successfully', 'success');
-    loadRecentContributions();
+    loadContributionsMgmt();
   } catch (err) {
     toast(err.message || 'Failed to update contribution', 'error');
   }
