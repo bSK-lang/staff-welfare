@@ -705,7 +705,6 @@
                   <th class="text-right">Amount</th>
                   <th>Month</th>
                   <th>Notes</th>
-                  <th>Date</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -4025,11 +4024,10 @@ function filterBenefitWithdrawals() {
 
 function renderBenefitWithdrawalRows(rows, tbody) {
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="7" class="table-empty">No withdrawals recorded yet</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="table-empty">No withdrawals recorded yet</td></tr>';
     return;
   }
   tbody.innerHTML = rows.map(w => {
-    const date = new Date(w.created_at).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
     return `
       <tr>
         <td><span class="sdm-link" onclick="openStaffDashboardModal(${w.user_id})" style="color:#1e3a8a;cursor:pointer;font-weight:600;text-decoration:underline dotted;" title="View Staff Dashboard">${w.welfareId}</span></td>
@@ -4037,7 +4035,6 @@ function renderBenefitWithdrawalRows(rows, tbody) {
         <td class="text-right fw-bold">${fmtCurrency(w.amount)}</td>
         <td>${w.month || '—'}</td>
         <td style="font-size:13px;color:#64748b;">${w.notes ? escapeHtml(w.notes) : '—'}</td>
-        <td>${date}</td>
         <td>
           <button class="btn btn-danger btn-sm" onclick="deleteBenefitWithdrawal(${w.id})">
             <i class="fa-solid fa-trash"></i> Delete
