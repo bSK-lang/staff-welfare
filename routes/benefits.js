@@ -124,10 +124,13 @@ router.get('/withdrawals/all', authenticateToken, requireAdmin, async (req, res)
     const withdrawals = await db.prepare(`
       SELECT bw.id, bw.user_id, bw.amount, bw.month, bw.notes, bw.created_at,
              u.staff_number as welfare_id,
-             p.other_names, p.surname
+             p.other_names, p.surname,
+             a.full_name as recorded_by_name,
+             a.username as recorded_by_username
       FROM benefits_withdrawn bw
       JOIN users u ON u.id = bw.user_id
       LEFT JOIN profiles p ON p.user_id = bw.user_id
+      LEFT JOIN admins a ON a.id = bw.recorded_by
       ORDER BY bw.created_at DESC
       LIMIT 100
     `).all();

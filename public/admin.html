@@ -4121,8 +4121,8 @@ function viewBenefitWithdrawal(id) {
             <div style="font-size:14px;font-weight:600;">${date}</div>
           </div>
           <div style="background:var(--bg);border-radius:8px;padding:12px 14px;">
-            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Record ID</div>
-            <div style="font-size:14px;font-weight:600;">#${w.id}</div>
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Recorded By</div>
+            <div style="font-size:14px;font-weight:600;">${escapeHtml(w.recorded_by_name || w.recorded_by_username || '—')}</div>
           </div>
         </div>
         <div style="background:var(--bg);border-radius:8px;padding:12px 14px;">
