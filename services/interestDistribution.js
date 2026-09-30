@@ -69,15 +69,14 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
   }
 
   // ── 2. Returns on Investment ───────────────────────────────────────────────
-  // Projected interest on all loans disbursed up to the end of the target period.
-  // Since all loans will be repaid, the full interest is treated as earned.
+  // Projected interest on loans disbursed within the target month only.
   const loansRow = await db.prepare(`
     SELECT
       COALESCE(SUM(amount_received), 0)  AS total_received,
       COALESCE(SUM(amount_disbursed), 0) AS total_disbursed
     FROM loans
     WHERE status IN ('active', 'closed')
-      AND substr(disbursement_date, 1, 7) <= ?
+      AND substr(disbursement_date, 1, 7) = ?
   `).get(targetPeriod);
 
   const totalReceived       = parseFloat(loansRow.total_received)  || 0;
@@ -105,10 +104,9 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
     };
   }
 
-  // ── 5. Total contributions up to and including the target period ───────────
-  // Uses the admin-inputted 'month' column, not created_at.
+  // ── 5. Total contributions for the target month only ─────────────────────
   const contribRow = await db.prepare(
-    `SELECT COALESCE(SUM(amount), 0) AS total FROM monthly_contributions WHERE month <= ?`
+    `SELECT COALESCE(SUM(amount), 0) AS total FROM monthly_contributions WHERE month = ?`
   ).get(targetPeriod);
   const totalContributions = parseFloat(contribRow.total) || 0;
 
@@ -137,7 +135,7 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
         SELECT SUM(mc.amount)
         FROM monthly_contributions mc
         WHERE mc.user_id = u.id
-          AND mc.month <= ?
+          AND mc.month = ?
       ), 0) AS contribution_balance
     FROM users u
     LEFT JOIN profiles p ON p.user_id = u.id
