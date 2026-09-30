@@ -90,10 +90,10 @@ router.post('/request', authenticateToken, validate(benefitRequestSchema), async
     const accruedBenefit    = Math.max(0, contributions - benefitsWithdrawn);
     const revisedAccrued    = accruedBenefit - loanBalance;
 
-    if (requestedAmount > revisedAccrued) {
+    if (requestedAmount > accruedBenefit) {
       return res.status(400).json({
-        error: `Requested amount (${requestedAmount.toFixed(2)}) exceeds your revised accrued benefit (${revisedAccrued.toFixed(2)}).`,
-        revised_accrued: revisedAccrued
+        error: `Requested amount (${requestedAmount.toFixed(2)}) exceeds your accrued benefit (${accruedBenefit.toFixed(2)}).`,
+        accrued_benefit: accruedBenefit
       });
     }
 
