@@ -354,6 +354,8 @@ body {
   border: none;
 }
 
+.nav-card.highlight::before { display: none; }
+
 .nav-card.highlight .nav-card-title,
 .nav-card.highlight .nav-card-desc,
 .nav-card.highlight .nav-card-arrow {

@@ -301,7 +301,7 @@
       <!-- Your Position Section -->
       <section class="section">
         <h3 class="section-title">Your position</h3>
-        <div class="nav-cards">
+        <div class="nav-cards" style="grid-template-columns:repeat(2,1fr);">
           <a href="#" class="nav-card" onclick="openSection('accrued-benefit'); return false;">
             <div class="nav-card-content">
               <div class="nav-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></div>
@@ -323,7 +323,9 @@
             </div>
             <span class="nav-card-arrow">OPEN →</span>
           </a>
+        </div>
 
+        <div class="nav-cards">
           <a href="#" class="nav-card" onclick="openSection('benefits-withdrawn'); return false;">
             <div class="nav-card-content">
               <div class="nav-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line></svg></div>
@@ -334,7 +336,9 @@
             </div>
             <span class="nav-card-arrow">OPEN →</span>
           </a>
+        </div>
 
+        <div class="nav-cards" style="grid-template-columns:repeat(2,1fr);">
           <a href="#" class="nav-card" onclick="openSection('loan-received'); return false;">
             <div class="nav-card-content">
               <div class="nav-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg></div>
