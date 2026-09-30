@@ -325,17 +325,18 @@ body {
 /* ─── Navigation Cards ──────────────────────────────────────────────────── */
 .nav-cards {
   display: grid;
-  gap: 12px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .nav-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 24px 22px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 18px 20px;
   text-decoration: none;
   color: var(--text);
   transition: all 0.2s;
