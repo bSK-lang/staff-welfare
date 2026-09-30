@@ -61,7 +61,7 @@ async function ensureDbInitialized() {
         throw err;
       }),
       new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Database initialization timeout after 5s')), 5000)
+        setTimeout(() => reject(new Error('Database initialization timeout after 15s')), 15000)
       )
     ]).then(() => {
       dbInitialized = true;
@@ -466,11 +466,11 @@ app.get('/admin/login', async (req, res) => {
             </ul>
           </div>
           <script>
-            // Auto-retry after 5 seconds
+            // Auto-retry after 8 seconds (gives DB time to finish initializing)
             setTimeout(() => {
               console.log('Auto-retrying admin login page...');
               window.location.reload();
-            }, 5000);
+            }, 8000);
           </script>
         </body>
       </html>
