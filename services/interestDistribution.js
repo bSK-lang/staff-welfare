@@ -104,25 +104,9 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
     };
   }
 
-  // ── 5. Total contributions for the target month only ─────────────────────
-  const contribRow = await db.prepare(
-    `SELECT COALESCE(SUM(amount), 0) AS total FROM monthly_contributions WHERE month = ?`
-  ).get(targetPeriod);
-  const totalContributions = parseFloat(contribRow.total) || 0;
-
-  if (totalContributions <= 0) {
-    return {
-      success: false,
-      skipped: true,
-      period:  targetPeriod,
-      error:   'No contribution records found. Cannot distribute.',
-    };
-  }
-
-  // ── 6. Dividend per share ──────────────────────────────────────────────────
-  const dividendPerShare = netReturns / totalContributions;
-
-  // ── 7. Active staff with individual contribution balances up to period ──────
+  // ── 5. Total accrued benefits across all staff ────────────────────────────
+  // Accrued benefit = contributions - benefits withdrawn (all-time per staff)
+  // This is the correct base for proportional distribution.
   const staffRows = await db.prepare(`
     SELECT
       u.id            AS user_id,
@@ -131,17 +115,13 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
       p.surname,
       p.other_names,
       p.staff_school_id,
-      COALESCE((
-        SELECT SUM(mc.amount)
-        FROM monthly_contributions mc
-        WHERE mc.user_id = u.id
-          AND mc.month = ?
-      ), 0) AS contribution_balance
+      COALESCE((SELECT SUM(amount) FROM monthly_contributions WHERE user_id = u.id), 0) AS total_contributions,
+      COALESCE((SELECT SUM(amount) FROM benefits_withdrawn      WHERE user_id = u.id), 0) AS total_benefits_withdrawn
     FROM users u
     LEFT JOIN profiles p ON p.user_id = u.id
     WHERE u.is_active = 1
       AND u.role = 'staff'
-  `).all(targetPeriod);
+  `).all();
 
   if (!staffRows || staffRows.length === 0) {
     return {
@@ -152,8 +132,28 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
     };
   }
 
-  // ── 8. Calculate each staff member's share ─────────────────────────────────
-  const allocations = staffRows
+  // Compute accrued benefit per staff (floor at 0)
+  const staffWithAccrued = staffRows.map(s => ({
+    ...s,
+    contribution_balance: Math.max(0, parseFloat(s.total_contributions) - parseFloat(s.total_benefits_withdrawn)),
+  }));
+
+  const totalContributions = staffWithAccrued.reduce((sum, s) => sum + s.contribution_balance, 0);
+
+  if (totalContributions <= 0) {
+    return {
+      success: false,
+      skipped: true,
+      period:  targetPeriod,
+      error:   'No accrued benefit balances found. Cannot distribute.',
+    };
+  }
+
+  // ── 6. Dividend per share ──────────────────────────────────────────────────
+  const dividendPerShare = netReturns / totalContributions;
+
+  // ── 7. Calculate each staff member's share ─────────────────────────────────
+  const allocations = staffWithAccrued
     .filter(s => parseFloat(s.contribution_balance) > 0)
     .map(s => {
       const balance  = parseFloat(s.contribution_balance);
