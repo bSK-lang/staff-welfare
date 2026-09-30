@@ -681,11 +681,18 @@
                 <input type="text" id="ben-withdrawals-search" placeholder="Search by name or ID..."
                   style="padding:5px 28px 5px 10px;border:1px solid var(--border);border-radius:6px;
                          font-size:13px;background:var(--bg);color:var(--text);width:190px;"
-                  oninput="filterBenefitWithdrawals(this.value)">
-                <button onclick="document.getElementById('ben-withdrawals-search').value='';filterBenefitWithdrawals('');"
+                  oninput="filterBenefitWithdrawals()">
+                <button onclick="document.getElementById('ben-withdrawals-search').value='';filterBenefitWithdrawals();"
                   style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
                          color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">×</button>
               </div>
+              <input type="month" id="ben-withdrawals-month"
+                style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;
+                       font-size:13px;background:var(--bg);color:var(--text);"
+                oninput="filterBenefitWithdrawals()"
+                title="Filter by month">
+              <button onclick="document.getElementById('ben-withdrawals-month').value='';filterBenefitWithdrawals();"
+                style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px;padding:0;" title="Clear month">×</button>
               <button class="btn btn-ghost btn-sm" onclick="loadBenefitWithdrawals()">Refresh</button>
             </div>
           </div>
@@ -3999,15 +4006,20 @@ async function deleteBenefitRequest(id) {
 // -- Benefits Management -----------------------------------------------------
 let _benefitWithdrawalsData = [];
 
-function filterBenefitWithdrawals(query) {
-  const q = (query || '').toLowerCase().trim();
+function filterBenefitWithdrawals() {
+  const q     = (document.getElementById('ben-withdrawals-search')?.value || '').toLowerCase().trim();
+  const month = (document.getElementById('ben-withdrawals-month')?.value || '').trim();
   const tbody = document.getElementById('benefit-withdrawals-table');
   if (!tbody || !_benefitWithdrawalsData.length) return;
-  const filtered = q
-    ? _benefitWithdrawalsData.filter(w =>
-        (w.welfareId || '').toLowerCase().includes(q) ||
-        (w.staffName || '').toLowerCase().includes(q))
-    : _benefitWithdrawalsData;
+  let filtered = _benefitWithdrawalsData;
+  if (q) {
+    filtered = filtered.filter(w =>
+      (w.welfareId || '').toLowerCase().includes(q) ||
+      (w.staffName || '').toLowerCase().includes(q));
+  }
+  if (month) {
+    filtered = filtered.filter(w => (w.month || '').startsWith(month));
+  }
   renderBenefitWithdrawalRows(filtered, tbody);
 }
 
@@ -4043,6 +4055,8 @@ async function loadBenefitWithdrawals() {
     _benefitWithdrawalsData = data;
     const s = document.getElementById('ben-withdrawals-search');
     if (s) s.value = '';
+    const m = document.getElementById('ben-withdrawals-month');
+    if (m) m.value = '';
     renderBenefitWithdrawalRows(data, tbody);
   } catch (err) {
     console.error('Failed to load benefit withdrawals:', err);
