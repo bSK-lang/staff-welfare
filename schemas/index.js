@@ -270,7 +270,7 @@ const applicationCreateSchema = z.object({
   employeeId:           z.string().min(1).max(100),
   department:           z.string().min(1).max(100),
   jobTitle:             z.string().min(1).max(100),
-  employmentType:       z.enum(['Full-time', 'Part-time', 'Contract', 'Temporary']),
+  employmentType:       z.enum(['Full-time', 'Part-time', 'Contract', 'Temporary', 'Full-Time Permanent', 'Part-Time', 'Contract (12+ months)']),
   employmentDate:       z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Employment date must be YYYY-MM-DD'),
   supervisorName:       z.string().max(255).optional(),
   supervisorEmail:      emailStr.optional().or(z.literal('')),
