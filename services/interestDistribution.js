@@ -69,25 +69,20 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
   }
 
   // ── 2. Returns on Investment ───────────────────────────────────────────────
-  // Actual cash recovered in the period minus principal disbursed in the period.
-  // Uses admin-inputted month on loan_repayments and disbursement_date on loans.
-  const recoveredRow = await db.prepare(`
-    SELECT COALESCE(SUM(amount), 0) AS total
-    FROM loan_repayments
-    WHERE type = 'recovery'
-      AND month = ?
-  `).get(targetPeriod);
-
-  const disbursedRow = await db.prepare(`
-    SELECT COALESCE(SUM(amount_disbursed), 0) AS total
+  // Projected interest on all loans disbursed up to the end of the target period.
+  // Since all loans will be repaid, the full interest is treated as earned.
+  const loansRow = await db.prepare(`
+    SELECT
+      COALESCE(SUM(amount_received), 0)  AS total_received,
+      COALESCE(SUM(amount_disbursed), 0) AS total_disbursed
     FROM loans
     WHERE status IN ('active', 'closed')
-      AND substr(disbursement_date, 1, 7) = ?
+      AND substr(disbursement_date, 1, 7) <= ?
   `).get(targetPeriod);
 
-  const totalRecovered      = parseFloat(recoveredRow.total)  || 0;
-  const totalDisbursed      = parseFloat(disbursedRow.total)  || 0;
-  const returnsOnInvestment = totalRecovered - totalDisbursed;
+  const totalReceived       = parseFloat(loansRow.total_received)  || 0;
+  const totalDisbursed      = parseFloat(loansRow.total_disbursed) || 0;
+  const returnsOnInvestment = totalReceived - totalDisbursed;
 
   // ── 3. All overheads recorded in the period ────────────────────────────────
   const overheadsRow = await db.prepare(
