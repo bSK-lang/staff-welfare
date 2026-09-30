@@ -69,20 +69,25 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
   }
 
   // ── 2. Returns on Investment ───────────────────────────────────────────────
-  // Sum of (amount_received - amount_disbursed) for all loans disbursed on or
-  // before the last day of the target month.
-  const loansRow = await db.prepare(`
-    SELECT
-      COALESCE(SUM(amount_received), 0)  AS total_received,
-      COALESCE(SUM(amount_disbursed), 0) AS total_disbursed
+  // Actual cash recovered in the period minus principal disbursed in the period.
+  // Uses admin-inputted month on loan_repayments and disbursement_date on loans.
+  const recoveredRow = await db.prepare(`
+    SELECT COALESCE(SUM(amount), 0) AS total
+    FROM loan_repayments
+    WHERE type = 'recovery'
+      AND month = ?
+  `).get(targetPeriod);
+
+  const disbursedRow = await db.prepare(`
+    SELECT COALESCE(SUM(amount_disbursed), 0) AS total
     FROM loans
     WHERE status IN ('active', 'closed')
-      AND disbursement_date <= ?
-  `).get(`${targetPeriod}-28`);
+      AND substr(disbursement_date, 1, 7) = ?
+  `).get(targetPeriod);
 
-  const totalReceived       = parseFloat(loansRow.total_received)  || 0;
-  const totalDisbursed      = parseFloat(loansRow.total_disbursed) || 0;
-  const returnsOnInvestment = totalReceived - totalDisbursed;
+  const totalRecovered      = parseFloat(recoveredRow.total)  || 0;
+  const totalDisbursed      = parseFloat(disbursedRow.total)  || 0;
+  const returnsOnInvestment = totalRecovered - totalDisbursed;
 
   // ── 3. All overheads recorded in the period ────────────────────────────────
   const overheadsRow = await db.prepare(
@@ -105,10 +110,11 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
     };
   }
 
-  // ── 5. Total contributions across all staff ────────────────────────────────
+  // ── 5. Total contributions up to and including the target period ───────────
+  // Uses the admin-inputted 'month' column, not created_at.
   const contribRow = await db.prepare(
-    `SELECT COALESCE(SUM(amount), 0) AS total FROM monthly_contributions`
-  ).get();
+    `SELECT COALESCE(SUM(amount), 0) AS total FROM monthly_contributions WHERE month <= ?`
+  ).get(targetPeriod);
   const totalContributions = parseFloat(contribRow.total) || 0;
 
   if (totalContributions <= 0) {
@@ -123,7 +129,7 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
   // ── 6. Dividend per share ──────────────────────────────────────────────────
   const dividendPerShare = netReturns / totalContributions;
 
-  // ── 7. Active staff with individual contribution balances ──────────────────
+  // ── 7. Active staff with individual contribution balances up to period ──────
   const staffRows = await db.prepare(`
     SELECT
       u.id            AS user_id,
@@ -136,12 +142,13 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
         SELECT SUM(mc.amount)
         FROM monthly_contributions mc
         WHERE mc.user_id = u.id
+          AND mc.month <= ?
       ), 0) AS contribution_balance
     FROM users u
     LEFT JOIN profiles p ON p.user_id = u.id
     WHERE u.is_active = 1
       AND u.role = 'staff'
-  `).all();
+  `).all(targetPeriod);
 
   if (!staffRows || staffRows.length === 0) {
     return {
