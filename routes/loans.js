@@ -73,6 +73,8 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
         l.amount_disbursed,
         l.amount_received,
         l.interest_rate,
+        l.loan_term_months,
+        l.disbursement_date,
         l.status,
         l.created_at,
         l.user_id,
@@ -86,7 +88,6 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
       LEFT JOIN profiles p ON p.user_id = l.user_id
       JOIN loan_categories lc ON lc.id = l.category_id
       ORDER BY l.created_at DESC
-      LIMIT 20
     `).all();
     
     // Get repayments for all these loans in one query
