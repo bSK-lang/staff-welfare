@@ -167,7 +167,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       ORDER BY l.created_at DESC
     `).all(userId);
 
-    // Get repayments for all loans — query by loan_id (not user_id) to avoid
+    // Get repayments for all loans - query by loan_id (not user_id) to avoid
     // any mismatch where a repayment was recorded against a different user_id
     const loanIds = loans.map(l => l.id);
     let repayments = [];
@@ -181,7 +181,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       `).all(...loanIds);
     }
 
-    // Build repayment map — always parseFloat to handle PostgreSQL numeric strings
+    // Build repayment map - always parseFloat to handle PostgreSQL numeric strings
     const repaymentMap = {};
     repayments.forEach(r => {
       if (!repaymentMap[r.loan_id]) repaymentMap[r.loan_id] = { recovered: 0, refunded: 0 };
@@ -258,7 +258,7 @@ router.post('/', authenticateToken, validate(loanCreateSchema), async (req, res)
   const db = getDb();
   let { user_id, category_id, amount_disbursed, interest_rate, loan_term_months, notes, disbursement_date } = req.body;
 
-  // Staff can only apply for their own loans — use parseInt on both sides to prevent type-coercion bypass
+  // Staff can only apply for their own loans - use parseInt on both sides to prevent type-coercion bypass
   if (req.user.type === 'staff' && parseInt(req.user.id, 10) !== parseInt(user_id, 10)) {
     return res.status(403).json({ error: 'You can only apply for your own loans' });
   }
@@ -373,9 +373,9 @@ router.put('/:id/approve', authenticateToken, requireAdmin, validate(idParamSche
         interestAmt,
         monthlyDeduct
       );
-      console.log('✅ Loan approval email sent to:', loanDetails.email);
+      console.log('[OK] Loan approval email sent to:', loanDetails.email);
     } catch (emailError) {
-      console.error('❌ Failed to send loan approval email:', emailError);
+      console.error('[ERROR] Failed to send loan approval email:', emailError);
       // Don't fail the approval if email fails
     }
 
@@ -396,7 +396,7 @@ router.put('/:id/reject', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const loan = await db.prepare('SELECT id, status FROM loans WHERE id = ?').get(req.params.id);
     if (!loan) return res.status(404).json({ error: 'Loan not found' });
-    if (loan.status !== 'pending') return res.status(400).json({ error: `Loan cannot be rejected — current status is '${loan.status}'` });
+    if (loan.status !== 'pending') return res.status(400).json({ error: `Loan cannot be rejected - current status is '${loan.status}'` });
 
     await db.prepare("UPDATE loans SET status = 'rejected', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
       .run(req.params.id);
@@ -479,7 +479,7 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
   }
 });
 
-// PUT /api/loans/repayments/:id  – admin edits a repayment record
+// PUT /api/loans/repayments/:id  - admin edits a repayment record
 router.put('/repayments/:id', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();
   const repaymentId = parseInt(req.params.id);
@@ -508,7 +508,7 @@ router.put('/repayments/:id', authenticateToken, requireAdmin, async (req, res) 
       'UPDATE loan_repayments SET amount = ?, type = ?, month = ? WHERE id = ?'
     ).run(parseFloat(amount), type, month, repaymentId);
 
-    console.log(`✅ Repayment ${repaymentId} updated by admin ${req.user.id}`);
+    console.log(`[OK] Repayment ${repaymentId} updated by admin ${req.user.id}`);
     res.json({ message: 'Repayment updated successfully', id: repaymentId });
   } catch (err) {
     console.error('Error updating repayment:', err);
@@ -516,7 +516,7 @@ router.put('/repayments/:id', authenticateToken, requireAdmin, async (req, res) 
   }
 });
 
-// DELETE /api/loans/repayments/:id  – admin deletes a repayment record
+// DELETE /api/loans/repayments/:id  - admin deletes a repayment record
 router.delete('/repayments/:id', authenticateToken, requireAdmin, async (req, res) => {
   const db = getDb();
   const repaymentId = parseInt(req.params.id);
@@ -533,7 +533,7 @@ router.delete('/repayments/:id', authenticateToken, requireAdmin, async (req, re
 
     await db.prepare('DELETE FROM loan_repayments WHERE id = ?').run(repaymentId);
 
-    console.log(`✅ Repayment ${repaymentId} deleted by admin ${req.user.id}`);
+    console.log(`[OK] Repayment ${repaymentId} deleted by admin ${req.user.id}`);
     res.json({ message: 'Repayment deleted successfully', id: repaymentId });
   } catch (err) {
     console.error('Error deleting repayment:', err);
@@ -559,7 +559,7 @@ router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, '
     // Delete the loan
     await db.prepare('DELETE FROM loans WHERE id = ?').run(loanId);
     
-    console.log(`✅ Loan ${loanId} and its repayments deleted by admin ${req.user.id}`);
+    console.log(`[OK] Loan ${loanId} and its repayments deleted by admin ${req.user.id}`);
     
     res.json({ 
       message: 'Loan and associated repayments deleted successfully',
