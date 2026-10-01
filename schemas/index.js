@@ -129,9 +129,10 @@ const loanRepaymentSchema = z.object({
 });
 
 const loanEditSchema = z.object({
-  amount_disbursed: z.coerce.number().min(0.01),
-  interest_rate:    z.coerce.number().min(0).max(100),
-  loan_term_months: z.coerce.number().int().min(1).max(360),
+  amount_disbursed:  z.coerce.number().min(0.01),
+  interest_rate:     z.coerce.number().min(0).max(100),
+  loan_term_months:  z.coerce.number().int().min(1).max(360),
+  disbursement_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Disbursement date must be YYYY-MM-DD').optional(),
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -459,7 +459,7 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
           interest_rate     = ?,
           loan_term_months  = ?,
           amount_received   = ?,
-          disbursement_date = COALESCE(?, disbursement_date),
+          disbursement_date = CASE WHEN ? IS NOT NULL THEN ? ELSE disbursement_date END,
           updated_at        = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(
@@ -467,6 +467,7 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
       parseFloat(interest_rate),
       parseInt(loan_term_months),
       amount_received,
+      disbursement_date || null,
       disbursement_date || null,
       loanId
     );
