@@ -3585,7 +3585,6 @@ async function loadRecentRepayments() {
   }
 }
 
-async function openEditLoanModal(loanId, amount, rate, term, staffName) {
 async function openEditLoanModal(loanId, amount, rate, term, staffName, disbursementDate) {
   // Normalise rate display: stored as decimal (0.10) or whole (10)
   const displayRate = rate < 1 ? (rate * 100).toFixed(1) : parseFloat(rate).toFixed(1);
