@@ -25,6 +25,51 @@ const applicationsRoutes = require('./routes/applications.js');
 const migrationsRoutes = require('./routes/migrations.js');
 const contactRoutes    = require('./routes/contact.js');
 const cronRoutes       = require('./routes/cron.js');
+
+// ── Reconcile loan statuses ───────────────────────────────────────────────────
+// Runs once after DB init. Sets loans to 'active' if they have an outstanding
+// balance, and 'closed' if fully repaid. Fixes any status drift.
+async function reconcileLoanStatuses() {
+  try {
+    const { getDb } = require('./database/db-adapter.js');
+    const db = getDb();
+
+    // Fetch all non-pending, non-rejected loans
+    const loans = await db.prepare(`
+      SELECT id, amount_disbursed, interest_rate, status
+      FROM loans
+      WHERE status IN ('active', 'closed')
+    `).all();
+
+    let fixed = 0;
+    for (const loan of loans) {
+      const rate = loan.interest_rate || 0;
+      const ratePercent = rate < 1 ? rate * 100 : rate;
+      const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
+
+      const repRow = await db.prepare(`
+        SELECT COALESCE(SUM(CASE WHEN type='recovery' THEN amount ELSE 0 END), 0) AS recovered
+        FROM loan_repayments WHERE loan_id = ?
+      `).get(loan.id);
+
+      const recovered = parseFloat(repRow.recovered) || 0;
+      const remaining = totalOwed - recovered;
+      const correctStatus = remaining <= 0 ? 'closed' : 'active';
+
+      if (loan.status !== correctStatus) {
+        await db.prepare(
+          `UPDATE loans SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+        ).run(correctStatus, loan.id);
+        console.log(`🔧 Loan #${loan.id}: ${loan.status} → ${correctStatus} (balance: ${remaining.toFixed(2)})`);
+        fixed++;
+      }
+    }
+    if (fixed > 0) console.log(`✅ Reconciled ${fixed} loan(s) with incorrect status`);
+    else console.log('✅ All loan statuses are correct');
+  } catch (err) {
+    console.error('⚠️  Loan status reconciliation error:', err.message);
+  }
+}
 // ── Init DB (async) ───────────────────────────────────────────────────────────
 let dbInitialized = false;
 let dbInitPromise = null;
@@ -66,6 +111,7 @@ async function ensureDbInitialized() {
     ]).then(() => {
       dbInitialized = true;
       console.log('✅ Database ready');
+      reconcileLoanStatuses();
     }).catch(err => {
       console.error('❌ Database initialization failed:', err.message);
       console.error('Full error:', err);
