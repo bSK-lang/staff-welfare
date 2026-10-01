@@ -3478,7 +3478,7 @@ function renderLoanRows(loans, tbody) {
                        loan.status === 'closed' ? 'muted' :
                        loan.status === 'pending' ? 'warning' : 'danger';
     const statusText = loan.status.charAt(0).toUpperCase() + loan.status.slice(1);
-    const loanDate = new Date(loan.created_at).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+    const loanDate = new Date(loan.disbursement_date || loan.created_at).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
     return `
       <tr>
         <td><span class="sdm-link" onclick="openStaffDashboardModal(${loan.user_id})" style="color:#1e3a8a;cursor:pointer;font-weight:600;text-decoration:underline dotted;" title="View Staff Dashboard">${loan.welfareId}</span></td>
