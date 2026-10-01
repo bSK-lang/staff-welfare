@@ -140,7 +140,8 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
         interest_rate: loan.interest_rate,
         loan_term_months: loan.loan_term_months,
         status: loan.status,
-        created_at: loan.created_at
+        created_at: loan.created_at,
+        disbursement_date: loan.disbursement_date || null
       };
     });
     
@@ -442,7 +443,7 @@ router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamS
 router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(loanEditSchema), async (req, res) => {
   const db = getDb();
   const loanId = parseInt(req.params.id);
-  const { amount_disbursed, interest_rate, loan_term_months } = req.body;
+  const { amount_disbursed, interest_rate, loan_term_months, disbursement_date } = req.body;
 
   try {
     const loan = await db.prepare('SELECT * FROM loans WHERE id = ?').get(loanId);
@@ -454,13 +455,21 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
 
     await db.prepare(`
       UPDATE loans
-      SET amount_disbursed = ?,
-          interest_rate = ?,
-          loan_term_months = ?,
-          amount_received = ?,
-          updated_at = CURRENT_TIMESTAMP
+      SET amount_disbursed  = ?,
+          interest_rate     = ?,
+          loan_term_months  = ?,
+          amount_received   = ?,
+          disbursement_date = COALESCE(?, disbursement_date),
+          updated_at        = CURRENT_TIMESTAMP
       WHERE id = ?
-    `).run(parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, loanId);
+    `).run(
+      parseFloat(amount_disbursed),
+      parseFloat(interest_rate),
+      parseInt(loan_term_months),
+      amount_received,
+      disbursement_date || null,
+      loanId
+    );
 
     res.json({ message: 'Loan updated successfully', amount_received });
   } catch (err) {
