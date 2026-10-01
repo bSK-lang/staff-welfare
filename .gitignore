@@ -22,3 +22,7 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Vite / React client
+client/node_modules/
+client/dist/

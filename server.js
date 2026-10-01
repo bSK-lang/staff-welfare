@@ -277,8 +277,10 @@ app.use((req, res, next) => {
 const ALLOWED_ORIGINS = [
   'https://rmustaffwelfarefund.com',
   'https://www.rmustaffwelfarefund.com',
-  // Add Vercel preview URLs during development:
-  ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:3000'] : []),
+  // Vite dev server and Express dev server (non-production only)
+  ...(process.env.NODE_ENV !== 'production'
+    ? ['http://localhost:3000', 'http://localhost:5173']
+    : []),
 ];
 
 app.use(cors({
@@ -590,16 +592,32 @@ app.get('/resources.html', (req, res) => {
   res.redirect(301, '/resources');
 });
 
+// ── React (Vite) frontend — production only ────────────────────────────────
+// In development Vite runs its own dev server on port 5173 and proxies /api
+// to Express. In production the built assets are served from client/dist.
+const REACT_DIST = path.join(__dirname, 'client', 'dist');
+const fs = require('fs');
+if (process.env.NODE_ENV === 'production' && fs.existsSync(REACT_DIST)) {
+  app.use(express.static(REACT_DIST));
+}
+
 // SPA fallback — serve index for any non-API route (but not admin routes)
 app.get('*', (req, res) => {
-  if (!req.path.startsWith('/api') && !req.path.startsWith('/admin')) {
-    console.log('📍 Fallback route serving index.html for:', req.path);
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
-  } else {
+  if (req.path.startsWith('/api') || req.path.startsWith('/admin')) {
     // If it's an admin route that didn't match, send 404
-    console.log('❌ Unmatched route:', req.path);
-    res.status(404).send('Page not found');
+    console.log('Unmatched route:', req.path);
+    return res.status(404).send('Page not found');
   }
+
+  // In production try to serve the React app first, then fall back to the
+  // legacy public/index.html for the existing landing page.
+  const reactIndex = path.join(REACT_DIST, 'index.html');
+  if (process.env.NODE_ENV === 'production' && fs.existsSync(reactIndex)) {
+    return res.sendFile(reactIndex);
+  }
+
+  console.log('📍 Fallback route serving index.html for:', req.path);
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 // ── Global error handler ──────────────────────────────────────────────────────
