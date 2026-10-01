@@ -247,7 +247,7 @@ router.get('/:userId/:loanId/repayments', authenticateToken, requireOwnerOrAdmin
 // POST /api/loans - staff applies / admin creates a loan
 router.post('/', authenticateToken, validate(loanCreateSchema), async (req, res) => {
   const db = getDb();
-  let { user_id, category_id, amount_disbursed, interest_rate, loan_term_months, notes } = req.body;
+  let { user_id, category_id, amount_disbursed, interest_rate, loan_term_months, notes, disbursement_date } = req.body;
 
   // Staff can only apply for their own loans — use parseInt on both sides to prevent type-coercion bypass
   if (req.user.type === 'staff' && parseInt(req.user.id, 10) !== parseInt(user_id, 10)) {
@@ -286,7 +286,9 @@ router.post('/', authenticateToken, validate(loanCreateSchema), async (req, res)
       status,
       notes || null,
       req.user.type === 'admin' ? req.user.id : null,
-      req.user.type === 'admin' ? new Date().toISOString().split('T')[0] : null
+      req.user.type === 'admin'
+        ? (disbursement_date || new Date().toISOString().split('T')[0])
+        : null
     );
 
     res.status(201).json({ id: result.lastInsertRowid, status, interest_rate, message: 'Loan created' });

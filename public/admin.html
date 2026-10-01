@@ -483,6 +483,10 @@
                 <label>Loan Term (months) *</label>
                 <input type="number" class="form-control" id="loan-term" min="1" value="12" required/>
               </div>
+              <div class="form-group">
+                <label>Disbursement Month *</label>
+                <input type="month" class="form-control" id="loan-month" required/>
+              </div>
             </div>
             <div class="form-group" style="margin-top:12px">
               <label>Notes</label>
@@ -3442,6 +3446,12 @@ async function loadLoansMgmt() {
       if (loanTermField && !loanTermField.value) {
         loanTermField.value = '12';
       }
+
+      // Default disbursement month to current month
+      const loanMonthField = document.getElementById('loan-month');
+      if (loanMonthField) {
+        loanMonthField.value = new Date().toISOString().slice(0, 7);
+      }
     }
   } catch (error) {
     console.error('Error loading loans management:', error);
@@ -3684,13 +3694,18 @@ async function deleteLoan(loanId, staffName) {
 
 async function disburseLoan(e) {
   e.preventDefault();
+  const loanMonth = document.getElementById('loan-month').value;
+  if (!loanMonth) { toast('Please select a disbursement month', 'warning'); return; }
+  // Convert YYYY-MM to YYYY-MM-01 for disbursement_date
+  const disbursementDate = loanMonth + '-01';
   const data = {
-    user_id:          parseInt(document.getElementById('loan-staff').value),
-    category_id:      parseInt(document.getElementById('loan-cat').value),
-    amount_disbursed: parseFloat(document.getElementById('loan-amt').value),
-    interest_rate:    parseFloat(document.getElementById('loan-rate').value),
-    loan_term_months: parseInt(document.getElementById('loan-term').value),
-    notes:            document.getElementById('loan-notes').value.trim(),
+    user_id:           parseInt(document.getElementById('loan-staff').value),
+    category_id:       parseInt(document.getElementById('loan-cat').value),
+    amount_disbursed:  parseFloat(document.getElementById('loan-amt').value),
+    interest_rate:     parseFloat(document.getElementById('loan-rate').value),
+    loan_term_months:  parseInt(document.getElementById('loan-term').value),
+    notes:             document.getElementById('loan-notes').value.trim(),
+    disbursement_date: disbursementDate,
   };
   if (!data.user_id || !data.category_id || !data.amount_disbursed) {
     toast('Please fill all required fields','warning'); return;
@@ -3700,8 +3715,10 @@ async function disburseLoan(e) {
     toast('Loan disbursed successfully');
     document.getElementById('loanForm').reset();
     document.getElementById('loan-staff-search').value = '';
+    // Reset month to current month after submit
+    document.getElementById('loan-month').value = new Date().toISOString().slice(0,7);
     loadDashboard();
-    loadRecentLoans(); // Refresh the recent loans table
+    loadRecentLoans();
   } catch(e) { toast(e.message,'error'); }
 }
 
