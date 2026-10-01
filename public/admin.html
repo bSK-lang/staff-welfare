@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
@@ -8,11 +8,11 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <link rel="stylesheet" href="/css/admin.css"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" 
-          onload="console.log('✅ jsPDF loaded successfully')" 
-          onerror="console.error('❌ Failed to load jsPDF')"></script>
+          onload="console.log('âœ… jsPDF loaded successfully')" 
+          onerror="console.error('âŒ Failed to load jsPDF')"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"
-          onload="console.log('✅ jsPDF AutoTable loaded successfully')"
-          onerror="console.error('❌ Failed to load jsPDF AutoTable')"></script>
+          onload="console.log('âœ… jsPDF AutoTable loaded successfully')"
+          onerror="console.error('âŒ Failed to load jsPDF AutoTable')"></script>
   <style>
     .sidebar { background: linear-gradient(180deg, #1e3a8a 0%, #1e40af 100%); }
     .sidebar-brand .brand-icon { background: rgba(255,255,255,.12); }
@@ -101,9 +101,6 @@
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span> Timestamp
       </button>
       <div class="nav-section">Data Import</div>
-      <button class="nav-item" data-section="sec-historical-import" onclick="showSection('sec-historical-import')">
-        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></span> Historical Data
-      </button>
       <button class="nav-item" data-section="sec-settings" onclick="showSection('sec-settings')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m4.22-13.78l-4.24 4.24m-2.83 2.83l-4.24 4.24m15.56 0l-4.24-4.24m-2.83-2.83l-4.24-4.24"></path></svg></span> Settings
       </button>
@@ -164,7 +161,7 @@
       <div class="section active" id="sec-dashboard">
         <h3 style="margin-bottom:20px;color:var(--primary)">General Information</h3>
         <div class="stats-grid">
-          <div class="stat-card"><div class="stat-icon blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div><div><div class="stat-value" id="dash-staff">�</div><div class="stat-label">Active Staff</div></div></div>
+          <div class="stat-card"><div class="stat-icon blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div><div><div class="stat-value" id="dash-staff">ï¿½</div><div class="stat-label">Active Staff</div></div></div>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:20px;margin-top:24px">
@@ -257,7 +254,7 @@
                   <th class="text-right">Amount</th><th>Term</th><th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="pending-table"><tr><td colspan="6" class="table-empty">Loading…</td></tr></tbody>
+              <tbody id="pending-table"><tr><td colspan="6" class="table-empty">Loadingâ€¦</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -297,7 +294,7 @@
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="applications-table"><tr><td colspan="9" class="table-empty">Loading�</td></tr></tbody>
+              <tbody id="applications-table"><tr><td colspan="9" class="table-empty">Loadingï¿½</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -361,7 +358,7 @@
                   onkeyup="filterStaffTable()">
                 <button id="clear-search-btn" onclick="clearStaffSearch()"
                   style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
-                         color:#94a3b8;font-size:14px;line-height:1;padding:0;display:none;" title="Clear">×</button>
+                         color:#94a3b8;font-size:14px;line-height:1;padding:0;display:none;" title="Clear">Ã—</button>
               </div>
             </div>
           </div>
@@ -374,7 +371,7 @@
                   <th>Other Names</th><th>Phone Number</th><th>Status</th><th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="staff-table"><tr><td colspan="8" class="table-empty">Loading�</td></tr></tbody>
+              <tbody id="staff-table"><tr><td colspan="8" class="table-empty">Loadingï¿½</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -440,7 +437,7 @@
           <div class="table-wrap">
             <table>
               <thead><tr><th>Date Recorded</th><th>Staff</th><th>Month</th><th class="text-right">Amount</th><th>Actions</th></tr></thead>
-              <tbody id="mc-mgmt-table"><tr><td colspan="5" class="table-empty">Loading…</td></tr></tbody>
+              <tbody id="mc-mgmt-table"><tr><td colspan="5" class="table-empty">Loadingâ€¦</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -553,7 +550,7 @@
                 oninput="filterRecentLoans(this.value)">
               <button onclick="document.getElementById('loans-search').value='';filterRecentLoans('');"
                 style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
-                       color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">×</button>
+                       color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">Ã—</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -588,7 +585,7 @@
                   oninput="filterRecentRepayments(this.value)">
                 <button onclick="document.getElementById('repayments-search').value='';filterRecentRepayments('');"
                   style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
-                         color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">×</button>
+                         color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">Ã—</button>
               </div>
               <button class="btn btn-ghost btn-sm" onclick="loadRecentRepayments()">Refresh</button>
             </div>
@@ -684,7 +681,7 @@
                   oninput="filterBenefitWithdrawals()">
                 <button onclick="document.getElementById('ben-withdrawals-search').value='';filterBenefitWithdrawals();"
                   style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
-                         color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">×</button>
+                         color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">Ã—</button>
               </div>
               <input type="month" id="ben-withdrawals-month"
                 style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;
@@ -692,7 +689,7 @@
                 oninput="filterBenefitWithdrawals()"
                 title="Filter by month">
               <button onclick="document.getElementById('ben-withdrawals-month').value='';filterBenefitWithdrawals();"
-                style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px;padding:0;" title="Clear month">×</button>
+                style="background:none;border:none;cursor:pointer;color:#94a3b8;font-size:14px;padding:0;" title="Clear month">Ã—</button>
               <button class="btn btn-ghost btn-sm" onclick="loadBenefitWithdrawals()">Refresh</button>
             </div>
           </div>
@@ -789,7 +786,7 @@
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="overheads-table"><tr><td colspan="9" class="table-empty">Loading…</td></tr></tbody>
+              <tbody id="overheads-table"><tr><td colspan="9" class="table-empty">Loadingâ€¦</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -817,7 +814,7 @@
                 oninput="filterInterestAllocations()">
               <button onclick="document.getElementById('ia-search').value=''; filterInterestAllocations();"
                 style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
-                       color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">×</button>
+                       color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">Ã—</button>
             </div>
             <!-- Period dropdown -->
             <select id="ia-period-filter"
@@ -851,7 +848,7 @@
                   <th>Date</th>
                 </tr>
               </thead>
-              <tbody id="ia-table"><tr><td colspan="10" class="table-empty">Loading…</td></tr></tbody>
+              <tbody id="ia-table"><tr><td colspan="10" class="table-empty">Loadingâ€¦</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -871,7 +868,7 @@
                 <button onclick="document.getElementById('ledger-search').value='';filterLedger('');"
                   style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
                          color:#94a3b8;font-size:14px;line-height:1;padding:0;"
-                  title="Clear search">×</button>
+                  title="Clear search">Ã—</button>
               </div>
               <button class="btn btn-ghost btn-sm" onclick="loadStaffLedger()">Refresh</button>
             </div>
@@ -890,7 +887,7 @@
                   <th class="text-right">Revised Accrued Benefit</th>
                 </tr>
               </thead>
-              <tbody id="staff-ledger-table"><tr><td colspan="8" class="table-empty">Loading…</td></tr></tbody>
+              <tbody id="staff-ledger-table"><tr><td colspan="8" class="table-empty">Loadingâ€¦</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -920,112 +917,10 @@
                   <th>Status</th>
                 </tr>
               </thead>
-              <tbody id="audit-log-table"><tr><td colspan="8" class="table-empty">Loading…</td></tr></tbody>
+              <tbody id="audit-log-table"><tr><td colspan="8" class="table-empty">Loadingâ€¦</td></tr></tbody>
             </table>
           </div>
         </div>
-      </div>
-
-      <!-- -- HISTORICAL DATA IMPORT -- -->
-      <div class="section" id="sec-historical-import">
-        <div class="info-banner">
-          <h4>Import Historical Records</h4>
-          <p>Upload past records so staff can see their complete transaction history.</p>
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(450px,1fr));gap:20px">
-        
-        <!-- Contributions Import -->
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Import Historical Contributions</span>
-            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalContributionsTemplate()">Download Template</button>
-          </div>
-          <div class="card-body">
-            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload monthly contributions from before system implementation.
-            </p>
-            <input type="file" id="hist-contrib-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalContributionsUpload(event)"/>
-            <button class="btn btn-admin" onclick="document.getElementById('hist-contrib-input').click()">Upload Excel/CSV File</button>
-          </div>
-        </div>
-
-        <!-- Loans Import -->
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Import Historical Loans</span>
-            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalLoansTemplate()">Download Template</button>
-          </div>
-          <div class="card-body">
-            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload loans disbursed before the system was implemented.
-            </p>
-            <input type="file" id="hist-loans-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalLoansUpload(event)"/>
-            <button class="btn btn-admin" onclick="document.getElementById('hist-loans-input').click()">Upload Excel/CSV File</button>
-          </div>
-        </div>
-
-        <!-- Benefits Import -->
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Import Historical Benefits</span>
-            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalBenefitsTemplate()">Download Template</button>
-          </div>
-          <div class="card-body">
-            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload benefit withdrawals from before system implementation.
-            </p>
-            <input type="file" id="hist-benefits-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalBenefitsUpload(event)"/>
-            <button class="btn btn-admin" onclick="document.getElementById('hist-benefits-input').click()">Upload Excel/CSV File</button>
-          </div>
-        </div>
-
-        <!-- Repayments Import -->
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Import Historical Loan Repayments</span>
-            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalRepaymentsTemplate()">Download Template</button>
-          </div>
-          <div class="card-body">
-            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload loan repayments from before system implementation.
-            </p>
-            <input type="file" id="hist-repayments-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalRepaymentsUpload(event)"/>
-            <button class="btn btn-admin" onclick="document.getElementById('hist-repayments-input').click()">Upload Excel/CSV File</button>
-          </div>
-        </div>
-
-        <!-- Interest Import -->
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Import Historical Interest/Profit</span>
-            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalInterestTemplate()">Download Template</button>
-          </div>
-          <div class="card-body">
-            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload historical interest earned and profit share allocations.
-            </p>
-            <input type="file" id="hist-interest-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalInterestUpload(event)"/>
-            <button class="btn btn-admin" onclick="document.getElementById('hist-interest-input').click()">Upload Excel/CSV File</button>
-          </div>
-        </div>
-
-        <!-- Opening Balance Import -->
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Import Opening Balances/Carry Over</span>
-            <button class="btn btn-ghost btn-sm" onclick="downloadHistoricalOpeningBalanceTemplate()">Download Template</button>
-          </div>
-          <div class="card-body">
-            <p style="margin-bottom:16px;color:var(--text-muted);font-size:14px">
-              Upload opening balances from previous year (carry-over amounts).
-            </p>
-            <input type="file" id="hist-opening-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleHistoricalOpeningBalanceUpload(event)"/>
-            <button class="btn btn-admin" onclick="document.getElementById('hist-opening-input').click()">Upload Excel/CSV File</button>
-          </div>
-        </div>
-        
-        </div><!-- End grid -->
       </div>
 
       <!-- -- ADMIN ACCOUNTS MANAGEMENT -- -->
@@ -1073,7 +968,7 @@
           <div class="card-body">
             <div class="card" style="margin-bottom:20px;padding:12px;">
               <div style="font-size:13px;color:var(--text-muted);margin-bottom:4px">Current Email</div>
-              <div style="font-weight:600;color:var(--text)" id="current-admin-email">�</div>
+              <div style="font-weight:600;color:var(--text)" id="current-admin-email">ï¿½</div>
             </div>
             
             <form id="adminProfileForm" onsubmit="updateAdminProfile(event)">
@@ -1115,7 +1010,7 @@
             <!-- Status row -->
             <div id="mfa-status-info" style="background:var(--bg);border-radius:8px;padding:14px 16px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
               <div>
-                <div style="font-weight:600;color:var(--text);margin-bottom:2px;" id="mfa-status-text">Checking…</div>
+                <div style="font-weight:600;color:var(--text);margin-bottom:2px;" id="mfa-status-text">Checkingâ€¦</div>
                 <div style="font-size:12px;color:var(--text-muted);">Authenticator app required on each login when enabled.</div>
               </div>
               <div id="mfa-action-btns" style="display:flex;gap:8px;flex-shrink:0;"></div>
@@ -1180,7 +1075,7 @@
   <div class="modal">
     <div class="modal-header">
       <span class="modal-title">Add New Admin</span>
-      <button class="modal-close" onclick="closeModal('createAdminModal')">×</button>
+      <button class="modal-close" onclick="closeModal('createAdminModal')">Ã—</button>
     </div>
     <div class="modal-body">
       <form id="createAdminForm">
@@ -1215,7 +1110,7 @@
   <div class="modal">
     <div class="modal-header">
       <span class="modal-title">Create Staff Account</span>
-      <button class="modal-close" onclick="closeModal('createStaffModal')">×</button>
+      <button class="modal-close" onclick="closeModal('createStaffModal')">Ã—</button>
     </div>
     <div class="modal-body">
       <form id="createStaffForm">
@@ -1245,7 +1140,7 @@
             <input type="tel" class="form-control" id="cs-phone" data-type="phone" value="+233 "/>
           </div>
           <div class="form-group">
-            <label>Monthly Contribution (₵) *</label>
+            <label>Monthly Contribution (â‚µ) *</label>
             <input type="number" class="form-control" id="cs-contribution" min="0" step="0.01" placeholder="e.g. 500.00" required/>
           </div>
           <div class="form-group">
@@ -1278,7 +1173,7 @@
   <div class="modal">
     <div class="modal-header">
       <span class="modal-title">Reset Password</span>
-      <button class="modal-close" onclick="closeModal('resetPwModal')">�</button>
+      <button class="modal-close" onclick="closeModal('resetPwModal')">ï¿½</button>
     </div>
     <div class="modal-body">
       <p style="margin-bottom:16px;color:var(--text-muted)">
@@ -1300,8 +1195,8 @@
 <div class="modal-overlay" id="editStaffModal">
   <div class="modal">
     <div class="modal-header">
-      <span class="modal-title">✏️ Edit Staff Details</span>
-      <button class="modal-close" onclick="closeModal('editStaffModal')">×</button>
+      <span class="modal-title">âœï¸ Edit Staff Details</span>
+      <button class="modal-close" onclick="closeModal('editStaffModal')">Ã—</button>
     </div>
     <div class="modal-body">
       <form id="editStaffForm">
@@ -1360,7 +1255,7 @@
         </svg>
         Staff Details
       </span>
-      <button class="modal-close" onclick="closeStaffDetailsModal()">×</button>
+      <button class="modal-close" onclick="closeStaffDetailsModal()">Ã—</button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="sd-id"/>
@@ -1496,7 +1391,7 @@
   <div class="modal" style="max-width: 600px;">
     <div class="modal-header">
       <span class="modal-title">Approve Loan Application</span>
-      <button class="modal-close" onclick="closeLoanApprovalModal()">×</button>
+      <button class="modal-close" onclick="closeLoanApprovalModal()">Ã—</button>
     </div>
     <div class="modal-body" id="loanApprovalModalContent">
       <!-- Content will be populated by JavaScript -->
@@ -1518,7 +1413,7 @@
         </svg>
         Application Details
       </span>
-      <button class="modal-close" onclick="closeApplicationDetailsModal()">×</button>
+      <button class="modal-close" onclick="closeApplicationDetailsModal()">Ã—</button>
     </div>
     <div class="modal-body" style="padding: 24px;">
       <!-- Application Status Badge -->
@@ -1755,7 +1650,7 @@ function escapeHtml(text) {
 // Utility function removed - using ui.js closeModal instead
 
 function toast(message, type = 'info') {
-  // Simple toast notification — stacks vertically if multiple fire at once
+  // Simple toast notification â€” stacks vertically if multiple fire at once
   const existing = document.querySelectorAll('.toast-notification');
   const offset = 20 + existing.length * 60;
 
@@ -1959,7 +1854,7 @@ const sectionTitles = {
   'sec-interest-allocations':'Interest Allocations',
   'sec-staff-ledger':'Staff Financial Ledger',
   'sec-audit-log':'Admin Login/Logout Timestamp',
-  'sec-historical-import':'Historical Data Import',
+
   'sec-settings':'Admin Profile',
   'sec-admin-mgmt':'Admin Accounts Management'
 };
@@ -1997,7 +1892,7 @@ window.showSection = function(id) {
   if (id === 'sec-interest-allocations') loadInterestAllocations();
   if (id === 'sec-staff-ledger')       loadStaffLedger();
   if (id === 'sec-audit-log')          loadAuditLog();
-  if (id === 'sec-historical-import')  loadHistoricalImport();
+
   if (id === 'sec-settings')           loadSettings();
   if (id === 'sec-admin-mgmt')         loadAdminMgmt();
 };
@@ -2183,7 +2078,7 @@ async function loadDashboard() {
       document.getElementById('dash-staff').textContent = data.staff_count || 0;
     }
 
-    // General Accounts Summary cards — show current-month figures only
+    // General Accounts Summary cards â€” show current-month figures only
     document.getElementById('gas-contributions').textContent     = fmtCurrency(data.month_contributions);
     document.getElementById('gas-loans-disbursed').textContent   = fmtCurrency(data.month_loan_disbursed);
     document.getElementById('gas-loans-received').textContent    = fmtCurrency(data.month_loan_received);
@@ -2214,7 +2109,7 @@ async function loadDashboard() {
     const ohLoss      = (oh.individual.loss||0)      + (oh.group.loss||0);
     const ohTotal     = ohPurchases + ohDonations + ohLoss;
 
-    // Update the summary card badge — current month overheads
+    // Update the summary card badge â€” current month overheads
     document.getElementById('gas-overheads-total').textContent = fmtCurrency(data.month_overheads || 0);
 
     // Profits = current month ROI - current month Overheads
@@ -2724,7 +2619,7 @@ async function changeRole(id, currentRole, name) {
   let confirmMessage = `Change "${name}" role from ${currentRole.toUpperCase()} to ${newRole.toUpperCase()}?\n\nThis will ${action}.`;
   
   if (newRole === 'admin') {
-    confirmMessage += '\n\nNEW ADMIN CREDENTIALS WILL BE GENERATED:\n� Email format: firstname.surname@welfare.org\n� Default password: password123\n� Must change password on first login';
+    confirmMessage += '\n\nNEW ADMIN CREDENTIALS WILL BE GENERATED:\nï¿½ Email format: firstname.surname@welfare.org\nï¿½ Default password: password123\nï¿½ Must change password on first login';
   }
   
   if (!confirmAction(confirmMessage)) return;
@@ -3172,7 +3067,7 @@ function openEditContributionModal(id, month, amount, notes) {
       <div style="background:#1e3a8a;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
         <div style="font-size:15px;font-weight:700;">Edit Contribution</div>
         <button onclick="document.getElementById('edit-contrib-overlay').remove()"
-          style="background:rgba(255,255,255,0.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;">×</button>
+          style="background:rgba(255,255,255,0.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;">Ã—</button>
       </div>
       <div style="padding:20px;">
         <div style="margin-bottom:14px;">
@@ -3277,10 +3172,10 @@ async function downloadContributionsTemplate() {
 function checkJsPDFReady() {
   return new Promise((resolve, reject) => {
     if (window.jspdf && window.jspdf.jsPDF) {
-      console.log('✅ jsPDF ready');
+      console.log('âœ… jsPDF ready');
       resolve(true);
     } else {
-      console.log('⏳ Waiting for jsPDF to load...');
+      console.log('â³ Waiting for jsPDF to load...');
       let attempts = 0;
       const maxAttempts = 10;
       
@@ -3288,11 +3183,11 @@ function checkJsPDFReady() {
         attempts++;
         if (window.jspdf && window.jspdf.jsPDF) {
           clearInterval(checkInterval);
-          console.log('✅ jsPDF ready after waiting');
+          console.log('âœ… jsPDF ready after waiting');
           resolve(true);
         } else if (attempts >= maxAttempts) {
           clearInterval(checkInterval);
-          console.error('❌ jsPDF failed to load after timeout');
+          console.error('âŒ jsPDF failed to load after timeout');
           reject(new Error('jsPDF failed to load'));
         }
       }, 500);
@@ -3329,19 +3224,19 @@ async function downloadStaffPDF() {
 
     // Initialize jsPDF with error handling
     if (!window.jspdf) {
-      console.error('❌ jsPDF library not loaded');
+      console.error('âŒ jsPDF library not loaded');
       toast('PDF generation unavailable. Please refresh the page.', 'error');
       return;
     }
     
     const { jsPDF } = window.jspdf;
     if (!jsPDF) {
-      console.error('❌ jsPDF constructor not available');
+      console.error('âŒ jsPDF constructor not available');
       toast('PDF generation unavailable. Please refresh the page.', 'error');
       return;
     }
     
-    console.log('✅ jsPDF available, creating document');
+    console.log('âœ… jsPDF available, creating document');
     const doc = new jsPDF('portrait'); // Use portrait orientation
 
     // Add header
@@ -3659,7 +3554,7 @@ function renderRepaymentRows(repayments, tbody) {
         <td>${r.category_name || 'N/A'}</td>
         <td class="text-right fw-bold">${fmtCurrency(r.amount)}</td>
         <td>${typeBadge}</td>
-        <td>${r.month || '—'}</td>
+        <td>${r.month || 'â€”'}</td>
         <td>${date}</td>
       </tr>`;
   }).join('');
@@ -3764,9 +3659,9 @@ async function deleteLoan(loanId, staffName) {
   const confirmed = confirm(
     `Are you sure you want to delete this loan for ${staffName}?\n\n` +
     `This action will:\n` +
-    `• Remove the loan record from the system\n` +
-    `• Update the staff member's financial ledger\n` +
-    `• Remove this loan from repayment dropdowns\n\n` +
+    `â€¢ Remove the loan record from the system\n` +
+    `â€¢ Update the staff member's financial ledger\n` +
+    `â€¢ Remove this loan from repayment dropdowns\n\n` +
     `This action cannot be undone.`
   );
   
@@ -3984,7 +3879,7 @@ async function reviewBenefitRequest(id, action) {
 
   try {
     await api.put(`/benefits/requests/${id}`, { action, admin_notes: adminNotes || '' });
-    toast(`Request ${action === 'approve' ? 'approved' : 'rejected'} — staff has been notified by email.`, 'success');
+    toast(`Request ${action === 'approve' ? 'approved' : 'rejected'} â€” staff has been notified by email.`, 'success');
     loadBenefitRequests();
   } catch(e) {
     toast(e.message || 'Failed to process request', 'error');
@@ -4033,8 +3928,8 @@ function renderBenefitWithdrawalRows(rows, tbody) {
         <td><span class="sdm-link" onclick="openStaffDashboardModal(${w.user_id})" style="color:#1e3a8a;cursor:pointer;font-weight:600;text-decoration:underline dotted;" title="View Staff Dashboard">${w.welfareId}</span></td>
         <td>${escapeHtml(w.staffName)}</td>
         <td class="text-right fw-bold">${fmtCurrency(w.amount)}</td>
-        <td>${w.month || '—'}</td>
-        <td style="font-size:13px;color:#64748b;">${w.notes ? escapeHtml(w.notes) : '—'}</td>
+        <td>${w.month || 'â€”'}</td>
+        <td style="font-size:13px;color:#64748b;">${w.notes ? escapeHtml(w.notes) : 'â€”'}</td>
         <td style="display:flex;gap:6px;">
           <button class="btn btn-ghost btn-sm" onclick="viewBenefitWithdrawal(${w.id})">
             <i class="fa-solid fa-eye"></i> View
@@ -4092,7 +3987,7 @@ function viewBenefitWithdrawal(id) {
           <div style="font-size:16px;font-weight:700;">Transaction Details</div>
         </div>
         <button onclick="document.getElementById('bw-view-overlay').remove()"
-          style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;">×</button>
+          style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;">Ã—</button>
       </div>
       <div style="padding:24px;display:grid;gap:14px;">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
@@ -4112,7 +4007,7 @@ function viewBenefitWithdrawal(id) {
           </div>
           <div style="background:var(--bg);border-radius:8px;padding:12px 14px;">
             <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Month</div>
-            <div style="font-size:14px;font-weight:600;">${w.month || '—'}</div>
+            <div style="font-size:14px;font-weight:600;">${w.month || 'â€”'}</div>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
@@ -4122,12 +4017,12 @@ function viewBenefitWithdrawal(id) {
           </div>
           <div style="background:var(--bg);border-radius:8px;padding:12px 14px;">
             <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Recorded By</div>
-            <div style="font-size:14px;font-weight:600;">${escapeHtml(w.recorded_by_name || w.recorded_by_username || '—')}</div>
+            <div style="font-size:14px;font-weight:600;">${escapeHtml(w.recorded_by_name || w.recorded_by_username || 'â€”')}</div>
           </div>
         </div>
         <div style="background:var(--bg);border-radius:8px;padding:12px 14px;">
           <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Notes</div>
-          <div style="font-size:13px;color:var(--text);">${w.notes ? escapeHtml(w.notes) : '—'}</div>
+          <div style="font-size:13px;color:var(--text);">${w.notes ? escapeHtml(w.notes) : 'â€”'}</div>
         </div>
       </div>
       <div style="padding:0 24px 20px;display:flex;justify-content:flex-end;gap:8px;">
@@ -4189,7 +4084,7 @@ async function loadOverheadsMgmt() {
           tbody.innerHTML = '<tr><td colspan="9" class="table-empty">No overhead records yet</td></tr>';
         } else {
           tbody.innerHTML = rows.map(o => {
-            const name = `${o.other_names || ''} ${o.surname || ''}`.trim() || '—';
+            const name = `${o.other_names || ''} ${o.surname || ''}`.trim() || 'â€”';
             const scopeBadge = o.scope === 'group'
               ? '<span class="badge badge-blue">Group</span>'
               : '<span class="badge badge-green">Individual</span>';
@@ -4199,15 +4094,15 @@ async function loadOverheadsMgmt() {
               loss:      '<span class="badge badge-red">Loss</span>'
             }[o.type] || o.type;
             return `<tr>
-              <td style="font-weight:600;">${o.month || '—'}</td>
+              <td style="font-weight:600;">${o.month || 'â€”'}</td>
               <td><span class="sdm-link" onclick="openStaffDashboardModal(0)"
                 style="color:#1e3a8a;cursor:pointer;font-weight:600;text-decoration:underline dotted;"
-                title="View Staff Dashboard">${o.staff_number || '—'}</span></td>
+                title="View Staff Dashboard">${o.staff_number || 'â€”'}</span></td>
               <td>${escapeHtml(name)}</td>
               <td>${scopeBadge}</td>
               <td>${typeBadge}</td>
               <td class="text-right fw-bold">${fmtCurrency(o.amount)}</td>
-              <td style="font-size:12px;color:var(--text-muted);">${escapeHtml(o.description || '—')}</td>
+              <td style="font-size:12px;color:var(--text-muted);">${escapeHtml(o.description || 'â€”')}</td>
               <td style="font-size:12px;">${fmtDate(o.created_at)}</td>
               <td>
                 <button class="btn btn-danger btn-sm" onclick="deleteOverhead(${o.id})">
@@ -4339,7 +4234,7 @@ let _liveDividend = null; // fetched live from /admin/ledger
 
 async function loadInterestAllocations() {
   const tbody = document.getElementById('ia-table');
-  tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Loading…</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Loadingâ€¦</td></tr>';
 
   try {
     // Fetch allocations and live dividend in parallel
@@ -4394,20 +4289,20 @@ function filterInterestAllocations() {
   }
 
   tbody.innerHTML = rows.map(r => {
-    const name = `${r.other_names || ''} ${r.surname || ''}`.trim() || '—';
+    const name = `${r.other_names || ''} ${r.surname || ''}`.trim() || 'â€”';
     const dividendDisplay = (_liveDividend !== null ? _liveDividend : parseFloat(r.dividend_per_share)).toFixed(6);
     return `<tr>
       <td><span style="font-weight:600;color:var(--primary);">${r.period}</span></td>
       <td><span class="sdm-link" onclick="openStaffDashboardModal(${r.user_id || 0})"
            style="color:#1e3a8a;cursor:pointer;font-weight:600;text-decoration:underline dotted;"
-           title="View Staff Dashboard">${r.staff_number || '—'}</span></td>
-      <td>${r.staff_school_id || '—'}</td>
+           title="View Staff Dashboard">${r.staff_number || 'â€”'}</span></td>
+      <td>${r.staff_school_id || 'â€”'}</td>
       <td>${escapeHtml(name)}</td>
       <td class="text-right">${fmtCurrency(r.contribution_balance)}</td>
       <td class="text-right" style="font-family:'Courier New',monospace;font-size:12px;">${dividendDisplay}</td>
       <td class="text-right fw-bold" style="color:var(--success);">${fmtCurrency(r.interest_amount)}</td>
       <td class="text-right">${fmtCurrency(r.net_returns)}</td>
-      <td style="font-size:12px;color:var(--text-muted);">${r.distributed_by_name || '—'}</td>
+      <td style="font-size:12px;color:var(--text-muted);">${r.distributed_by_name || 'â€”'}</td>
       <td style="font-size:12px;">${fmtDate(r.created_at)}</td>
     </tr>`;
   }).join('');
@@ -4435,9 +4330,9 @@ async function runInterestDistribution() {
   if (!confirm(
     `Run interest distribution for ${fmtMonth(targetPeriod)}?\n\n` +
     `This will:\n` +
-    `• Calculate net returns (ROI − overheads) for ${targetPeriod}\n` +
-    `• Distribute proportionally to all active staff\n` +
-    `• Cannot be undone for this period`
+    `â€¢ Calculate net returns (ROI âˆ’ overheads) for ${targetPeriod}\n` +
+    `â€¢ Distribute proportionally to all active staff\n` +
+    `â€¢ Cannot be undone for this period`
   )) return;
 
   try {
@@ -4467,7 +4362,7 @@ async function runInterestDistribution() {
       </div>
     `;
 
-    toast(`Interest distributed for ${fmtMonth(targetPeriod)} — ${result.staff_count} staff credited`, 'success');
+    toast(`Interest distributed for ${fmtMonth(targetPeriod)} â€” ${result.staff_count} staff credited`, 'success');
     await loadInterestAllocations();
 
     // Auto-select the just-distributed period in the filter
@@ -4588,7 +4483,7 @@ async function loadSettings() {
   } catch(e) { toast(e.message,'error'); }
 }
 
-// ── MFA helpers ───────────────────────────────────────────────────────────────
+// â”€â”€ MFA helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 async function loadMfaStatus() {
   const statusText  = document.getElementById('mfa-status-text');
@@ -4598,19 +4493,19 @@ async function loadMfaStatus() {
   try {
     // We read MFA state from the admins list endpoint (admin fetches themselves)
     // Simpler: call a lightweight dedicated endpoint. We infer from the setup
-    // attempt — just render buttons and let the API tell us on action.
+    // attempt â€” just render buttons and let the API tell us on action.
     // For now, try to GET setup and see if mfa_enabled comes back via the
     // profile endpoint we already have.
     const data = await api.get('/admin/mfa/status').catch(() => null);
     const enabled = data?.mfa_enabled;
 
     if (enabled) {
-      statusText.textContent   = '✅ Two-factor authentication is enabled';
+      statusText.textContent   = 'âœ… Two-factor authentication is enabled';
       statusText.style.color   = 'var(--success)';
       badge.innerHTML          = '<span class="badge badge-green">Enabled</span>';
       actionBtns.innerHTML     = `<button class="btn btn-ghost btn-sm" onclick="mfaStartDisable()">Disable</button>`;
     } else {
-      statusText.textContent   = '⚠️ Two-factor authentication is not enabled';
+      statusText.textContent   = 'âš ï¸ Two-factor authentication is not enabled';
       statusText.style.color   = 'var(--warning)';
       badge.innerHTML          = '<span class="badge badge-orange">Disabled</span>';
       actionBtns.innerHTML     = `<button class="btn btn-admin btn-sm" onclick="mfaStartSetup()">Enable MFA</button>`;
@@ -4758,177 +4653,6 @@ async function updateAdminProfile(e) {
   }
 }
 
-// -- Historical Data Import -----------------------------------------------------
-function loadHistoricalImport() {
-  // No additional loading needed - section is static
-}
-
-// Download templates
-function downloadHistoricalContributionsTemplate() {
-  const template = [
-    ['Staff ID', 'Month (YYYY-MM)', 'Amount', 'Notes', 'Date Recorded'],
-    ['RMUSWF198', '2023-01', '100.00', 'January contribution', '2023-01-15'],
-    ['RMUSWF199', '2023-01', '100.00', '', '2023-01-15']
-  ];
-  downloadCSV(template, 'historical_contributions_template.csv');
-}
-
-function downloadHistoricalLoansTemplate() {
-  const template = [
-    ['Staff ID', 'Category', 'Amount Disbursed', 'Interest Rate', 'Term (Months)', 'Status', 'Notes', 'Date'],
-    ['RMUSWF198', 'Emergency', '1000.00', '0.10', '12', 'active', 'Emergency loan', '2023-02-01'],
-    ['RMUSWF199', 'Personal', '500.00', '0.10', '6', 'closed', '', '2023-03-01']
-  ];
-  downloadCSV(template, 'historical_loans_template.csv');
-}
-
-function downloadHistoricalBenefitsTemplate() {
-  const template = [
-    ['Staff ID', 'Month (YYYY-MM)', 'Amount', 'Notes', 'Date'],
-    ['RMUSWF198', '2023-06', '200.00', 'Mid-year benefit', '2023-06-30'],
-    ['RMUSWF199', '2023-06', '200.00', '', '2023-06-30']
-  ];
-  downloadCSV(template, 'historical_benefits_template.csv');
-}
-
-function downloadHistoricalRepaymentsTemplate() {
-  const template = [
-    ['Staff ID', 'Loan Category', 'Month (YYYY-MM)', 'Amount', 'Type', 'Notes', 'Date'],
-    ['RMUSWF198', 'Emergency', '2023-03', '100.00', 'recovery', 'March payment', '2023-03-31'],
-    ['RMUSWF199', 'Personal', '2023-04', '100.00', 'recovery', '', '2023-04-30']
-  ];
-  downloadCSV(template, 'historical_repayments_template.csv');
-}
-
-function downloadHistoricalInterestTemplate() {
-  const template = [
-    ['Staff ID', 'Period (YYYY-MM)', 'Interest Earned', 'Profit Share'],
-    ['RMUSWF198', '2023-12', '50.00', '25.00'],
-    ['RMUSWF199', '2023-12', '45.00', '22.50']
-  ];
-  downloadCSV(template, 'historical_interest_template.csv');
-}
-
-function downloadHistoricalOpeningBalanceTemplate() {
-  const template = [
-    ['Staff ID', 'Period (YYYY or YYYY-MM)', 'Opening Balance'],
-    ['RMUSWF198', '2023', '1500.00'],
-    ['RMUSWF199', '2023-01', '1200.00']
-  ];
-  downloadCSV(template, 'historical_opening_balance_template.csv');
-}
-
-function downloadCSV(data, filename) {
-  const csvContent = data.map(row => row.join(',')).join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv' });
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  window.URL.revokeObjectURL(url);
-  toast(`Template downloaded: ${filename}`);
-}
-
-// Upload handlers
-async function handleHistoricalContributionsUpload(event) {
-  await handleHistoricalUpload(event, '/api/historical/contributions', 'Contributions');
-}
-
-async function handleHistoricalLoansUpload(event) {
-  await handleHistoricalUpload(event, '/api/historical/loans', 'Loans');
-}
-
-async function handleHistoricalBenefitsUpload(event) {
-  await handleHistoricalUpload(event, '/api/historical/benefits', 'Benefits');
-}
-
-async function handleHistoricalRepaymentsUpload(event) {
-  await handleHistoricalUpload(event, '/api/historical/repayments', 'Repayments');
-}
-
-async function handleHistoricalInterestUpload(event) {
-  await handleHistoricalUpload(event, '/api/historical/interest', 'Interest');
-}
-
-async function handleHistoricalOpeningBalanceUpload(event) {
-  await handleHistoricalUpload(event, '/api/historical/opening-balance', 'Opening Balances');
-}
-
-async function handleHistoricalUpload(event, endpoint, dataType) {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  if (!confirmAction(`Upload historical ${dataType.toLowerCase()} from "${file.name}"? This will add past records to the system.`)) {
-    event.target.value = '';
-    return;
-  }
-
-  try {
-    toast(`Processing ${dataType.toLowerCase()}...`, 'info');
-    
-    const token = localStorage.getItem('wf_token');
-    if (!token) {
-      toast('Session expired. Please log in again.', 'error');
-      window.location.href = '/admin/login';
-      return;
-    }
-    
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`
-      },
-      body: formData
-    });
-
-    if (response.status === 401) {
-      localStorage.removeItem('wf_token');
-      localStorage.removeItem('wf_user');
-      toast('Session expired. Please log in again.', 'error');
-      window.location.href = '/admin/login';
-      return;
-    }
-
-    const result = await response.json().catch(() => ({ error: 'Invalid response from server' }));
-
-    if (!response.ok) {
-      throw new Error(result.error || 'Upload failed');
-    }
-
-    // Show detailed results
-    let message = `${dataType} Import Complete!\n\n`;
-    message += `Total: ${result.results.total}\n`;
-    message += `Successful: ${result.results.successful}\n`;
-    message += `Failed: ${result.results.failed}\n`;
-
-    if (result.results.errors.length > 0) {
-      message += `\nErrors:\n`;
-      result.results.errors.slice(0, 10).forEach(err => {
-        message += `Row ${err.row}: ${err.error}\n`;
-      });
-      if (result.results.errors.length > 10) {
-        message += `... and ${result.results.errors.length - 10} more errors`;
-      }
-    }
-
-    alert(message);
-    
-    if (result.results.successful > 0) {
-      toast(`Imported ${result.results.successful} historical ${dataType.toLowerCase()} successfully`, 'success');
-      loadDashboard(); // Refresh dashboard
-    }
-  } catch (err) {
-    console.error('Historical upload error:', err);
-    toast(err.message || 'Upload failed', 'error');
-  } finally {
-    event.target.value = ''; // Reset file input
-  }
-}
-
 // -- Mobile Menu Handling ------------------------------------------------------
 // Close sidebar when clicking on nav items on mobile
 document.querySelectorAll('.nav-item').forEach(item => {
@@ -4953,7 +4677,7 @@ document.addEventListener('click', (e) => {
 
 // -- Init --------------------------------------------------------------------
 // loadDashboard and loadStaffOptions are triggered by showSection() in the
-// auth block above — no need to call them again here.
+// auth block above â€” no need to call them again here.
 loadStaffOptions();
 
 // -- Membership Applications -------------------------------------------------
@@ -4963,7 +4687,7 @@ let allApplicationsData = [];
 async function loadApplications(status = null) {
   const filter = status || currentApplicationFilter;
   const tbody = document.getElementById('applications-table');
-  tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Loading�</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Loadingï¿½</td></tr>';
   
   try {
     const queryParam = filter === 'all' ? '' : `?status=${filter}`;
@@ -5208,7 +4932,7 @@ async function approveApplication(id) {
     const response = await api.put(`/admin/applications/${id}/approve`, {});
     
     // Show success message with credentials
-    let message = `APPLICATION APPROVED\n\nAccount Details:\n══════════════════════\nWelfare ID: ${response.welfareId}\nRMU Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\nLogin Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n[!] User must change password on first login`;
+    let message = `APPLICATION APPROVED\n\nAccount Details:\nâ•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•\nWelfare ID: ${response.welfareId}\nRMU Staff ID: ${response.institutionalStaffId}\nEmail: ${response.email}\nDefault Password: ${response.defaultPassword}\n\nLogin Instructions:\nUsername: ${response.welfareId}\nPassword: ${response.defaultPassword}\n\n[!] User must change password on first login`;
     
     // Add warning if email wasn't sent
     if (!response.emailSent) {
@@ -5259,7 +4983,7 @@ async function deleteApplication(id, referenceNumber) {
   }
 }
 
-// Update badge on page load — delayed to allow DB warm-up on cold starts
+// Update badge on page load â€” delayed to allow DB warm-up on cold starts
 setTimeout(updateApplicationsBadge, 3000);
 setInterval(updateApplicationsBadge, 60000);
 
@@ -5463,7 +5187,7 @@ async function updateContactMessagesBadge() {
   }
 }
 
-// Update badge on page load — delayed to allow DB warm-up on cold starts
+// Update badge on page load â€” delayed to allow DB warm-up on cold starts
 setTimeout(updateContactMessagesBadge, 3000);
 setInterval(updateContactMessagesBadge, 60000);
 
