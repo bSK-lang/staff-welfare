@@ -2346,12 +2346,7 @@ async function loadStaffList() {
               title="View full staff details">
               View
             </button>
-            <button class="btn" 
-              style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#ef4444;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
-              onmouseover="this.style.background='#dc2626';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
-              onmouseout="this.style.background='#ef4444';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-              onclick="deleteStaff(${s.id},'${s.surname} ${s.other_names}')"
-              title="Delete account permanently">
+            <button class="btn btn-sm btn-delete" onclick="deleteStaff(${s.id},'${s.surname} ${s.other_names}')" title="Delete account permanently">
               Delete
             </button>
           </div>
@@ -2977,11 +2972,9 @@ async function loadContributionsMgmt() {
         <td class="text-right">${fmtCurrency(c.amount)}</td>
         <td>
           <div style="display:flex;gap:6px;">
-            <button class="btn btn-sm btn-admin" onclick="openEditContributionModal(${c.id}, '${c.month}', ${c.amount}, '${escapeHtml(c.notes || '')}')">
-              Edit
+            <button class="btn btn-sm btn-edit" onclick="openEditContributionModal(${c.id}, '${c.month}', ${c.amount}, '${escapeHtml(c.notes || '')}')"><i class="fa-solid fa-pen-to-square"></i> Edit
             </button>
-            <button class="btn btn-sm btn-danger" onclick="deleteContribution(${c.id})">
-              Delete
+            <button class="btn btn-sm btn-delete" onclick="deleteContribution(${c.id})"><i class="fa-solid fa-trash"></i> Delete
             </button>
           </div>
         </td>
@@ -3490,11 +3483,11 @@ function renderLoanRows(loans, tbody) {
         <td><span class="badge badge-${statusClass}">${statusText}</span></td>
         <td>${loanDate}</td>
         <td>
-          <button class="btn btn-primary btn-sm" onclick="openEditLoanModal(${loan.id}, ${loan.amount_disbursed}, ${loan.interest_rate}, ${loan.loan_term_months}, '${loan.staffName}', '${loan.disbursement_date || ''}')"
-            title="Edit this loan" style="margin-right:4px;">
+          <button class="btn btn-sm btn-edit" onclick="openEditLoanModal(${loan.id}, ${loan.amount_disbursed}, ${loan.interest_rate}, ${loan.loan_term_months}, '${loan.staffName}', '${loan.disbursement_date || ''}')"
+            title="Edit this loan">
             <i class="fa-solid fa-pen"></i> Edit
           </button>
-          <button class="btn btn-danger btn-sm" onclick="deleteLoan(${loan.id}, '${loan.staffName}')"
+          <button class="btn btn-sm btn-delete" onclick="deleteLoan(${loan.id}, '${loan.staffName}')"
             title="Delete this loan">
             <i class="fa-solid fa-trash"></i> Delete
           </button>
@@ -3564,13 +3557,11 @@ function renderRepaymentRows(repayments, tbody) {
         <td>${r.month || '&ndash;'}</td>
         <td>${date}</td>
         <td style="white-space:nowrap;">
-          <button class="btn btn-sm" title="Edit repayment"
-            style="background:#e0f2fe;color:#0369a1;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:600;margin-right:4px;"
+          <button class="btn btn-sm btn-edit" title="Edit repayment"
             onclick="openEditRepaymentModal(${r.id}, ${r.amount}, '${r.type}', '${safeMonth}', '${safeName}')">
             <i class="fa-solid fa-pen-to-square"></i> Edit
           </button>
-          <button class="btn btn-sm" title="Delete repayment"
-            style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:600;"
+          <button class="btn btn-sm btn-delete" title="Delete repayment"
             onclick="confirmDeleteRepayment(${r.id}, '${safeName}', '${fmtCurrency(r.amount)}')">
             <i class="fa-solid fa-trash"></i> Delete
           </button>
@@ -3680,7 +3671,7 @@ function confirmDeleteRepayment(id, staffName, amountDisplay) {
       <p style="margin:0 0 24px;font-size:13px;color:#94a3b8;">This action cannot be undone.</p>
       <div style="display:flex;gap:12px;justify-content:center;">
         <button class="btn btn-secondary" onclick="document.getElementById('delete-repayment-overlay').remove()">Cancel</button>
-        <button class="btn" style="background:#dc2626;color:#fff;border:none;" onclick="deleteRepayment(${id})">
+        <button class="btn btn-sm btn-delete" onclick="deleteRepayment(${id})">
           <i class="fa-solid fa-trash"></i> Delete
         </button>
       </div>
@@ -3967,12 +3958,12 @@ function renderBenefitRequests(requests) {
         <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
           <button class="btn btn-success btn-sm" style="min-width:76px;" onclick="reviewBenefitRequest(${r.id}, 'approve')">Approve</button>
           <button class="btn btn-danger btn-sm"  style="min-width:76px;" onclick="reviewBenefitRequest(${r.id}, 'reject')">Reject</button>
-          <button class="btn btn-danger btn-sm"  style="min-width:76px;background:#94a3b8;border-color:#94a3b8;" onclick="deleteBenefitRequest(${r.id})"><i class="fa-solid fa-trash"></i></button>
+          <button class="btn btn-sm btn-delete" onclick="deleteBenefitRequest(${r.id})"><i class="fa-solid fa-trash"></i></button>
         </div>
       ` : `
         <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
           <span style="color:#94a3b8;font-size:13px;">Reviewed${r.admin_notes ? `<br><span style="font-size:11px;font-style:italic;">${escapeHtml(r.admin_notes)}</span>` : ''}</span>
-          <button class="btn btn-danger btn-sm" style="min-width:76px;" onclick="deleteBenefitRequest(${r.id})">
+          <button class="btn btn-sm btn-delete" onclick="deleteBenefitRequest(${r.id})">
             <i class="fa-solid fa-trash"></i> Delete
           </button>
         </div>
@@ -4070,7 +4061,7 @@ function renderBenefitWithdrawalRows(rows, tbody) {
           <button class="btn btn-ghost btn-sm" onclick="viewBenefitWithdrawal(${w.id})">
             <i class="fa-solid fa-eye"></i> View
           </button>
-          <button class="btn btn-danger btn-sm" onclick="deleteBenefitWithdrawal(${w.id})">
+          <button class="btn btn-sm btn-delete" onclick="deleteBenefitWithdrawal(${w.id})">
             <i class="fa-solid fa-trash"></i> Delete
           </button>
         </td>
@@ -4163,7 +4154,7 @@ function viewBenefitWithdrawal(id) {
       </div>
       <div style="padding:0 24px 20px;display:flex;justify-content:flex-end;gap:8px;">
         <button class="btn btn-ghost btn-sm" onclick="document.getElementById('bw-view-overlay').remove()">Close</button>
-        <button class="btn btn-danger btn-sm" onclick="document.getElementById('bw-view-overlay').remove();deleteBenefitWithdrawal(${w.id})">
+        <button class="btn btn-sm btn-delete" onclick="document.getElementById('bw-view-overlay').remove();deleteBenefitWithdrawal(${w.id})">
           <i class="fa-solid fa-trash"></i> Delete
         </button>
       </div>
@@ -4241,7 +4232,7 @@ async function loadOverheadsMgmt() {
               <td style="font-size:12px;color:var(--text-muted);">${escapeHtml(o.description || 'â€”')}</td>
               <td style="font-size:12px;">${fmtDate(o.created_at)}</td>
               <td>
-                <button class="btn btn-danger btn-sm" onclick="deleteOverhead(${o.id})">
+                <button class="btn btn-sm btn-delete" onclick="deleteOverhead(${o.id})">
                   <i class="fa-solid fa-trash"></i> Delete
                 </button>
               </td>
@@ -4892,12 +4883,7 @@ function renderApplications(applications) {
                   Reject
                 </button>
               ` : `<div></div>`}
-              <button class="btn" onclick="deleteApplication(${app.id}, '${app.reference_number}')" 
-                style="padding:4px 8px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#ef4444;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
-                onmouseover="this.style.background='#dc2626';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
-                onmouseout="this.style.background='#ef4444';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-                title="Delete application permanently">
-                Delete
+              <button class="btn btn-sm btn-delete" onclick="deleteApplication(${app.id}, '${app.reference_number}')" title="Delete application permanently"><i class="fa-solid fa-trash"></i> Delete
               </button>
             </div>
           </td>
@@ -5169,7 +5155,7 @@ async function loadContactMessages(status = null) {
             <button class="btn btn-ghost btn-sm" onclick="viewContactMessage(${msg.id})" title="View Details">
               <i class="fa-solid fa-eye"></i>
             </button>
-            <button class="btn btn-ghost btn-sm" onclick="deleteContactMessage(${msg.id})" title="Delete">
+            <button class="btn btn-sm btn-delete" onclick="deleteContactMessage(${msg.id})" title="Delete">
               <i class="fa-solid fa-trash"></i>
             </button>
           </td>

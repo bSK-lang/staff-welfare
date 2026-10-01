@@ -364,6 +364,12 @@ a:hover { text-decoration: underline; }
 .btn-danger  { background: var(--danger); color: #fff; }
 .btn-danger:hover:not(:disabled)  { background: #b91c1c; }
 
+.btn-edit  { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+.btn-edit:hover:not(:disabled)  { background: #bae6fd; color: #0284c7; }
+
+.btn-delete { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
+.btn-delete:hover:not(:disabled) { background: #fecaca; color: #b91c1c; }
+
 .btn-warning { background: var(--warning); color: #fff; }
 .btn-warning:hover:not(:disabled) { background: #d97706; }
 
