@@ -69,14 +69,16 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
   }
 
   // ── 2. Returns on Investment ───────────────────────────────────────────────
-  // Projected interest on loans disbursed within the target month only.
+  // Projected interest on ALL active/closed loans disbursed up to the end of
+  // the target month. Since loans will be fully repaid, the full interest is
+  // treated as earned and distributable.
   const loansRow = await db.prepare(`
     SELECT
       COALESCE(SUM(amount_received), 0)  AS total_received,
       COALESCE(SUM(amount_disbursed), 0) AS total_disbursed
     FROM loans
     WHERE status IN ('active', 'closed')
-      AND substr(disbursement_date, 1, 7) = ?
+      AND substr(disbursement_date, 1, 7) <= ?
   `).get(targetPeriod);
 
   const totalReceived       = parseFloat(loansRow.total_received)  || 0;
