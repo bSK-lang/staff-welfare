@@ -3552,6 +3552,8 @@ function renderRepaymentRows(repayments, tbody) {
       ? '<span class="badge badge-green">Recovery</span>'
       : '<span class="badge badge-orange">Refund</span>';
     const date = new Date(r.created_at).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+    const safeMonth = r.month || '';
+    const safeName = (r.staffName || '').replace(/'/g, "&#39;");
     return `
       <tr>
         <td><span class="sdm-link" onclick="openStaffDashboardModal(${r.user_id})" style="color:#1e3a8a;cursor:pointer;font-weight:600;text-decoration:underline dotted;" title="View Staff Dashboard">${r.welfareId}</span></td>
@@ -3564,12 +3566,12 @@ function renderRepaymentRows(repayments, tbody) {
         <td style="white-space:nowrap;">
           <button class="btn btn-sm" title="Edit repayment"
             style="background:#e0f2fe;color:#0369a1;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:600;margin-right:4px;"
-            onclick="openEditRepaymentModal(${r.id}, ${r.amount}, '${r.type}', '${r.month || ''}', '${escapeHtml(r.staffName)}')">
+            onclick="openEditRepaymentModal(${r.id}, ${r.amount}, '${r.type}', '${safeMonth}', '${safeName}')">
             <i class="fa-solid fa-pen-to-square"></i> Edit
           </button>
           <button class="btn btn-sm" title="Delete repayment"
             style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:600;"
-            onclick="confirmDeleteRepayment(${r.id}, '${escapeHtml(r.staffName)}', '${fmtCurrency(r.amount)}')">
+            onclick="confirmDeleteRepayment(${r.id}, '${safeName}', '${fmtCurrency(r.amount)}')">
             <i class="fa-solid fa-trash"></i> Delete
           </button>
         </td>
