@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
@@ -480,6 +480,68 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
   }
 });
 
+// PUT /api/loans/repayments/:id  – admin edits a repayment record
+router.put('/repayments/:id', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  const repaymentId = parseInt(req.params.id);
+  const { amount, type, month } = req.body;
+
+  if (!repaymentId || isNaN(repaymentId)) {
+    return res.status(400).json({ error: 'Invalid repayment ID' });
+  }
+  if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+    return res.status(400).json({ error: 'Amount must be a positive number' });
+  }
+  if (!type || !['recovery', 'refund'].includes(type)) {
+    return res.status(400).json({ error: 'Type must be recovery or refund' });
+  }
+  if (!month || !/^\d{4}-\d{2}$/.test(month)) {
+    return res.status(400).json({ error: 'Month must be in YYYY-MM format' });
+  }
+
+  try {
+    const existing = await db.prepare('SELECT id FROM loan_repayments WHERE id = ?').get(repaymentId);
+    if (!existing) {
+      return res.status(404).json({ error: 'Repayment not found' });
+    }
+
+    await db.prepare(
+      'UPDATE loan_repayments SET amount = ?, type = ?, month = ? WHERE id = ?'
+    ).run(parseFloat(amount), type, month, repaymentId);
+
+    console.log(`✅ Repayment ${repaymentId} updated by admin ${req.user.id}`);
+    res.json({ message: 'Repayment updated successfully', id: repaymentId });
+  } catch (err) {
+    console.error('Error updating repayment:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// DELETE /api/loans/repayments/:id  – admin deletes a repayment record
+router.delete('/repayments/:id', authenticateToken, requireAdmin, async (req, res) => {
+  const db = getDb();
+  const repaymentId = parseInt(req.params.id);
+
+  if (!repaymentId || isNaN(repaymentId)) {
+    return res.status(400).json({ error: 'Invalid repayment ID' });
+  }
+
+  try {
+    const existing = await db.prepare('SELECT id FROM loan_repayments WHERE id = ?').get(repaymentId);
+    if (!existing) {
+      return res.status(404).json({ error: 'Repayment not found' });
+    }
+
+    await db.prepare('DELETE FROM loan_repayments WHERE id = ?').run(repaymentId);
+
+    console.log(`✅ Repayment ${repaymentId} deleted by admin ${req.user.id}`);
+    res.json({ message: 'Repayment deleted successfully', id: repaymentId });
+  } catch (err) {
+    console.error('Error deleting repayment:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // DELETE /api/loans/:id - admin deletes a loan (and associated repayments)
 router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
@@ -509,4 +571,5 @@ router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, '
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
+
 module.exports = router;
