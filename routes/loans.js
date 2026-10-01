@@ -461,7 +461,7 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
     const amount_received = parseFloat(amount_disbursed) * (1 + ratePercent / 100);
     const finalDisbDate = disbursement_date || loan.disbursement_date || new Date().toISOString().split('T')[0];
 
-    await db.run(
+    await db.prepare(
       `UPDATE loans
        SET amount_disbursed  = ?,
            interest_rate     = ?,
@@ -469,9 +469,8 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
            amount_received   = ?,
            disbursement_date = ?,
            updated_at        = CURRENT_TIMESTAMP
-       WHERE id = ?`,
-      [parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, finalDisbDate, loanId]
-    );
+       WHERE id = ?`
+    ).run(parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, finalDisbDate, loanId);
 
     res.json({ message: 'Loan updated successfully', amount_received });
   } catch (err) {
