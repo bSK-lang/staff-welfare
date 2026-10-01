@@ -412,14 +412,20 @@ router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamS
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(req.params.id, loan.user_id, parseFloat(amount), type, month, req.user.id, notes || null);
 
-    // Check if loan is fully recovered
+    // Check if loan is fully recovered using the same formula as the balance display
     const totals = await db.prepare(`
       SELECT
         COALESCE(SUM(CASE WHEN type='recovery' THEN amount ELSE 0 END),0) as recovered
       FROM loan_repayments WHERE loan_id = ?
     `).get(req.params.id);
 
-    if (totals.recovered >= loan.amount_received) {
+    // Recalculate total owed using live interest rate (same as balance display)
+    const rate = loan.interest_rate || 0;
+    const ratePercent = rate < 1 ? rate * 100 : rate;
+    const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
+    const remaining = totalOwed - parseFloat(totals.recovered);
+
+    if (remaining <= 0) {
       await db.prepare("UPDATE loans SET status = 'closed', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
         .run(req.params.id);
     }
