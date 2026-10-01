@@ -453,24 +453,30 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
     const ratePercent = parseFloat(interest_rate) < 1 ? parseFloat(interest_rate) * 100 : parseFloat(interest_rate);
     const amount_received = parseFloat(amount_disbursed) * (1 + ratePercent / 100);
 
-    await db.prepare(`
-      UPDATE loans
-      SET amount_disbursed  = ?,
-          interest_rate     = ?,
-          loan_term_months  = ?,
-          amount_received   = ?,
-          disbursement_date = CASE WHEN ? IS NOT NULL THEN ? ELSE disbursement_date END,
-          updated_at        = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).run(
-      parseFloat(amount_disbursed),
-      parseFloat(interest_rate),
-      parseInt(loan_term_months),
-      amount_received,
-      disbursement_date || null,
-      disbursement_date || null,
-      loanId
-    );
+    // Build query conditionally to avoid CASE WHEN ? IS NOT NULL, which fails
+    // on PostgreSQL when a typed-null parameter cannot be inferred by the driver.
+    const updateSql = disbursement_date
+      ? `UPDATE loans
+         SET amount_disbursed  = ?,
+             interest_rate     = ?,
+             loan_term_months  = ?,
+             amount_received   = ?,
+             disbursement_date = ?,
+             updated_at        = CURRENT_TIMESTAMP
+         WHERE id = ?`
+      : `UPDATE loans
+         SET amount_disbursed  = ?,
+             interest_rate     = ?,
+             loan_term_months  = ?,
+             amount_received   = ?,
+             updated_at        = CURRENT_TIMESTAMP
+         WHERE id = ?`;
+
+    const updateParams = disbursement_date
+      ? [parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, disbursement_date, loanId]
+      : [parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, loanId];
+
+    await db.prepare(updateSql).run(...updateParams);
 
     res.json({ message: 'Loan updated successfully', amount_received });
   } catch (err) {
