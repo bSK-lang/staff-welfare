@@ -134,9 +134,19 @@
       </div>` : '';
 
     // ── Loan Repayments table ─────────────────────────────────────────────
-    const loansWithRepayments = loans.filter(l => (l.total_recovered || 0) > 0 || (l.total_refunded || 0) > 0);
-    const totalRepaid = loans.filter(l => l.status !== 'rejected' && l.status !== 'pending')
-                             .reduce((s, l) => s + (l.total_recovered || 0), 0);
+    // Build per-row values first, then derive totals from the same computed
+    // values — this guarantees the footer always matches what the rows show.
+    const activeLoans = loans.filter(l => l.status !== 'rejected' && l.status !== 'pending');
+    const loanRows = activeLoans.map(l => {
+      const repaid      = parseFloat(l.total_recovered) || 0;
+      const repayable   = parseFloat(l.amount_received)  || 0;
+      const disbursed   = parseFloat(l.amount_disbursed) || 0;
+      const outstanding = Math.max(0, repayable - repaid);
+      return { l, repaid, repayable, disbursed, outstanding };
+    });
+    const totalRepaid      = loanRows.reduce((s, r) => s + r.repaid,      0);
+    const totalOutstanding = loanRows.reduce((s, r) => s + r.outstanding, 0);
+
     const repaymentsHtml = `
       <div style="margin-bottom:24px;">
         <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:10px;">
@@ -156,14 +166,12 @@
               </tr>
             </thead>
             <tbody>
-              ${loans.filter(l => l.status !== 'rejected' && l.status !== 'pending').map(l => {
-                const repaid = l.total_recovered || 0;
-                const outstanding = Math.max(0, (l.amount_received || 0) - repaid);
+              ${loanRows.map(({ l, repaid, repayable, disbursed, outstanding }) => {
                 const sc = l.status === 'active' ? '#15803d' : '#64748b';
                 return `<tr style="border-bottom:1px solid #f1f5f9;">
                   <td style="padding:8px 10px;">${esc(l.category_name || '—')}</td>
-                  <td style="padding:8px 10px;text-align:right;">${fmt(l.amount_disbursed)}</td>
-                  <td style="padding:8px 10px;text-align:right;">${fmt(l.amount_received)}</td>
+                  <td style="padding:8px 10px;text-align:right;">${fmt(disbursed)}</td>
+                  <td style="padding:8px 10px;text-align:right;">${fmt(repayable)}</td>
                   <td style="padding:8px 10px;text-align:right;font-weight:600;color:#15803d;">${fmt(repaid)}</td>
                   <td style="padding:8px 10px;text-align:right;font-weight:600;color:${outstanding > 0 ? '#b91c1c' : '#15803d'};">${fmt(outstanding)}</td>
                   <td style="padding:8px 10px;text-align:center;">
@@ -178,10 +186,7 @@
               <tr style="background:#f8fafc;border-top:2px solid #e2e8f0;">
                 <td colspan="3" style="padding:10px;font-weight:700;color:#1e293b;">Total</td>
                 <td style="padding:10px;text-align:right;font-weight:700;color:#15803d;">${fmt(totalRepaid)}</td>
-                <td style="padding:10px;text-align:right;font-weight:700;color:#b91c1c;">${fmt(
-                  loans.filter(l => l.status !== 'rejected' && l.status !== 'pending')
-                       .reduce((s,l) => s + Math.max(0, (l.amount_received||0) - (l.total_recovered||0)), 0)
-                )}</td>
+                <td style="padding:10px;text-align:right;font-weight:700;color:#b91c1c;">${fmt(totalOutstanding)}</td>
                 <td></td>
               </tr>
             </tfoot>

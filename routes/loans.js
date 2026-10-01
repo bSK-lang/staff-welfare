@@ -167,20 +167,26 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       ORDER BY l.created_at DESC
     `).all(userId);
 
-    // Get repayments for all loans
-    const repayments = await db.prepare(`
-      SELECT loan_id, type, SUM(amount) as total
-      FROM loan_repayments
-      WHERE user_id = ?
-      GROUP BY loan_id, type
-    `).all(userId);
+    // Get repayments for all loans — query by loan_id (not user_id) to avoid
+    // any mismatch where a repayment was recorded against a different user_id
+    const loanIds = loans.map(l => l.id);
+    let repayments = [];
+    if (loanIds.length > 0) {
+      const placeholders = loanIds.map(() => '?').join(',');
+      repayments = await db.prepare(`
+        SELECT loan_id, type, SUM(amount) as total
+        FROM loan_repayments
+        WHERE loan_id IN (${placeholders})
+        GROUP BY loan_id, type
+      `).all(...loanIds);
+    }
 
-    // Build repayment map
+    // Build repayment map — always parseFloat to handle PostgreSQL numeric strings
     const repaymentMap = {};
     repayments.forEach(r => {
       if (!repaymentMap[r.loan_id]) repaymentMap[r.loan_id] = { recovered: 0, refunded: 0 };
-      if (r.type === 'recovery') repaymentMap[r.loan_id].recovered = r.total;
-      if (r.type === 'refund') repaymentMap[r.loan_id].refunded = r.total;
+      if (r.type === 'recovery') repaymentMap[r.loan_id].recovered = parseFloat(r.total) || 0;
+      if (r.type === 'refund')   repaymentMap[r.loan_id].refunded  = parseFloat(r.total) || 0;
     });
 
     // Compute live balance for each loan using new formula
@@ -193,13 +199,14 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       const ratePercent = rate < 1 ? rate * 100 : rate;
       const newLoanBalance = loan.amount_disbursed * (1 + ratePercent / 100);
       
+      const totalRecovered = parseFloat(rep.recovered) || 0;
+      const totalRefunded  = parseFloat(rep.refunded)  || 0;
       return {
         ...loan,
-        total_recovered: rep.recovered,
-        total_refunded: rep.refunded,
+        total_recovered: totalRecovered,
+        total_refunded:  totalRefunded,
         loan_balance: Math.max(0, newLoanBalance),
-        // Keep old balance for reference (can remove later)
-        old_loan_balance: Math.max(0, loan.amount_received - rep.recovered),
+        old_loan_balance: Math.max(0, parseFloat(loan.amount_received) - totalRecovered),
       };
     });
 
@@ -210,11 +217,11 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       return {
         category_id: cat.id,
         category_name: cat.name,
-        total_disbursed: catLoans.reduce((s, l) => s + l.amount_disbursed, 0),
-        total_received:  catLoans.reduce((s, l) => s + l.amount_received, 0),
-        total_recovered: catLoans.reduce((s, l) => s + l.total_recovered, 0),
-        total_refunded:  catLoans.reduce((s, l) => s + l.total_refunded, 0),
-        total_balance:   catLoans.reduce((s, l) => s + l.loan_balance, 0),
+        total_disbursed: catLoans.reduce((s, l) => s + (parseFloat(l.amount_disbursed) || 0), 0),
+        total_received:  catLoans.reduce((s, l) => s + (parseFloat(l.amount_received)  || 0), 0),
+        total_recovered: catLoans.reduce((s, l) => s + (parseFloat(l.total_recovered)  || 0), 0),
+        total_refunded:  catLoans.reduce((s, l) => s + (parseFloat(l.total_refunded)   || 0), 0),
+        total_balance:   catLoans.reduce((s, l) => s + (parseFloat(l.loan_balance)     || 0), 0),
         loans: catLoans
       };
     });
@@ -450,39 +457,26 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
     const loan = await db.prepare('SELECT * FROM loans WHERE id = ?').get(loanId);
     if (!loan) return res.status(404).json({ error: 'Loan not found' });
 
-    // Recalculate amount_received based on new values
     const ratePercent = parseFloat(interest_rate) < 1 ? parseFloat(interest_rate) * 100 : parseFloat(interest_rate);
     const amount_received = parseFloat(amount_disbursed) * (1 + ratePercent / 100);
+    const finalDisbDate = disbursement_date || loan.disbursement_date || new Date().toISOString().split('T')[0];
 
-    // Build query conditionally to avoid CASE WHEN ? IS NOT NULL, which fails
-    // on PostgreSQL when a typed-null parameter cannot be inferred by the driver.
-    const updateSql = disbursement_date
-      ? `UPDATE loans
-         SET amount_disbursed  = ?,
-             interest_rate     = ?,
-             loan_term_months  = ?,
-             amount_received   = ?,
-             disbursement_date = ?,
-             updated_at        = CURRENT_TIMESTAMP
-         WHERE id = ?`
-      : `UPDATE loans
-         SET amount_disbursed  = ?,
-             interest_rate     = ?,
-             loan_term_months  = ?,
-             amount_received   = ?,
-             updated_at        = CURRENT_TIMESTAMP
-         WHERE id = ?`;
-
-    const updateParams = disbursement_date
-      ? [parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, disbursement_date, loanId]
-      : [parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, loanId];
-
-    await db.prepare(updateSql).run(...updateParams);
+    await db.run(
+      `UPDATE loans
+       SET amount_disbursed  = ?,
+           interest_rate     = ?,
+           loan_term_months  = ?,
+           amount_received   = ?,
+           disbursement_date = ?,
+           updated_at        = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, finalDisbDate, loanId]
+    );
 
     res.json({ message: 'Loan updated successfully', amount_received });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Server error' });
+    console.error('Loan edit error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });
 
