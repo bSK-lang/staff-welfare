@@ -423,52 +423,6 @@ app.get('/admin/',       serveReactAdmin);
 app.get('/admin/login',  serveReactAdmin);
 app.get('/admin/simple', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin-simple.html')));
 
-// Legacy: keep /admin/login handled by serveReactAdmin above — remove old handler stub below
-if (false) { // dead code — kept only for reference during migration
-    const filePath = path.join(__dirname, 'public', 'admin', 'login.html');
-    console.log('📄 Legacy admin login path:', filePath);
-    
-  } catch (error) {
-    console.error('❌ Error serving admin login page:', error);
-    console.error('Error stack:', error.stack);
-    
-    // Send error page instead of crashing
-    res.status(500).send(`
-      <html>
-        <head>
-          <title>Admin Login - Service Error</title>
-          <style>
-            body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
-            .error { background: #fee; border: 1px solid #fcc; padding: 15px; border-radius: 5px; }
-            .retry { background: #def; border: 1px solid #bce; padding: 10px; border-radius: 5px; margin-top: 15px; }
-          </style>
-        </head>
-        <body>
-          <h1>🔧 Admin Login - Temporary Service Issue</h1>
-          <div class="error">
-            <p><strong>Service Error:</strong> Unable to load the admin login page.</p>
-            <p><strong>Error:</strong> ${error.message}</p>
-          </div>
-          <div class="retry">
-            <p><strong>Please try:</strong></p>
-            <ul>
-              <li><a href="/admin/login">Refresh this page</a></li>
-              <li><a href="/login">Use Staff Login</a></li>
-              <li>Wait a moment and try again</li>
-            </ul>
-          </div>
-          <script>
-            // Auto-retry after 8 seconds (gives DB time to finish initializing)
-            setTimeout(() => {
-              console.log('Auto-retrying admin login page...');
-              window.location.reload();
-            }, 8000);
-          </script>
-        </body>
-      </html>
-    `);
-} // end dead code block
-
 app.get('/staff', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'staff.html'));
 });
