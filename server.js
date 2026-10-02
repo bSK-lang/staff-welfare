@@ -321,21 +321,6 @@ app.use('/api/contact',       contactRoutes);
 app.use('/api/cron',          cronRoutes);
 
 // Move static file serving after API routes
-
-// ── Next.js static export ─────────────────────────────────────────────────────
-// 'next build' with output:'export' generates a fully static site in out/.
-// Serve it FIRST so /assets, /_next/, etc. are resolved before route handlers.
-const NEXT_OUT = path.join(__dirname, 'out');
-if (fs.existsSync(NEXT_OUT)) {
-  app.use(express.static(NEXT_OUT, {
-    setHeaders: (res, filePath) => {
-      if (filePath.endsWith('.html')) {
-        res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-      }
-    },
-  }));
-}
-
 app.use('/js', express.static(path.join(__dirname, 'public/js'), {
   setHeaders: (res, filePath) => {
     res.set('Content-Type', 'application/javascript');
@@ -370,7 +355,18 @@ app.get('/js/*.js', (req, res, next) => {
   next();
 });
 
-// -- Legal pages now served by Next.js -- no Express handlers needed
+// ÔöÇÔöÇ Clean URL Routes for Legal Pages ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
+app.get('/privacy-policy', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'privacy-policy.html'));
+});
+
+app.get('/terms-and-conditions', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'terms-and-conditions.html'));
+});
+
+app.get('/cookie-policy', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'cookie-policy.html'));
+});
 
 // Health check endpoint for debugging
 app.get('/api/health', async (req, res) => {
@@ -536,8 +532,26 @@ app.get('/change-password', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'change-password-required.html'));
 });
 
-// -- Public landing pages now served by Next.js --
-// /about, /benefits, /apply, /faq, /enquiries are all Next.js routes
+// Landing page routes
+app.get('/about', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'about.html'));
+});
+
+app.get('/benefits', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'benefits.html'));
+});
+
+app.get('/apply', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'apply.html'));
+});
+
+app.get('/faq', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'faq.html'));
+});
+
+app.get('/enquiries', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'enquiries.html'));
+});
 
 // Legacy routes with .html extension (redirect to clean URLs)
 app.get('/login.html', (req, res) => {
@@ -552,33 +566,24 @@ app.get('/staff.html', (req, res) => {
   res.redirect(301, '/staff');
 });
 
-// -- .html legacy redirects for pages now owned by Next.js --
-// Next.js handles /about, /benefits, /apply, /faq, /enquiries directly.
-// Keep .html -> clean URL redirects so old bookmarks still work.
-app.get('/about.html',     (req, res) => res.redirect(301, '/about'));
-app.get('/benefits.html',  (req, res) => res.redirect(301, '/benefits'));
-app.get('/apply.html',     (req, res) => res.redirect(301, '/apply'));
-app.get('/faq.html',       (req, res) => res.redirect(301, '/faq'));
-app.get('/enquiries.html', (req, res) => res.redirect(301, '/enquiries'));
+app.get('/about.html', (req, res) => {
+  res.redirect(301, '/about');
+});
 
-// ── Next.js static export catch-all ──────────────────────────────────────────
-// For routes owned by Next.js, serve the corresponding out/*.html file.
-// This handles /about, /benefits, /faq, /apply, /enquiries, / etc.
-const NEXT_ROUTES = ['/', '/about', '/benefits', '/faq', '/apply', '/enquiries',
-  '/privacy-policy', '/terms-and-conditions', '/cookie-policy'];
+app.get('/benefits.html', (req, res) => {
+  res.redirect(301, '/benefits');
+});
 
-NEXT_ROUTES.forEach(route => {
-  app.get(route, (req, res, next) => {
-    if (!fs.existsSync(NEXT_OUT)) return next();
-    const htmlFile = route === '/'
-      ? path.join(NEXT_OUT, 'index.html')
-      : path.join(NEXT_OUT, route.slice(1), 'index.html');
-    if (fs.existsSync(htmlFile)) {
-      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-      return res.sendFile(htmlFile);
-    }
-    next();
-  });
+app.get('/apply.html', (req, res) => {
+  res.redirect(301, '/apply');
+});
+
+app.get('/faq.html', (req, res) => {
+  res.redirect(301, '/faq');
+});
+
+app.get('/enquiries.html', (req, res) => {
+  res.redirect(301, '/enquiries');
 });
 
 app.get('/resources.html', (req, res) => {
