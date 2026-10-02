@@ -144,6 +144,33 @@ router.post('/add-mfa-columns', async (req, res) => {
 
 module.exports = router;
 
+// POST /api/migrations/add-loan-categories — Insert new loan categories if they don't exist
+router.post('/add-loan-categories', async (req, res) => {
+  const db = getDb();
+  try {
+    const newCategories = ['Birthday Support', 'Staff Canteen Support', 'Educational Support'];
+    const results = [];
+
+    for (const name of newCategories) {
+      const existing = await db.get(
+        'SELECT id FROM loan_categories WHERE LOWER(name) = LOWER($1)', [name]
+      );
+      if (existing) {
+        results.push(`"${name}": already exists`);
+      } else {
+        await db.run('INSERT INTO loan_categories (name) VALUES ($1)', [name]);
+        results.push(`"${name}": added`);
+      }
+    }
+
+    console.log('✅ Loan categories migration complete:', results);
+    res.json({ message: 'Loan categories migration complete', results });
+  } catch (err) {
+    console.error('❌ Loan categories migration error:', err);
+    res.status(500).json({ error: 'Migration failed', details: err.message });
+  }
+});
+
 // POST /api/migrations/add-email-queue — Create email_queue table
 router.post('/add-email-queue', async (req, res) => {
   const db = getDb();

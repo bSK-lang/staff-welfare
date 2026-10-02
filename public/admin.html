@@ -2063,7 +2063,7 @@ async function loadLoanCategories() {
     
     // Filter to show only main categories (not sub-categories)
     const mainCategories = loanCategories.filter(c => 
-      ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group', 'Education Support', 'Funeral Support', 'Other'].includes(c.name)
+      ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group', 'Education Support', 'Funeral Support', 'Birthday Support', 'Staff Canteen Support', 'Educational Support', 'Other'].includes(c.name)
     );
     
     const opts = mainCategories.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('');
