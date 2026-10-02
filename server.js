@@ -355,18 +355,7 @@ app.get('/js/*.js', (req, res, next) => {
   next();
 });
 
-// ÔöÇÔöÇ Clean URL Routes for Legal Pages ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
-app.get('/privacy-policy', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'privacy-policy.html'));
-});
-
-app.get('/terms-and-conditions', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'terms-and-conditions.html'));
-});
-
-app.get('/cookie-policy', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'cookie-policy.html'));
-});
+// -- Legal pages now served by Next.js -- no Express handlers needed
 
 // Health check endpoint for debugging
 app.get('/api/health', async (req, res) => {
@@ -532,26 +521,8 @@ app.get('/change-password', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'change-password-required.html'));
 });
 
-// Landing page routes
-app.get('/about', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'about.html'));
-});
-
-app.get('/benefits', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'benefits.html'));
-});
-
-app.get('/apply', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'apply.html'));
-});
-
-app.get('/faq', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'faq.html'));
-});
-
-app.get('/enquiries', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'enquiries.html'));
-});
+// -- Public landing pages now served by Next.js --
+// /about, /benefits, /apply, /faq, /enquiries are all Next.js routes
 
 // Legacy routes with .html extension (redirect to clean URLs)
 app.get('/login.html', (req, res) => {
@@ -566,25 +537,14 @@ app.get('/staff.html', (req, res) => {
   res.redirect(301, '/staff');
 });
 
-app.get('/about.html', (req, res) => {
-  res.redirect(301, '/about');
-});
-
-app.get('/benefits.html', (req, res) => {
-  res.redirect(301, '/benefits');
-});
-
-app.get('/apply.html', (req, res) => {
-  res.redirect(301, '/apply');
-});
-
-app.get('/faq.html', (req, res) => {
-  res.redirect(301, '/faq');
-});
-
-app.get('/enquiries.html', (req, res) => {
-  res.redirect(301, '/enquiries');
-});
+// -- .html legacy redirects for pages now owned by Next.js --
+// Next.js handles /about, /benefits, /apply, /faq, /enquiries directly.
+// Keep .html -> clean URL redirects so old bookmarks still work.
+app.get('/about.html',     (req, res) => res.redirect(301, '/about'));
+app.get('/benefits.html',  (req, res) => res.redirect(301, '/benefits'));
+app.get('/apply.html',     (req, res) => res.redirect(301, '/apply'));
+app.get('/faq.html',       (req, res) => res.redirect(301, '/faq'));
+app.get('/enquiries.html', (req, res) => res.redirect(301, '/enquiries'));
 
 app.get('/resources.html', (req, res) => {
   res.redirect(301, '/resources');
