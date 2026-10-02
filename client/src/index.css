@@ -1,50 +1,22 @@
-/* Base reset and CSS custom properties mirroring admin.css */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+/* Overrides / additions on top of admin.css loaded in main.jsx */
 
+/* Skeleton shimmer colours (not in admin.css) */
 :root {
-  --primary:       #1e3a8a;
-  --primary-light: #3b82f6;
-  --accent:        #475569;
-  --danger:        #dc2626;
-  --warning:       #f59e0b;
-  --info:          #0ea5e9;
-  --bg:            #f8fafc;
-  --card:          #ffffff;
-  --border:        #e2e8f0;
-  --text:          #0f172a;
-  --text-muted:    #64748b;
-  --radius:        6px;
-  --shadow:        0 1px 3px 0 rgba(0,0,0,.1), 0 1px 2px 0 rgba(0,0,0,.06);
-  --transition:    .2s ease;
-
-  /* Skeleton shimmer colours */
   --skeleton-base:  #e2e8f0;
   --skeleton-shine: rgba(255, 255, 255, 0.55);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --primary:       #3b82f6;
-    --primary-light: #60a5fa;
-    --bg:            #0f172a;
-    --card:          #1e293b;
-    --border:        #334155;
-    --text:          #f1f5f9;
-    --text-muted:    #94a3b8;
-    --skeleton-base:  #1e293b;
-    --skeleton-shine: rgba(255, 255, 255, 0.05);
-  }
+[data-theme="dark"] {
+  --skeleton-base:  #1e293b;
+  --skeleton-shine: rgba(255, 255, 255, 0.05);
 }
 
-body {
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 14px;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
+/* Make the app shell always fill the viewport */
+#root {
+  min-height: 100vh;
+}
+
+/* Ensure .authenticated class shows the shell */
+.app-shell.authenticated {
+  opacity: 1 !important;
 }

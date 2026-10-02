@@ -1,17 +1,16 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { getUser, clearSession, setSession, api } from '../lib/api.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  // Initialise synchronously from localStorage — no async needed,
+  // localStorage is always available on first render.
   const [user, setUser] = useState(() => getUser());
-
-  // Persist user state from localStorage on mount
-  useEffect(() => { setUser(getUser()); }, []);
 
   async function login(username, password) {
     const data = await api.post('/auth/admin-login', { username, password });
-    if (data?.mfa_required) return data; // caller handles MFA step
+    if (data?.mfa_required) return data;
     setSession(data);
     setUser(data.user);
     return data;
@@ -19,7 +18,8 @@ export function AuthProvider({ children }) {
 
   async function loginMfa(mfaToken, totpCode) {
     const data = await api.post('/auth/admin-login-mfa', {
-      mfa_token: mfaToken, totp_code: totpCode,
+      mfa_token: mfaToken,
+      totp_code: totpCode,
     });
     setSession(data);
     setUser(data.user);

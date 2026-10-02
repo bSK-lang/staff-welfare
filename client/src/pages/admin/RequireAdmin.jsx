@@ -6,7 +6,9 @@ export default function RequireAdmin({ children }) {
   const location = useLocation();
 
   if (!user || !isAdmin) {
+    // Not authenticated — send to login, preserving the intended destination
     return <Navigate to="/admin/login" state={{ from: location }} replace />;
   }
+
   return children;
 }
