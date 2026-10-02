@@ -1,0 +1,291 @@
+/* =============================================================================
+   Skeleton Loading Components
+   Uses the project's CSS custom properties — works in light and dark mode.
+   ============================================================================= */
+
+/* ── Base shimmer element ─────────────────────────────────────────────────── */
+.skeleton {
+  background: var(--skeleton-base, #e2e8f0);
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .skeleton {
+  --skeleton-base: #1e293b;
+  --skeleton-shine: rgba(255, 255, 255, 0.05);
+}
+
+/* Shimmer sweep animation */
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--skeleton-shine, rgba(255, 255, 255, 0.45)) 50%,
+    transparent 100%
+  );
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ── Card Skeleton ─────────────────────────────────────────────────────────
+   Mimics .card + .card-header + body rows.
+   Usage: <div class="skeleton-card">...</div>
+   Or built via CardSkeleton() JS factory.
+   ─────────────────────────────────────────────────────────────────────────── */
+.skeleton-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.skeleton-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.skeleton-card-title {
+  height: 18px;
+  width: 40%;
+  border-radius: 4px;
+}
+
+.skeleton-card-action {
+  height: 32px;
+  width: 100px;
+  border-radius: 6px;
+}
+
+.skeleton-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeleton-card-line {
+  height: 14px;
+  border-radius: 4px;
+}
+
+/* ── Stat Card Skeleton ────────────────────────────────────────────────────
+   Mimics .stat-card (icon + value + label).
+   ─────────────────────────────────────────────────────────────────────────── */
+.skeleton-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.skeleton-stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.skeleton-stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.skeleton-stat-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeleton-stat-value {
+  height: 22px;
+  width: 60%;
+  border-radius: 4px;
+}
+
+.skeleton-stat-label {
+  height: 12px;
+  width: 80%;
+  border-radius: 4px;
+}
+
+/* ── Table Skeleton ────────────────────────────────────────────────────────
+   Mimics thead + tbody rows.
+   ─────────────────────────────────────────────────────────────────────────── */
+.skeleton-table-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.skeleton-thead {
+  display: flex;
+  gap: 16px;
+  padding: 12px 20px;
+  border-bottom: 2px solid var(--border);
+  background: var(--bg);
+}
+
+.skeleton-th {
+  height: 12px;
+  border-radius: 4px;
+  flex: 1;
+}
+
+.skeleton-tbody {
+  display: flex;
+  flex-direction: column;
+}
+
+.skeleton-tr {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.skeleton-tr:last-child {
+  border-bottom: none;
+}
+
+.skeleton-td {
+  height: 14px;
+  border-radius: 4px;
+  flex: 1;
+}
+
+/* Vary widths so it looks natural */
+.skeleton-td:nth-child(1) { flex: 0.6; }
+.skeleton-td:nth-child(2) { flex: 1.4; }
+.skeleton-td:nth-child(3) { flex: 1; }
+.skeleton-td:nth-child(4) { flex: 0.8; }
+.skeleton-td:nth-child(5) { flex: 0.7; }
+.skeleton-td:nth-child(6) { flex: 0.9; }
+
+/* ── List Skeleton ─────────────────────────────────────────────────────────
+   Mimics a vertical list of items (e.g. recent activity, nav items).
+   ─────────────────────────────────────────────────────────────────────────── */
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius, 6px);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.skeleton-list-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.skeleton-list-item:last-child {
+  border-bottom: none;
+}
+
+.skeleton-list-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.skeleton-list-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeleton-list-primary {
+  height: 14px;
+  width: 55%;
+  border-radius: 4px;
+}
+
+.skeleton-list-secondary {
+  height: 12px;
+  width: 35%;
+  border-radius: 4px;
+}
+
+.skeleton-list-end {
+  width: 60px;
+  height: 14px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+/* ── Page Skeleton ─────────────────────────────────────────────────────────
+   Full-page loading state: stat cards + a table below.
+   ─────────────────────────────────────────────────────────────────────────── */
+.skeleton-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.skeleton-page-heading {
+  height: 28px;
+  width: 220px;
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+
+.skeleton-page-subheading {
+  height: 14px;
+  width: 340px;
+  border-radius: 4px;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .skeleton-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .skeleton-card-action {
+    display: none;
+  }
+
+  .skeleton-page-subheading {
+    width: 200px;
+  }
+
+  /* Hide some columns in the table skeleton on mobile */
+  .skeleton-td:nth-child(n+4) {
+    display: none;
+  }
+
+  .skeleton-th:nth-child(n+4) {
+    display: none;
+  }
+}

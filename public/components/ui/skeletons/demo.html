@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skeleton Components Demo</title>
+  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="stylesheet" href="/components/ui/skeletons/skeletons.css" />
+  <style>
+    .demo-section { margin-bottom: 48px; }
+    .demo-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .demo-controls {
+      display: flex; gap: 10px; align-items: center; margin-bottom: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-content" style="max-width:900px;margin:0 auto;">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;padding-top:24px;">
+      <h1 style="font-size:22px;font-weight:700;color:var(--primary);">Skeleton Components</h1>
+      <div class="demo-controls">
+        <span style="font-size:13px;color:var(--text-muted);">Dark mode:</span>
+        <button class="btn btn-ghost btn-sm" onclick="toggleDark()">Toggle</button>
+      </div>
+    </div>
+
+    <!-- PageSkeleton -->
+    <div class="demo-section">
+      <div class="demo-label">PageSkeleton — full section loading state</div>
+      <div id="demo-page"></div>
+    </div>
+
+    <!-- CardSkeleton -->
+    <div class="demo-section">
+      <div class="demo-label">CardSkeleton — single card with header + body lines</div>
+      <div id="demo-card"></div>
+    </div>
+
+    <!-- CardSkeleton x2 -->
+    <div class="demo-section">
+      <div class="demo-label">CardSkeleton — count:2, lines:3</div>
+      <div id="demo-card-multi"></div>
+    </div>
+
+    <!-- TableSkeleton standalone -->
+    <div class="demo-section">
+      <div class="demo-label">TableSkeleton — rows:8, cols:5, card:false</div>
+      <div id="demo-table"></div>
+    </div>
+
+    <!-- ListSkeleton -->
+    <div class="demo-section">
+      <div class="demo-label">ListSkeleton — items:6, with avatar and trailing value</div>
+      <div id="demo-list"></div>
+    </div>
+
+    <!-- ListSkeleton no avatar -->
+    <div class="demo-section">
+      <div class="demo-label">ListSkeleton — items:4, avatar:false, trailing:false, card:false</div>
+      <div id="demo-list-bare"></div>
+    </div>
+
+  </div>
+
+  <script src="/components/ui/skeletons/skeletons.js"></script>
+  <script>
+    const { PageSkeleton, CardSkeleton, TableSkeleton, ListSkeleton } = window.Skeletons;
+
+    document.getElementById('demo-page').innerHTML =
+      PageSkeleton({ statCards: 4, tableRows: 5, tableCols: 6 });
+
+    document.getElementById('demo-card').innerHTML =
+      CardSkeleton({ lines: 4, showAction: true });
+
+    document.getElementById('demo-card-multi').innerHTML =
+      CardSkeleton({ lines: 3, showAction: false, count: 2 });
+
+    document.getElementById('demo-table').innerHTML =
+      TableSkeleton({ rows: 8, cols: 5, card: false });
+
+    document.getElementById('demo-list').innerHTML =
+      ListSkeleton({ items: 6, avatar: true, trailing: true, card: true });
+
+    document.getElementById('demo-list-bare').innerHTML =
+      ListSkeleton({ items: 4, avatar: false, trailing: false, card: false });
+
+    function toggleDark() {
+      const current = document.documentElement.getAttribute('data-theme');
+      document.documentElement.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+      document.body.setAttribute('data-theme', current === 'dark' ? '' : 'dark');
+    }
+  </script>
+</body>
+</html>

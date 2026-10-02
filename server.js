@@ -1,15 +1,14 @@
-require('dotenv').config();
-// v3 — force redeploy accrued-benefit-fix
+﻿require('dotenv').config();
+// v3 ÔÇö force redeploy accrued-benefit-fix
 const express   = require('express');
 const cors      = require('cors');
 const helmet    = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path      = require('path');
-const fs        = require('fs');
 
 const { initializeDatabase, usePostgres } = require('./database/db-adapter.js');
 
-console.log(`\n📊 Using database: ${usePostgres ? 'PostgreSQL' : 'SQLite'}`);
+console.log(`\n­ƒôè Using database: ${usePostgres ? 'PostgreSQL' : 'SQLite'}`);
 
 // Pre-load all route modules so Vercel bundles them
 // This ensures they're included in the serverless function
@@ -27,7 +26,7 @@ const migrationsRoutes = require('./routes/migrations.js');
 const contactRoutes    = require('./routes/contact.js');
 const cronRoutes       = require('./routes/cron.js');
 
-// ── Reconcile loan statuses ───────────────────────────────────────────────────
+// ÔöÇÔöÇ Reconcile loan statuses ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 // Runs once after DB init. Sets loans to 'active' if they have an outstanding
 // balance, and 'closed' if fully repaid. Fixes any status drift.
 async function reconcileLoanStatuses() {
@@ -61,17 +60,17 @@ async function reconcileLoanStatuses() {
         await db.prepare(
           `UPDATE loans SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
         ).run(correctStatus, loan.id);
-        console.log(`🔧 Loan #${loan.id}: ${loan.status} → ${correctStatus} (balance: ${remaining.toFixed(2)})`);
+        console.log(`­ƒöº Loan #${loan.id}: ${loan.status} ÔåÆ ${correctStatus} (balance: ${remaining.toFixed(2)})`);
         fixed++;
       }
     }
-    if (fixed > 0) console.log(`✅ Reconciled ${fixed} loan(s) with incorrect status`);
-    else console.log('✅ All loan statuses are correct');
+    if (fixed > 0) console.log(`Ô£à Reconciled ${fixed} loan(s) with incorrect status`);
+    else console.log('Ô£à All loan statuses are correct');
   } catch (err) {
-    console.error('⚠️  Loan status reconciliation error:', err.message);
+    console.error('ÔÜá´©Å  Loan status reconciliation error:', err.message);
   }
 }
-// ── Init DB (async) ───────────────────────────────────────────────────────────
+// ÔöÇÔöÇ Init DB (async) ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 let dbInitialized = false;
 let dbInitPromise = null;
 let dbInitError = null;
@@ -86,19 +85,19 @@ async function ensureDbInitialized() {
       throw new Error(`Database initialization failed: ${dbInitError.message}. Please try again in a moment.`);
     }
     // Reset error and allow retry
-    console.log('⚠️  Retrying database initialization after previous failure');
+    console.log('ÔÜá´©Å  Retrying database initialization after previous failure');
     dbInitError = null;
     dbInitPromise = null;
   }
   
   if (!dbInitPromise) {
-    console.log('🔄 Initializing database...');
+    console.log('­ƒöä Initializing database...');
     
     // Add comprehensive error logging for Vercel debugging
     
     dbInitPromise = Promise.race([
       initializeDatabase().catch(err => {
-        console.error('❌ Database initialization error details:', {
+        console.error('ÔØî Database initialization error details:', {
           message: err.message,
           stack: err.stack,
           code: err.code,
@@ -111,10 +110,10 @@ async function ensureDbInitialized() {
       )
     ]).then(() => {
       dbInitialized = true;
-      console.log('✅ Database ready');
+      console.log('Ô£à Database ready');
       reconcileLoanStatuses();
     }).catch(err => {
-      console.error('❌ Database initialization failed:', err.message);
+      console.error('ÔØî Database initialization failed:', err.message);
       console.error('Full error:', err);
       dbInitError = { message: err.message, timestamp: Date.now(), fullError: err };
       dbInitPromise = null;
@@ -128,7 +127,7 @@ async function ensureDbInitialized() {
 // Start initialization immediately when module loads
 // This runs once per container lifetime in serverless
 ensureDbInitialized().catch(err => {
-  console.error('⚠️  Pre-initialization failed (will retry on first request):', err.message);
+  console.error('ÔÜá´©Å  Pre-initialization failed (will retry on first request):', err.message);
 });
 
 const app = express();
@@ -164,7 +163,7 @@ app.get('/api/health', async (req, res) => {
   res.json(healthInfo);
 });
 
-// Test DB connection endpoint — admin only
+// Test DB connection endpoint ÔÇö admin only
 app.get('/api/test-db', async (req, res) => {
   // Verify admin JWT
   const token = req.headers.authorization?.split(' ')[1];
@@ -220,18 +219,18 @@ app.use(async (req, res, next) => {
   }
 });
 
-// ── Security middleware ───────────────────────────────────────────────────────
+// ÔöÇÔöÇ Security middleware ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 
-// Helmet — HSTS, information-disclosure headers, framing protection, etc.
+// Helmet ÔÇö HSTS, information-disclosure headers, framing protection, etc.
 app.use(helmet({
-  // ── HSTS: 1 year, include subdomains, eligible for preload ─────────────────
+  // ÔöÇÔöÇ HSTS: 1 year, include subdomains, eligible for preload ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
   hsts: {
     maxAge:            31536000,
     includeSubDomains: true,
     preload:           true,
   },
 
-  // ── CSP ─────────────────────────────────────────────────────────────────────
+  // ÔöÇÔöÇ CSP ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
   // unsafe-inline is required because the admin/staff pages have large inline
   // script blocks. unsafe-eval is kept only because jsPDF requires it.
   // connectSrc is restricted to self only.
@@ -253,10 +252,10 @@ app.use(helmet({
     },
   },
 
-  // ── Remove server fingerprinting ────────────────────────────────────────────
+  // ÔöÇÔöÇ Remove server fingerprinting ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
   hidePoweredBy: true,
 
-  // ── Other sensible defaults ──────────────────────────────────────────────────
+  // ÔöÇÔöÇ Other sensible defaults ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
   referrerPolicy:            { policy: 'strict-origin-when-cross-origin' },
   xContentTypeOptions:       true,
   xFrameOptions:             { action: 'deny' },
@@ -265,7 +264,7 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'same-origin' },
 }));
 
-// ── Permissions-Policy: block unused browser features ───────────────────────
+// ÔöÇÔöÇ Permissions-Policy: block unused browser features ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 app.use((req, res, next) => {
   res.set(
     'Permissions-Policy',
@@ -274,14 +273,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// ── CORS: explicit trusted-origin allowlist, no wildcard ─────────────────────
+// ÔöÇÔöÇ CORS: explicit trusted-origin allowlist, no wildcard ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 const ALLOWED_ORIGINS = [
   'https://rmustaffwelfarefund.com',
   'https://www.rmustaffwelfarefund.com',
-  // Vite dev server and Express dev server (non-production only)
-  ...(process.env.NODE_ENV !== 'production'
-    ? ['http://localhost:3000', 'http://localhost:5173']
-    : []),
+  // Add Vercel preview URLs during development:
+  ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:3000'] : []),
 ];
 
 app.use(cors({
@@ -308,7 +305,7 @@ const authLimiter = rateLimit({
   message: { error: 'Too many login attempts, please try again later.' }
 });
 
-// ── API Routes ────────────────────────────────────────────────────────────────
+// ÔöÇÔöÇ API Routes ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 app.use('/api/auth',          authLimiter, authRoutes);
 app.use('/api/profile',       profileRoutes);
 app.use('/api/contributions', contributionsRoutes);
@@ -323,22 +320,7 @@ app.use('/api/migrations',    migrationsRoutes);
 app.use('/api/contact',       contactRoutes);
 app.use('/api/cron',          cronRoutes);
 
-// ── React client build — scoped under /app/ ───────────────────────────────────
-// Vite builds with base:'/app/' so all assets are at /app/assets/...
-// This MUST be registered before any other route handlers.
-const REACT_DIST = path.join(__dirname, 'client', 'dist');
-if (fs.existsSync(REACT_DIST)) {
-  // Serve static assets: /app/assets/index-xxx.js etc.
-  app.use('/app', express.static(REACT_DIST));
-
-  // Any /app/* path that isn't a static file → serve index.html (SPA routing)
-  app.get('/app/*', (req, res) => {
-    res.sendFile(path.join(REACT_DIST, 'index.html'));
-  });
-}
-
 // Move static file serving after API routes
-
 app.use('/js', express.static(path.join(__dirname, 'public/js'), {
   setHeaders: (res, filePath) => {
     res.set('Content-Type', 'application/javascript');
@@ -351,14 +333,14 @@ app.use('/css', express.static(path.join(__dirname, 'public/css'), {
   }
 }));
 
-// ── Serve Static Frontend ─────────────────────────────────────────────────────
+// ÔöÇÔöÇ Serve Static Frontend ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 // Serve static files from public directory
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.js')) {
       res.set('Content-Type', 'application/javascript');
     }
-    // Never cache HTML files — always serve fresh
+    // Never cache HTML files ÔÇö always serve fresh
     if (filePath.endsWith('.html')) {
       res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.set('Pragma', 'no-cache');
@@ -373,7 +355,7 @@ app.get('/js/*.js', (req, res, next) => {
   next();
 });
 
-// ── Clean URL Routes for Legal Pages ──────────────────────────────────────────
+// ÔöÇÔöÇ Clean URL Routes for Legal Pages ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 app.get('/privacy-policy', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'privacy-policy.html'));
 });
@@ -419,32 +401,127 @@ app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
-// ── Admin dashboard — temporarily back to stable admin.html ──────────────────
-// React admin is being developed; revert to working HTML version while fixed.
-const adminCSP = "default-src 'self'; " +
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; " +
-  "script-src-elem 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-  "script-src-attr 'unsafe-inline'; " +
-  "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-  "font-src 'self' https://cdnjs.cloudflare.com; " +
-  "img-src 'self' data: https://cdnjs.cloudflare.com; " +
-  "connect-src 'self' https://cdnjs.cloudflare.com; " +
-  "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';";
-
-function serveAdminHtml(req, res) {
+// Admin dashboard routes - handle both /admin and /admin/
+app.get('/admin', (req, res) => {
   res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.set('Pragma', 'no-cache');
   res.set('Expires', '0');
-  res.setHeader('Content-Security-Policy', adminCSP);
+  // Override CSP for admin page to allow inline scripts and cdnjs
+  res.setHeader('Content-Security-Policy', 
+    "default-src 'self'; " +
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; " +
+    "script-src-elem 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
+    "script-src-attr 'unsafe-inline'; " +
+    "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
+    "font-src 'self' https://cdnjs.cloudflare.com; " +
+    "img-src 'self' data: https://cdnjs.cloudflare.com; " +
+    "connect-src 'self' https://cdnjs.cloudflare.com; " +
+    "object-src 'none'; " +
+    "base-uri 'self'; " +
+    "form-action 'self'; " +
+    "frame-ancestors 'none';"
+  );
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
-}
+});
 
-app.get('/admin',        serveAdminHtml);
-app.get('/admin/',       serveAdminHtml);
-app.get('/admin/simple', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin-simple.html')));
+app.get('/admin/', (req, res) => {
+  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  // Override CSP for admin page to allow inline scripts and cdnjs
+  res.setHeader('Content-Security-Policy', 
+    "default-src 'self'; " +
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; " +
+    "script-src-elem 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
+    "script-src-attr 'unsafe-inline'; " +
+    "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
+    "font-src 'self' https://cdnjs.cloudflare.com; " +
+    "img-src 'self' data: https://cdnjs.cloudflare.com; " +
+    "connect-src 'self' https://cdnjs.cloudflare.com; " +
+    "object-src 'none'; " +
+    "base-uri 'self'; " +
+    "form-action 'self'; " +
+    "frame-ancestors 'none';"
+  );
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
 
-app.get('/admin/login', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'admin', 'login.html'));
+// Emergency admin page without external JS dependencies
+app.get('/admin/simple', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin-simple.html'));
+});
+
+app.get('/admin/login', async (req, res) => {
+  try {
+    console.log('­ƒôì Admin login page requested');
+    console.log('Request headers:', {
+      userAgent: req.headers['user-agent'],
+      origin: req.headers.origin,
+      referer: req.headers.referer
+    });
+    
+    // Ensure database is initialized before serving the page
+    await ensureDbInitialized();
+    console.log('Ô£à Database verified for admin login page');
+    
+    const filePath = path.join(__dirname, 'public', 'admin', 'login.html');
+    console.log('­ƒôä Serving file:', filePath);
+    
+    // Check if file exists
+    const fs = require('fs');
+    if (!fs.existsSync(filePath)) {
+      console.error('ÔØî Admin login file not found:', filePath);
+      return res.status(404).send(`
+        <h1>Admin Login Page Not Found</h1>
+        <p>The admin login page could not be found.</p>
+        <p>Expected location: ${filePath}</p>
+        <a href="/login">ÔåÉ Go to Staff Login</a>
+      `);
+    }
+    
+    res.sendFile(filePath);
+    console.log('Ô£à Admin login page served successfully');
+    
+  } catch (error) {
+    console.error('ÔØî Error serving admin login page:', error);
+    console.error('Error stack:', error.stack);
+    
+    // Send error page instead of crashing
+    res.status(500).send(`
+      <html>
+        <head>
+          <title>Admin Login - Service Error</title>
+          <style>
+            body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+            .error { background: #fee; border: 1px solid #fcc; padding: 15px; border-radius: 5px; }
+            .retry { background: #def; border: 1px solid #bce; padding: 10px; border-radius: 5px; margin-top: 15px; }
+          </style>
+        </head>
+        <body>
+          <h1>­ƒöº Admin Login - Temporary Service Issue</h1>
+          <div class="error">
+            <p><strong>Service Error:</strong> Unable to load the admin login page.</p>
+            <p><strong>Error:</strong> ${error.message}</p>
+          </div>
+          <div class="retry">
+            <p><strong>Please try:</strong></p>
+            <ul>
+              <li><a href="/admin/login">Refresh this page</a></li>
+              <li><a href="/login">Use Staff Login</a></li>
+              <li>Wait a moment and try again</li>
+            </ul>
+          </div>
+          <script>
+            // Auto-retry after 8 seconds (gives DB time to finish initializing)
+            setTimeout(() => {
+              console.log('Auto-retrying admin login page...');
+              window.location.reload();
+            }, 8000);
+          </script>
+        </body>
+      </html>
+    `);
+  }
 });
 
 app.get('/staff', (req, res) => {
@@ -513,28 +590,19 @@ app.get('/resources.html', (req, res) => {
   res.redirect(301, '/resources');
 });
 
-// ── SPA fallback ──────────────────────────────────────────────────────────────
-// In development Vite runs its own dev server on port 5173 and proxies /api
-// to Express. In production the built assets are served from client/dist
-// (already registered above with express.static before the route handlers).
-
-// SPA fallback — all /admin/* sub-routes go to React; all others fall back to public/index.html
+// SPA fallback ÔÇö serve index for any non-API route (but not admin routes)
 app.get('*', (req, res) => {
-  if (req.path.startsWith('/api')) {
-    console.log('Unmatched API route:', req.path);
-    return res.status(404).json({ error: 'Not found', path: req.path });
+  if (!req.path.startsWith('/api') && !req.path.startsWith('/admin')) {
+    console.log('­ƒôì Fallback route serving index.html for:', req.path);
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  } else {
+    // If it's an admin route that didn't match, send 404
+    console.log('ÔØî Unmatched route:', req.path);
+    res.status(404).send('Page not found');
   }
-
-  // Admin sub-routes not explicitly handled → serve old admin.html (React not ready yet)
-  if (req.path.startsWith('/admin')) {
-    return res.sendFile(path.join(__dirname, 'public', 'admin.html'));
-  }
-
-  console.log('📍 Fallback route serving index.html for:', req.path);
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// ── Global error handler ──────────────────────────────────────────────────────
+// ÔöÇÔöÇ Global error handler ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ
 app.use((err, req, res, next) => {
   // Log error details for debugging
   console.error('Global error handler caught:', {
@@ -565,13 +633,13 @@ app.use((req, res) => {
 
 // Process-level error handlers for uncaught errors
 process.on('uncaughtException', (error) => {
-  console.error('❌ UNCAUGHT EXCEPTION:', error);
+  console.error('ÔØî UNCAUGHT EXCEPTION:', error);
   // In serverless, the function will be terminated anyway
   // Just log it for debugging
 });
 
 process.on('unhandledRejection', (reason, promise) => {
-  console.error('❌ UNHANDLED REJECTION at:', promise, 'reason:', reason);
+  console.error('ÔØî UNHANDLED REJECTION at:', promise, 'reason:', reason);
   // Log but don't exit in serverless environment
 });
 
@@ -582,7 +650,7 @@ module.exports = app;
 if (require.main === module) {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => {
-    console.log(`\n🚀 RMU Staff Welfare Fund running at http://localhost:${PORT}`);
-    console.log(`   Login Portal → http://localhost:${PORT}/login\n`);
+    console.log(`\n­ƒÜÇ RMU Staff Welfare Fund running at http://localhost:${PORT}`);
+    console.log(`   Login Portal ÔåÆ http://localhost:${PORT}/login\n`);
   });
 }
