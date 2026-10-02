@@ -324,6 +324,15 @@ app.use('/api/contact',       contactRoutes);
 app.use('/api/cron',          cronRoutes);
 
 // Move static file serving after API routes
+
+// ── React client build — serve FIRST so /assets/* files are found ────────────
+// This MUST be before the explicit /admin route handlers so that
+// /assets/index-xxx.js and /assets/index-xxx.css are served correctly.
+const REACT_DIST = path.join(__dirname, 'client', 'dist');
+if (fs.existsSync(REACT_DIST)) {
+  app.use(express.static(REACT_DIST));
+}
+
 app.use('/js', express.static(path.join(__dirname, 'public/js'), {
   setHeaders: (res, filePath) => {
     res.set('Content-Type', 'application/javascript');
@@ -489,13 +498,10 @@ app.get('/resources.html', (req, res) => {
   res.redirect(301, '/resources');
 });
 
-// ── React (Vite) frontend — production only ────────────────────────────────
+// ── SPA fallback ──────────────────────────────────────────────────────────────
 // In development Vite runs its own dev server on port 5173 and proxies /api
-// to Express. In production the built assets are served from client/dist.
-const REACT_DIST = path.join(__dirname, 'client', 'dist');
-if (process.env.NODE_ENV === 'production' && fs.existsSync(REACT_DIST)) {
-  app.use(express.static(REACT_DIST));
-}
+// to Express. In production the built assets are served from client/dist
+// (already registered above with express.static before the route handlers).
 
 // SPA fallback — all /admin/* sub-routes go to React; all others fall back to public/index.html
 app.get('*', (req, res) => {
