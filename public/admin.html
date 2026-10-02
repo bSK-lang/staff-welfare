@@ -3493,10 +3493,11 @@ function renderLoanRows(loans, tbody) {
         <td><span class="badge badge-${statusClass}">${statusText}</span></td>
         <td>${loanDate}</td>
         <td>
+          ${loan.status !== 'rejected' ? `
           <button class="btn btn-sm btn-edit" onclick="openEditLoanModal(${loan.id}, ${loan.amount_disbursed}, ${loan.interest_rate}, ${loan.loan_term_months}, '${loan.staffName}', '${loan.disbursement_date || ''}', ${loan.category_id || 'null'}, '${escapeHtml(loan.category_name || '')}')"
             title="Edit this loan">
             <i class="fa-solid fa-pen"></i>
-          </button>
+          </button>` : ''}
           <button class="btn btn-sm btn-delete" onclick="deleteLoan(${loan.id}, '${loan.staffName}')"
             title="Delete this loan">
             <i class="fa-solid fa-trash"></i>
