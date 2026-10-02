@@ -5,6 +5,7 @@ const cors      = require('cors');
 const helmet    = require('helmet');
 const rateLimit = require('express-rate-limit');
 const path      = require('path');
+const fs        = require('fs');
 
 const { initializeDatabase, usePostgres } = require('./database/db-adapter.js');
 
@@ -403,86 +404,29 @@ app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
-// Admin dashboard routes - handle both /admin and /admin/
-app.get('/admin', (req, res) => {
+// ── Admin dashboard — served by React (Vite build) ───────────────────────────
+// All /admin/* paths (except /api/*) are handled by the React SPA.
+// In development, Vite runs on port 5173 and handles these directly.
+// In production, client/dist is built and served below.
+function serveReactAdmin(req, res) {
   res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  // Override CSP for admin page to allow inline scripts and cdnjs
-  res.setHeader('Content-Security-Policy', 
-    "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; " +
-    "script-src-elem 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-    "script-src-attr 'unsafe-inline'; " +
-    "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-    "font-src 'self' https://cdnjs.cloudflare.com; " +
-    "img-src 'self' data: https://cdnjs.cloudflare.com; " +
-    "connect-src 'self' https://cdnjs.cloudflare.com; " +
-    "object-src 'none'; " +
-    "base-uri 'self'; " +
-    "form-action 'self'; " +
-    "frame-ancestors 'none';"
-  );
+  const reactIndex = path.join(__dirname, 'client', 'dist', 'index.html');
+  if (fs.existsSync(reactIndex)) {
+    return res.sendFile(reactIndex);
+  }
+  // Fallback to old admin HTML if React hasn't been built yet
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
-});
+}
 
-app.get('/admin/', (req, res) => {
-  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  // Override CSP for admin page to allow inline scripts and cdnjs
-  res.setHeader('Content-Security-Policy', 
-    "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; " +
-    "script-src-elem 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-    "script-src-attr 'unsafe-inline'; " +
-    "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
-    "font-src 'self' https://cdnjs.cloudflare.com; " +
-    "img-src 'self' data: https://cdnjs.cloudflare.com; " +
-    "connect-src 'self' https://cdnjs.cloudflare.com; " +
-    "object-src 'none'; " +
-    "base-uri 'self'; " +
-    "form-action 'self'; " +
-    "frame-ancestors 'none';"
-  );
-  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
-});
+app.get('/admin',        serveReactAdmin);
+app.get('/admin/',       serveReactAdmin);
+app.get('/admin/login',  serveReactAdmin);
+app.get('/admin/simple', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin-simple.html')));
 
-// Emergency admin page without external JS dependencies
-app.get('/admin/simple', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'admin-simple.html'));
-});
-
-app.get('/admin/login', async (req, res) => {
-  try {
-    console.log('📍 Admin login page requested');
-    console.log('Request headers:', {
-      userAgent: req.headers['user-agent'],
-      origin: req.headers.origin,
-      referer: req.headers.referer
-    });
-    
-    // Ensure database is initialized before serving the page
-    await ensureDbInitialized();
-    console.log('✅ Database verified for admin login page');
-    
+// Legacy: keep /admin/login handled by serveReactAdmin above — remove old handler stub below
+if (false) { // dead code — kept only for reference during migration
     const filePath = path.join(__dirname, 'public', 'admin', 'login.html');
-    console.log('📄 Serving file:', filePath);
-    
-    // Check if file exists
-    const fs = require('fs');
-    if (!fs.existsSync(filePath)) {
-      console.error('❌ Admin login file not found:', filePath);
-      return res.status(404).send(`
-        <h1>Admin Login Page Not Found</h1>
-        <p>The admin login page could not be found.</p>
-        <p>Expected location: ${filePath}</p>
-        <a href="/login">← Go to Staff Login</a>
-      `);
-    }
-    
-    res.sendFile(filePath);
-    console.log('✅ Admin login page served successfully');
+    console.log('📄 Legacy admin login path:', filePath);
     
   } catch (error) {
     console.error('❌ Error serving admin login page:', error);
@@ -523,8 +467,7 @@ app.get('/admin/login', async (req, res) => {
         </body>
       </html>
     `);
-  }
-});
+} // end dead code block
 
 app.get('/staff', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'staff.html'));
@@ -596,17 +539,22 @@ app.get('/resources.html', (req, res) => {
 // In development Vite runs its own dev server on port 5173 and proxies /api
 // to Express. In production the built assets are served from client/dist.
 const REACT_DIST = path.join(__dirname, 'client', 'dist');
-const fs = require('fs');
 if (process.env.NODE_ENV === 'production' && fs.existsSync(REACT_DIST)) {
   app.use(express.static(REACT_DIST));
 }
 
-// SPA fallback — serve index for any non-API route (but not admin routes)
+// SPA fallback — all /admin/* sub-routes go to React; all others fall back to public/index.html
 app.get('*', (req, res) => {
-  if (req.path.startsWith('/api') || req.path.startsWith('/admin')) {
-    // If it's an admin route that didn't match, send 404
-    console.log('Unmatched route:', req.path);
-    return res.status(404).send('Page not found');
+  if (req.path.startsWith('/api')) {
+    console.log('Unmatched API route:', req.path);
+    return res.status(404).json({ error: 'Not found', path: req.path });
+  }
+
+  // Admin sub-routes (e.g. /admin/staff, /admin/loans) → React SPA
+  if (req.path.startsWith('/admin')) {
+    const reactIndex = path.join(REACT_DIST, 'index.html');
+    if (fs.existsSync(reactIndex)) return res.sendFile(reactIndex);
+    return res.sendFile(path.join(__dirname, 'public', 'admin.html'));
   }
 
   // In production try to serve the React app first, then fall back to the
