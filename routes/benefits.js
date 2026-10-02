@@ -57,7 +57,7 @@ router.post('/request', authenticateToken, validate(benefitRequestSchema), async
   const requestedAmount = parseFloat(amount);
 
   try {
-    // ── Guard: amount must not exceed revised accrued benefit ─────────────────
+    // ── Guard: amount must not exceed net balance ─────────────────
     // Contributions
     const contribRow = await db.prepare(
       'SELECT COALESCE(SUM(amount),0) AS total FROM monthly_contributions WHERE user_id=?'
@@ -165,7 +165,7 @@ router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) =>
       ORDER BY br.created_at DESC
     `).all();
 
-    // Enrich each request with the staff member's revised accrued balance
+    // Enrich each request with the staff member's net balance
     // using the same formula as the ledger route
     const enriched = await Promise.all(requests.map(async (r) => {
       try {

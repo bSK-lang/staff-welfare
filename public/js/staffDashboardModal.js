@@ -126,7 +126,7 @@
                   gap:12px;margin-bottom:24px;">
         ${card('Total Contributions', fmt(s.monthly_contribution_total), '#0369a1')}
         ${card('Accrued Benefit',     fmt(s.accrued_benefit),            '#15803d')}
-        ${card('Revised Accrued',     fmt(s.revised_accrued),
+        ${card('Net Balance',          fmt(s.revised_accrued),
                                       (s.revised_accrued || 0) < 0 ? '#b91c1c' : '#15803d')}
         ${card('Loan Balance',        fmt(s.loan_balance),
                                       (s.loan_balance || 0) > 0 ? '#b91c1c' : '#475569')}

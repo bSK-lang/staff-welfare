@@ -93,7 +93,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     // Accrued Benefit = Monthly Contributions minus Benefits Already Withdrawn
     const accruedBenefit  = Math.max(0, contributions - benefitsWithdrawn);
 
-    // Revised Accrued Benefit = Accrued Benefit - Loan Balance (allow negatives)
+    // Net Balance = Accrued Benefit - Loan Balance (allow negatives)
     const revisedAccrued  = accruedBenefit - loanBalance;
 
     // Monthly breakdown

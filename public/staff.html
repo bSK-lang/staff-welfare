@@ -242,7 +242,7 @@
         </div>
         
         <div class="metric-card primary">
-          <div class="metric-label">REVISED ACCRUED BENEFIT</div>
+          <div class="metric-label">NET BALANCE</div>
           <div class="metric-value" id="metric-revised">GHC 0.00</div>
           <div class="metric-desc">After outstanding loans</div>
         </div>
@@ -317,7 +317,7 @@
             <div class="nav-card-content">
               <div class="nav-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg></div>
               <div>
-                <div class="nav-card-title">Revised Accrued Benefit</div>
+                <div class="nav-card-title">Net Balance</div>
                 <div class="nav-card-desc">Accrued benefit after deducting loan balance</div>
               </div>
             </div>
@@ -437,16 +437,16 @@
         const ledger = await api.get(`/ledger/${UID}`);
         const s = ledger.summary;
 
-        // Update metrics with conditional styling for negative revised accrued benefit
+        // Update metrics with conditional styling for negative net balance
         document.getElementById('metric-accrued').textContent = fmtCurrency(s.accrued_benefit);
         const revisedElement = document.getElementById('metric-revised');
         
         // Debug logging
-        console.log('[DASHBOARD] Revised Accrued:', s.revised_accrued, 'Type:', typeof s.revised_accrued);
+        console.log('[DASHBOARD] Net Balance:', s.revised_accrued, 'Type:', typeof s.revised_accrued);
         
         revisedElement.textContent = fmtCurrency(s.revised_accrued);
         
-        // Add visual indication for negative revised accrued benefit
+        // Add visual indication for negative net balance
         const revisedCard = revisedElement.closest('.metric-card');
         if (s.revised_accrued < 0) {
           console.log('[DASHBOARD] Applying danger styling for negative value');
@@ -869,7 +869,7 @@
                 <div class="breakdown-value">${fmtCurrency(s.loan_balance)}</div>
               </div>
               <div class="breakdown-row total primary">
-                <div class="breakdown-label"><strong>Revised Accrued Benefit</strong></div>
+                <div class="breakdown-label"><strong>Net Balance</strong></div>
                 <div class="breakdown-value"><strong>${fmtCurrency(s.revised_accrued)}</strong></div>
               </div>
             </div>
@@ -1095,9 +1095,9 @@
       }
     }
 
-    // 9. Revised Accrued Benefit
+    // 9. Net Balance
     async function loadRevisedAccruedBenefit() {
-      openModal('Revised Accrued Benefit', '<div class="loading">Loading...</div>');
+      openModal('Net Balance', '<div class="loading">Loading...</div>');
       
       try {
         const ledger = await api.get(`/ledger/${UID}`);
@@ -1109,13 +1109,13 @@
         let html = `
           <div class="modal-section">
             <div class="summary-card ${cardClass}">
-              <div class="summary-label">Revised Accrued Benefit</div>
+              <div class="summary-label">Net Balance</div>
               <div class="summary-value">${fmtCurrency(s.revised_accrued)}</div>
               <div class="summary-desc">${statusText}</div>
             </div>
             
             <div class="description">
-              <p><strong>What is Revised Accrued Benefit?</strong></p>
+              <p><strong>What is Net Balance?</strong></p>
               <p>This is your total accrued benefit after deducting any outstanding loan balances.</p>
               ${isNegative ? 
                 '<p style="color: var(--danger);"><strong>Note:</strong> A negative value means your outstanding loan balance exceeds your accrued benefits. You will need to make loan repayments or additional contributions to restore a positive balance.</p>' :
@@ -1133,13 +1133,13 @@
                 <div class="breakdown-value">${fmtCurrency(s.loan_balance)}</div>
               </div>
               <div class="breakdown-row total ${cardClass}">
-                <div class="breakdown-label"><strong>Revised Accrued Benefit</strong></div>
+                <div class="breakdown-label"><strong>Net Balance</strong></div>
                 <div class="breakdown-value"><strong>${fmtCurrency(s.revised_accrued)}</strong></div>
               </div>
             </div>
             
             <div class="info-box">
-              <strong>Note:</strong> The revised accrued benefit is automatically calculated by subtracting your outstanding loan balances from your total accrued benefit. ${isNegative ? 'Negative values indicate you owe more than your current accrued benefits.' : ''}
+              <strong>Note:</strong> The net balance is automatically calculated by subtracting your outstanding loan balances from your total accrued benefit. ${isNegative ? 'Negative values indicate you owe more than your current accrued benefits.' : ''}
             </div>
           </div>
         `;
@@ -1147,7 +1147,7 @@
         document.getElementById('modal-content').innerHTML = html;
       } catch (e) {
         document.getElementById('modal-content').innerHTML = 
-          `<p class="error-message">Failed to load revised accrued benefit: ${e.message}</p>`;
+          `<p class="error-message">Failed to load net balance: ${e.message}</p>`;
       }
     }
 
