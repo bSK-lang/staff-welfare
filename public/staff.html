@@ -1560,7 +1560,13 @@
                   <option value="">Select category</option>
         `;
         
-        mainCategories.forEach(cat => {
+        mainCategories
+          .sort((a, b) => {
+            if (a.name === 'Other') return 1;
+            if (b.name === 'Other') return -1;
+            return a.name.localeCompare(b.name);
+          })
+          .forEach(cat => {
           html += `<option value="${cat.id}" data-name="${cat.name}">${cat.name}</option>`;
         });
         

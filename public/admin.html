@@ -2066,7 +2066,13 @@ async function loadLoanCategories() {
       ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group', 'Education Support', 'Funeral Support', 'Birthday Support', 'Staff Canteen Support', 'Educational Support', 'Other'].includes(c.name)
     );
     
-    const opts = mainCategories.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('');
+    const opts = mainCategories
+      .sort((a, b) => {
+        if (a.name === 'Other') return 1;
+        if (b.name === 'Other') return -1;
+        return a.name.localeCompare(b.name);
+      })
+      .map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('');
     document.getElementById('loan-cat').innerHTML = '<option value="">Select category</option>' + opts;
     
     // Store group sub-categories for the modal
