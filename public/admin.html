@@ -105,9 +105,6 @@
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m4.22-13.78l-4.24 4.24m-2.83 2.83l-4.24 4.24m15.56 0l-4.24-4.24m-2.83-2.83l-4.24-4.24"></path></svg></span> Settings
       </button>
       <div class="nav-section">System</div>
-      <button class="nav-item" data-section="sec-admin-mgmt" onclick="showSection('sec-admin-mgmt')">
-        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span> Admin Accounts
-      </button>
     </nav>
     <div class="sidebar-footer">
       <button class="btn btn-ghost" style="width:100%;justify-content:center;display:flex;align-items:center;gap:8px;" onclick="logout()">
@@ -926,40 +923,6 @@
         </div>
       </div>
 
-      <!-- -- ADMIN ACCOUNTS MANAGEMENT -- -->
-      <div class="section" id="sec-admin-mgmt">
-        
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Admin Accounts</span>
-            <button class="btn btn-admin btn-sm" onclick="openCreateAdminModal()">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              Add Admin
-            </button>
-          </div>
-          <div class="card-body">
-            <div class="table-container">
-              <table class="table" id="adminsTable">
-                <thead>
-                  <tr>
-                    <th>Username</th>
-                    <th>Full Name</th>
-                    <th>Email</th>
-                    <th>Status</th>
-                    <th>Created</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="adminsTableBody">
-                  <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted)">Loading...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
       <!-- -- SYSTEM SETTINGS -- -->
       <div class="section" id="sec-settings">
         
@@ -1072,41 +1035,6 @@
 </div>
 
 <!-- -- Modals -- -->
-
-<!-- Create Admin Modal -->
-<div class="modal-overlay" id="createAdminModal">
-  <div class="modal">
-    <div class="modal-header">
-      <span class="modal-title">Add New Admin</span>
-      <button class="modal-close" onclick="closeModal('createAdminModal')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <form id="createAdminForm">
-        <div class="form-group" style="margin-bottom:16px;">
-          <label style="font-weight:600;margin-bottom:6px;display:block;">Full Name *</label>
-          <input type="text" class="form-control" id="ca-full-name" required
-                 placeholder="e.g. Kwame Bright" style="font-size:14px;">
-        </div>
-
-        <div class="form-group" style="margin-bottom:16px;">
-          <label style="font-weight:600;margin-bottom:6px;display:block;">Email Address *</label>
-          <input type="email" class="form-control" id="ca-email" required
-                 placeholder="e.g. kwame.bright@rmu.edu.gh" style="font-size:14px;">
-        </div>
-
-        <div class="form-group" style="margin-bottom:24px;">
-          <label style="font-weight:600;margin-bottom:6px;display:block;">Password *</label>
-          <input type="password" class="form-control" id="ca-password" required
-                 minlength="6" placeholder="Minimum 6 characters" style="font-size:14px;">
-        </div>
-
-        <button type="submit" class="btn btn-admin" style="width:100%;padding:12px;font-weight:600;">
-          Add Admin
-        </button>
-      </form>
-    </div>
-  </div>
-</div>
 
 <!-- Create Staff Modal -->
 <div class="modal-overlay" id="createStaffModal">
@@ -1858,8 +1786,7 @@ const sectionTitles = {
   'sec-staff-ledger':'Staff Financial Ledger',
   'sec-audit-log':'Admin Login/Logout Timestamp',
 
-  'sec-settings':'Admin Profile',
-  'sec-admin-mgmt':'Admin Accounts Management'
+  'sec-settings':'Admin Profile'
 };
 
 // Section navigation - wraps ui.js showSection with data loading
@@ -1897,7 +1824,6 @@ window.showSection = function(id) {
   if (id === 'sec-audit-log')          loadAuditLog();
 
   if (id === 'sec-settings')           loadSettings();
-  if (id === 'sec-admin-mgmt')         loadAdminMgmt();
 };
 
 // -- Load Staff List (for selects) ------------------------------------------
@@ -5478,152 +5404,6 @@ setInterval(updateContactMessagesBadge, 60000);
 })();
 
 // -- Admin Accounts Management -------------------------------------------------
-function openCreateAdminModal() {
-  const form = document.getElementById('createAdminForm');
-  if (form) form.reset();
-  openModal('createAdminModal');
-}
-
-async function loadAdminMgmt() {
-  try {
-    const admins = await api.get('/admin/admins');
-    const tbody = document.getElementById('adminsTableBody');
-    
-    if (!admins || admins.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">No admin accounts found</td></tr>';
-      return;
-    }
-    
-    tbody.innerHTML = admins.map(admin => `
-      <tr>
-        <td><strong>${admin.username}</strong></td>
-        <td>${admin.full_name || ''}</td>
-        <td>${admin.email || ''}</td>
-        <td><span class="badge ${admin.is_active ? 'badge-success' : 'badge-error'}">${admin.is_active ? 'Active' : 'Inactive'}</span></td>
-        <td>${admin.created_at ? new Date(admin.created_at).toLocaleDateString() : ''}</td>
-        <td>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${admin.is_active 
-              ? `<button class="btn" 
-                  style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#f59e0b;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
-                  onmouseover="this.style.background='#d97706';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
-                  onmouseout="this.style.background='#f59e0b';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-                  onclick="toggleAdmin(${admin.id}, '${admin.username}', false)"
-                  title="Deactivate admin account">
-                  Deactivate
-                </button>` 
-              : `<button class="btn" 
-                  style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#10b981;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
-                  onmouseover="this.style.background='#059669';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
-                  onmouseout="this.style.background='#10b981';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-                  onclick="toggleAdmin(${admin.id}, '${admin.username}', true)"
-                  title="Activate admin account">
-                  Activate
-                </button>`
-            }
-            <button class="btn" 
-              style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#ef4444;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
-              onmouseover="this.style.background='#dc2626';this.style.transform='translateY(-1px)';this.style.boxShadow='0 2px 4px rgba(0,0,0,0.15)';"
-              onmouseout="this.style.background='#ef4444';this.style.transform='translateY(0)';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.1)';"
-              onclick="deleteAdmin(${admin.id}, '${admin.username}')"
-              title="Delete admin account permanently">
-              Delete
-            </button>
-          </div>
-        </td>
-      </tr>
-    `).join('');
-  } catch(e) { 
-    toast(e.message,'error'); 
-  }
-}
-
-// Create admin account
-document.getElementById('createAdminForm')?.addEventListener('submit', async function(e) {
-  e.preventDefault();
-
-  const fullName = document.getElementById('ca-full-name').value.trim();
-  const email    = document.getElementById('ca-email').value.trim();
-  const password = document.getElementById('ca-password').value;
-
-  if (!fullName || !email || !password) {
-    toast('Please fill all fields', 'error');
-    return;
-  }
-
-  // Generate username from email (part before @), preserve dots
-  const username = email.split('@')[0].toLowerCase();
-
-  try {
-    await api.post('/admin/admins', {
-      username,
-      full_name: fullName,
-      email,
-      password,
-      require_password_change: false
-    });
-
-    toast(`Admin account created successfully for ${fullName}.`, 'success');
-    closeModal('createAdminModal');
-    document.getElementById('createAdminForm').reset();
-    loadAdminMgmt();
-  } catch(e) {
-    toast(e.message, 'error');
-  }
-});
-
-async function toggleAdmin(adminId, username, activate) {
-  const action = activate ? 'activate' : 'deactivate';
-  const message = activate 
-    ? `Are you sure you want to activate admin account "${username}"?\n\nThis will allow them to log into the admin dashboard.`
-    : `Are you sure you want to deactivate admin account "${username}"?\n\nThis will prevent them from logging into the admin dashboard.`;
-  
-  if (!confirm(message)) {
-    return;
-  }
-  
-  try {
-    if (activate) {
-      // Call activate endpoint
-      await api.put(`/admin/admins/${adminId}/activate`);
-      toast(`Admin account "${username}" activated successfully`, 'success');
-    } else {
-      // Call deactivate endpoint
-      await api.delete(`/admin/admins/${adminId}`);
-      toast('Admin account deactivated successfully');
-    }
-    loadAdminMgmt(); // Reload list
-  } catch(e) {
-    toast(e.message, 'error');
-  }
-}
-
-// Keep old function for backwards compatibility
-async function deactivateAdmin(adminId, username) {
-  return toggleAdmin(adminId, username, false);
-}
-
-// Delete admin account permanently
-async function deleteAdmin(adminId, username) {
-  const message = `[!] WARNING: Permanent Deletion\n\nAre you sure you want to permanently delete admin account "${username}"?\n\nThis action CANNOT be undone. The admin account will be completely removed from the system.\n\nType "DELETE" to confirm:`;
-  
-  const confirmation = prompt(message);
-  
-  if (confirmation !== 'DELETE') {
-    if (confirmation !== null) {
-      toast('Deletion cancelled - confirmation text did not match', 'info');
-    }
-    return;
-  }
-  
-  try {
-    await api.delete(`/admin/admins/${adminId}/permanent`);
-    toast(`Admin account "${username}" has been permanently deleted`, 'success');
-    loadAdminMgmt(); // Reload list
-  } catch(e) {
-    toast(e.message, 'error');
-  }
-}
 </script>
 </body>
 </html>
