@@ -25,3 +25,4 @@ Thumbs.db
 
 # Next.js build output
 .next/
+out/

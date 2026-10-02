@@ -321,6 +321,21 @@ app.use('/api/contact',       contactRoutes);
 app.use('/api/cron',          cronRoutes);
 
 // Move static file serving after API routes
+
+// ── Next.js static export ─────────────────────────────────────────────────────
+// 'next build' with output:'export' generates a fully static site in out/.
+// Serve it FIRST so /assets, /_next/, etc. are resolved before route handlers.
+const NEXT_OUT = path.join(__dirname, 'out');
+if (fs.existsSync(NEXT_OUT)) {
+  app.use(express.static(NEXT_OUT, {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html')) {
+        res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      }
+    },
+  }));
+}
+
 app.use('/js', express.static(path.join(__dirname, 'public/js'), {
   setHeaders: (res, filePath) => {
     res.set('Content-Type', 'application/javascript');
@@ -545,6 +560,26 @@ app.get('/benefits.html',  (req, res) => res.redirect(301, '/benefits'));
 app.get('/apply.html',     (req, res) => res.redirect(301, '/apply'));
 app.get('/faq.html',       (req, res) => res.redirect(301, '/faq'));
 app.get('/enquiries.html', (req, res) => res.redirect(301, '/enquiries'));
+
+// ── Next.js static export catch-all ──────────────────────────────────────────
+// For routes owned by Next.js, serve the corresponding out/*.html file.
+// This handles /about, /benefits, /faq, /apply, /enquiries, / etc.
+const NEXT_ROUTES = ['/', '/about', '/benefits', '/faq', '/apply', '/enquiries',
+  '/privacy-policy', '/terms-and-conditions', '/cookie-policy'];
+
+NEXT_ROUTES.forEach(route => {
+  app.get(route, (req, res, next) => {
+    if (!fs.existsSync(NEXT_OUT)) return next();
+    const htmlFile = route === '/'
+      ? path.join(NEXT_OUT, 'index.html')
+      : path.join(NEXT_OUT, route.slice(1), 'index.html');
+    if (fs.existsSync(htmlFile)) {
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      return res.sendFile(htmlFile);
+    }
+    next();
+  });
+});
 
 app.get('/resources.html', (req, res) => {
   res.redirect(301, '/resources');

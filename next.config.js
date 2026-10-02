@@ -2,25 +2,25 @@ const path = require('path');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Resolve @/ to the repo root so imports like @/src/lib/api work
+  // Export as fully static files into the 'out/' directory.
+  // Express serves these files at runtime — no Next.js server needed.
+  // All pages in this project are static or use client-side data fetching,
+  // so a static export is the right fit.
+  output: 'export',
+  distDir: 'out',
+
+  // Resolve @/ to the repo root
   webpack(config) {
     config.resolve.alias['@'] = path.resolve(__dirname);
     return config;
   },
 
-  // During development, proxy /api/* to the Express server on port 3000
-  async rewrites() {
-    if (process.env.NODE_ENV !== 'development') return [];
-    return [
-      {
-        source: '/api/:path*',
-        destination: 'http://localhost:3000/api/:path*',
-      },
-    ];
-  },
+  // During development, /api/* is proxied via the dev server manually.
+  // No rewrites needed — static export ignores them anyway.
 
   images: {
-    domains: ['rmustaffwelfarefund.com', 'www.rmustaffwelfarefund.com'],
+    // Static export requires unoptimized images (no Next.js image server)
+    unoptimized: true,
   },
 };
 
