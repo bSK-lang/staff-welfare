@@ -39,7 +39,7 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <ToastProvider>
-            <BrowserRouter>
+            <BrowserRouter basename="/app">
               <Routes>
                 {/* Admin login — public */}
                 <Route path="/admin/login" element={<AdminLogin />} />

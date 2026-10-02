@@ -323,15 +323,21 @@ app.use('/api/migrations',    migrationsRoutes);
 app.use('/api/contact',       contactRoutes);
 app.use('/api/cron',          cronRoutes);
 
-// Move static file serving after API routes
-
-// ── React client build — serve FIRST so /assets/* files are found ────────────
-// This MUST be before the explicit /admin route handlers so that
-// /assets/index-xxx.js and /assets/index-xxx.css are served correctly.
+// ── React client build — scoped under /app/ ───────────────────────────────────
+// Vite builds with base:'/app/' so all assets are at /app/assets/...
+// This MUST be registered before any other route handlers.
 const REACT_DIST = path.join(__dirname, 'client', 'dist');
 if (fs.existsSync(REACT_DIST)) {
-  app.use(express.static(REACT_DIST));
+  // Serve static assets: /app/assets/index-xxx.js etc.
+  app.use('/app', express.static(REACT_DIST));
+
+  // Any /app/* path that isn't a static file → serve index.html (SPA routing)
+  app.get('/app/*', (req, res) => {
+    res.sendFile(path.join(REACT_DIST, 'index.html'));
+  });
 }
+
+// Move static file serving after API routes
 
 app.use('/js', express.static(path.join(__dirname, 'public/js'), {
   setHeaders: (res, filePath) => {

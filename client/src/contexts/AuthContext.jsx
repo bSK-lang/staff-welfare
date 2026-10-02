@@ -30,7 +30,7 @@ export function AuthProvider({ children }) {
     try { await api.post('/auth/logout'); } catch { /* ignore */ }
     clearSession();
     setUser(null);
-    window.location.href = '/admin/login';
+    window.location.replace('/app/admin/login');
   }
 
   const isAdmin = user?.type === 'admin' || user?.role === 'admin';

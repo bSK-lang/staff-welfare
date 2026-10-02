@@ -35,7 +35,7 @@ async function apiFetch(path, options = {}) {
 
   if (res.status === 401) {
     clearSession();
-    window.location.href = '/admin/login';
+    window.location.replace('/app/admin/login');
     return;
   }
 
@@ -43,12 +43,12 @@ async function apiFetch(path, options = {}) {
   try { data = await res.json(); } catch { data = {}; }
 
   if (res.status === 403 && data.must_change_password) {
-    window.location.href = '/change-password';
+    window.location.replace('/change-password');
     return;
   }
   if (res.status === 403) {
     clearSession();
-    window.location.href = '/admin/login';
+    window.location.replace('/app/admin/login');
     return;
   }
 
