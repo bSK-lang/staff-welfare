@@ -129,6 +129,7 @@ const loanRepaymentSchema = z.object({
 });
 
 const loanEditSchema = z.object({
+  category_id:       z.coerce.number().int().min(1).optional(),
   amount_disbursed:  z.coerce.number().min(0.01),
   interest_rate:     z.coerce.number().min(0).max(100),
   loan_term_months:  z.coerce.number().int().min(1).max(360),

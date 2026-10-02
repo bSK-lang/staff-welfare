@@ -451,7 +451,7 @@ router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamS
 router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(loanEditSchema), async (req, res) => {
   const db = getDb();
   const loanId = parseInt(req.params.id);
-  const { amount_disbursed, interest_rate, loan_term_months, disbursement_date } = req.body;
+  const { amount_disbursed, interest_rate, loan_term_months, disbursement_date, category_id } = req.body;
 
   try {
     const loan = await db.prepare('SELECT * FROM loans WHERE id = ?').get(loanId);
@@ -460,6 +460,7 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
     const ratePercent = parseFloat(interest_rate) < 1 ? parseFloat(interest_rate) * 100 : parseFloat(interest_rate);
     const amount_received = parseFloat(amount_disbursed) * (1 + ratePercent / 100);
     const finalDisbDate = disbursement_date || loan.disbursement_date || new Date().toISOString().split('T')[0];
+    const finalCategoryId = category_id || loan.category_id;
 
     await db.prepare(
       `UPDATE loans
@@ -468,9 +469,10 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
            loan_term_months  = ?,
            amount_received   = ?,
            disbursement_date = ?,
+           category_id       = ?,
            updated_at        = CURRENT_TIMESTAMP
        WHERE id = ?`
-    ).run(parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, finalDisbDate, loanId);
+    ).run(parseFloat(amount_disbursed), parseFloat(interest_rate), parseInt(loan_term_months), amount_received, finalDisbDate, finalCategoryId, loanId);
 
     res.json({ message: 'Loan updated successfully', amount_received });
   } catch (err) {
