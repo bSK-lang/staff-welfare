@@ -116,10 +116,16 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
     // Calculate loan balance for each loan
     const enrichedLoans = loans.map(loan => {
       const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
-      const rate = loan.interest_rate || 0;
-      const ratePercent = rate < 1 ? rate * 100 : rate;
-      const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
-      const loanBalance = Math.max(0, totalOwed - rep.recovered);
+
+      // Rejected/pending loans carry no balance
+      const loanBalance = (loan.status === 'rejected' || loan.status === 'pending')
+        ? 0
+        : (() => {
+            const rate = loan.interest_rate || 0;
+            const ratePercent = rate < 1 ? rate * 100 : rate;
+            const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
+            return Math.max(0, totalOwed - rep.recovered);
+          })();
       
       // Build staff name from available fields
       let staffName = 'N/A';
@@ -192,20 +198,32 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     // Compute live balance for each loan using new formula
     const enriched = loans.map(loan => {
       const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
+      const totalRecovered = parseFloat(rep.recovered) || 0;
+      const totalRefunded  = parseFloat(rep.refunded)  || 0;
+
+      // Rejected/pending loans have no balance
+      if (loan.status === 'rejected' || loan.status === 'pending') {
+        return {
+          ...loan,
+          total_recovered: totalRecovered,
+          total_refunded:  totalRefunded,
+          loan_balance: 0,
+          old_loan_balance: 0,
+        };
+      }
+
       // New formula: loan_balance = loan_disbursed * (1 + (interest_rate)/100)
       // Handle both old decimal format (0.10) and new whole number format (10)
       // If rate is less than 1, assume it's old decimal format, otherwise it's percentage
       const rate = loan.interest_rate || 0;
       const ratePercent = rate < 1 ? rate * 100 : rate;
       const newLoanBalance = loan.amount_disbursed * (1 + ratePercent / 100);
-      
-      const totalRecovered = parseFloat(rep.recovered) || 0;
-      const totalRefunded  = parseFloat(rep.refunded)  || 0;
+
       return {
         ...loan,
         total_recovered: totalRecovered,
         total_refunded:  totalRefunded,
-        loan_balance: Math.max(0, newLoanBalance),
+        loan_balance: Math.max(0, newLoanBalance - totalRecovered),
         old_loan_balance: Math.max(0, parseFloat(loan.amount_received) - totalRecovered),
       };
     });
