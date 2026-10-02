@@ -462,7 +462,11 @@
               </div>
               <div class="form-group">
                 <label>Category *</label>
-                <select class="form-control" id="loan-cat" required></select>
+                <select class="form-control" id="loan-cat" required onchange="handleAdminCategoryChange(this)"></select>
+                <div id="admin-group-subcategory-display" style="display:none;margin-top:8px;padding:8px 12px;background:#f0f8ff;border:1px solid #0077be;border-radius:6px;font-size:13px;">
+                  <strong>Group Type:</strong> <span id="admin-selected-subcategory" style="color:#0077be;"></span>
+                  <button type="button" onclick="openAdminGroupSubcategoryModal()" style="margin-left:8px;background:none;border:none;color:#0077be;cursor:pointer;font-size:12px;text-decoration:underline;">Change</button>
+                </div>
               </div>
               <div class="form-group">
                 <label>Amount Disbursed *</label>
@@ -2062,8 +2066,13 @@ async function loadLoanCategories() {
       ['Emergency', 'Long Term', 'Vehicle', 'Construction', 'Group', 'Education Support', 'Funeral Support', 'Other'].includes(c.name)
     );
     
-    const opts = mainCategories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    const opts = mainCategories.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('');
     document.getElementById('loan-cat').innerHTML = '<option value="">Select category</option>' + opts;
+    
+    // Store group sub-categories for the modal
+    window.adminGroupSubcategories = loanCategories.filter(cat =>
+      ['Xmas', 'Easter', 'Chairman', 'Other'].includes(cat.name)
+    );
   } catch(e) { toast(e.message,'error'); }
 }
 
@@ -3802,15 +3811,103 @@ async function deleteLoan(loanId, staffName) {
   }
 }
 
+// ── Group loan sub-category modal (admin) ────────────────────────────────────
+let selectedAdminGroupSubcategory = null;
+
+function handleAdminCategoryChange(select) {
+  const catName = select.options[select.selectedIndex]?.getAttribute('data-name');
+  if (catName === 'Group') {
+    openAdminGroupSubcategoryModal();
+  } else {
+    selectedAdminGroupSubcategory = null;
+    document.getElementById('admin-group-subcategory-display').style.display = 'none';
+  }
+}
+
+function openAdminGroupSubcategoryModal() {
+  const subcategories = window.adminGroupSubcategories || [];
+
+  // Remove stale instance
+  const old = document.getElementById('admin-subcat-overlay');
+  if (old) old.remove();
+
+  let optionsHtml = '';
+  if (subcategories.length === 0) {
+    optionsHtml = '<p style="color:#6c757d;text-align:center;padding:16px;">No group sub-categories found.</p>';
+  } else {
+    subcategories.forEach(cat => {
+      optionsHtml += `
+        <button type="button"
+          onclick="selectAdminGroupSubcategory(${cat.id}, '${cat.name}')"
+          style="width:100%;padding:14px;text-align:left;border:2px solid #dee2e6;background:white;
+                 border-radius:8px;cursor:pointer;margin-bottom:10px;transition:all 0.2s;"
+          onmouseover="this.style.borderColor='#0077be';this.style.background='#f0f8ff'"
+          onmouseout="this.style.borderColor='#dee2e6';this.style.background='white'">
+          <strong style="display:block;font-size:15px;color:#212529;">${cat.name}</strong>
+          <small style="color:#6c757d;">Group loan – ${cat.name} type</small>
+        </button>`;
+    });
+  }
+
+  const overlay = document.createElement('div');
+  overlay.id = 'admin-subcat-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:10002;display:flex;align-items:center;justify-content:center;';
+  overlay.innerHTML = `
+    <div style="background:white;border-radius:12px;padding:24px;max-width:460px;width:90%;
+                max-height:80vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,0.2);">
+      <h3 style="margin:0 0 8px;font-size:17px;color:#1e293b;">Select Group Type</h3>
+      <p style="color:#6c757d;font-size:14px;margin-bottom:20px;">Choose the specific group category for this loan:</p>
+      ${optionsHtml}
+      <div style="text-align:right;margin-top:8px;">
+        <button type="button" onclick="closeAdminSubcategoryModal()"
+          style="padding:8px 20px;border:1px solid #dee2e6;background:#f8f9fa;border-radius:6px;
+                 cursor:pointer;font-size:14px;">Cancel</button>
+      </div>
+    </div>`;
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeAdminSubcategoryModal(); });
+  document.body.appendChild(overlay);
+}
+
+function selectAdminGroupSubcategory(categoryId, categoryName) {
+  selectedAdminGroupSubcategory = { id: categoryId, name: categoryName };
+  document.getElementById('admin-selected-subcategory').textContent = categoryName;
+  document.getElementById('admin-group-subcategory-display').style.display = 'block';
+  closeAdminSubcategoryModal();
+}
+
+function closeAdminSubcategoryModal() {
+  const overlay = document.getElementById('admin-subcat-overlay');
+  if (overlay) overlay.remove();
+  // If cancelled without selecting, reset the category select
+  if (!selectedAdminGroupSubcategory) {
+    document.getElementById('loan-cat').value = '';
+  }
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 async function disburseLoan(e) {
   e.preventDefault();
   const loanMonth = document.getElementById('loan-month').value;
   if (!loanMonth) { toast('Please select a disbursement month', 'warning'); return; }
-  // Convert YYYY-MM to YYYY-MM-01 for disbursement_date
   const disbursementDate = loanMonth + '-01';
+
+  const catSelect = document.getElementById('loan-cat');
+  const catName = catSelect.options[catSelect.selectedIndex]?.getAttribute('data-name');
+
+  // If Group selected, must have chosen a sub-category
+  let categoryId = parseInt(catSelect.value);
+  if (catName === 'Group') {
+    if (!selectedAdminGroupSubcategory) {
+      toast('Please select a group type (Xmas, Easter, Chairman, or Other)', 'warning');
+      openAdminGroupSubcategoryModal();
+      return;
+    }
+    categoryId = selectedAdminGroupSubcategory.id;
+  }
+
   const data = {
     user_id:           parseInt(document.getElementById('loan-staff').value),
-    category_id:       parseInt(document.getElementById('loan-cat').value),
+    category_id:       categoryId,
     amount_disbursed:  parseFloat(document.getElementById('loan-amt').value),
     interest_rate:     parseFloat(document.getElementById('loan-rate').value),
     loan_term_months:  parseInt(document.getElementById('loan-term').value),
@@ -3825,6 +3922,8 @@ async function disburseLoan(e) {
     toast('Loan disbursed successfully');
     document.getElementById('loanForm').reset();
     document.getElementById('loan-staff-search').value = '';
+    selectedAdminGroupSubcategory = null;
+    document.getElementById('admin-group-subcategory-display').style.display = 'none';
     // Reset month to current month after submit
     document.getElementById('loan-month').value = new Date().toISOString().slice(0,7);
     loadDashboard();
