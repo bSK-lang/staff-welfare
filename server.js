@@ -413,24 +413,33 @@ app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
-// ── Admin dashboard — served by React (Vite build) ───────────────────────────
-// All /admin/* paths (except /api/*) are handled by the React SPA.
-// In development, Vite runs on port 5173 and handles these directly.
-// In production, client/dist is built and served below.
-function serveReactAdmin(req, res) {
+// ── Admin dashboard — temporarily back to stable admin.html ──────────────────
+// React admin is being developed; revert to working HTML version while fixed.
+const adminCSP = "default-src 'self'; " +
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; " +
+  "script-src-elem 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
+  "script-src-attr 'unsafe-inline'; " +
+  "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; " +
+  "font-src 'self' https://cdnjs.cloudflare.com; " +
+  "img-src 'self' data: https://cdnjs.cloudflare.com; " +
+  "connect-src 'self' https://cdnjs.cloudflare.com; " +
+  "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';";
+
+function serveAdminHtml(req, res) {
   res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-  const reactIndex = path.join(__dirname, 'client', 'dist', 'index.html');
-  if (fs.existsSync(reactIndex)) {
-    return res.sendFile(reactIndex);
-  }
-  // Fallback to old admin HTML if React hasn't been built yet
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  res.setHeader('Content-Security-Policy', adminCSP);
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 }
 
-app.get('/admin',        serveReactAdmin);
-app.get('/admin/',       serveReactAdmin);
-app.get('/admin/login',  serveReactAdmin);
+app.get('/admin',        serveAdminHtml);
+app.get('/admin/',       serveAdminHtml);
 app.get('/admin/simple', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin-simple.html')));
+
+app.get('/admin/login', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin', 'login.html'));
+});
 
 app.get('/staff', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'staff.html'));
@@ -510,18 +519,9 @@ app.get('*', (req, res) => {
     return res.status(404).json({ error: 'Not found', path: req.path });
   }
 
-  // Admin sub-routes (e.g. /admin/staff, /admin/loans) → React SPA
+  // Admin sub-routes not explicitly handled → serve old admin.html (React not ready yet)
   if (req.path.startsWith('/admin')) {
-    const reactIndex = path.join(REACT_DIST, 'index.html');
-    if (fs.existsSync(reactIndex)) return res.sendFile(reactIndex);
     return res.sendFile(path.join(__dirname, 'public', 'admin.html'));
-  }
-
-  // In production try to serve the React app first, then fall back to the
-  // legacy public/index.html for the existing landing page.
-  const reactIndex = path.join(REACT_DIST, 'index.html');
-  if (process.env.NODE_ENV === 'production' && fs.existsSync(reactIndex)) {
-    return res.sendFile(reactIndex);
   }
 
   console.log('📍 Fallback route serving index.html for:', req.path);
