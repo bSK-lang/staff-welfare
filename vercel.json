@@ -1,11 +1,20 @@
 ﻿{
   "version": 2,
-  "buildCommand": "next build",
-  "outputDirectory": ".next",
   "builds": [
     {
       "src": "server.js",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "routes/**",
+          "middleware/**",
+          "database/**",
+          "services/**",
+          "schemas/**",
+          "public/**",
+          "out/**"
+        ]
+      }
     }
   ],
   "routes": [
