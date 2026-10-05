@@ -443,7 +443,9 @@
       <!-- -- LOANS MANAGEMENT -- -->
       <div class="section" id="sec-loans-mgmt" style="width: 100% !important;">
 
-        <div class="card">
+        <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+
+        <div class="card" style="flex:1;min-width:320px;">
           <div class="card-header">
             <span class="card-title">Record Loan Disbursed</span>
           </div>
@@ -493,7 +495,7 @@
           </form>
         </div>
 
-        <div class="card">
+        <div class="card" style="flex:1;min-width:320px;">
           <div class="card-header"><span class="card-title">Record Loan Repayment</span></div>
           <form id="repayForm" onsubmit="recordRepayment(event)">
             <div class="form-grid">
@@ -538,6 +540,8 @@
             </div>
           </form>
         </div>
+
+        </div><!-- end side-by-side flex wrapper -->
 
         <div class="card">
           <div class="card-header">
