@@ -83,7 +83,7 @@
         
         if (!data || !data.token || !data.user) {
           console.error('Invalid response structure:', data);
-          throw new Error('Invalid response from server');
+          throw new Error('Kindly check your login details');
         }
         
         setSession(data);
