@@ -389,7 +389,7 @@
           <form id="mcForm" onsubmit="addContribution(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label>Staff Member *</label>
+                <label>Staff Member</label>
                 <div class="searchable-select" id="mc-staff-wrapper">
                   <input 
                     type="text" 
@@ -403,16 +403,16 @@
                 </div>
               </div>
               <div class="form-group">
-                <label>Month (YYYY-MM) *</label>
+                <label>Month (YYYY-MM)</label>
                 <input type="text" class="form-control" id="mc-month" required placeholder="e.g., 2026-09" pattern="\d{4}-\d{2}" title="Format: YYYY-MM (e.g., 2026-09)"/>
               </div>
               <div class="form-group">
-                <label>Amount *</label>
+                <label>Amount</label>
                 <input type="number" class="form-control" id="mc-amount" min="0.01" step="0.01" required/>
               </div>
             </div>
             <div class="form-group" style="margin-top:12px">
-              <label>Notes</label>
+              <label>Notes <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
               <input type="text" class="form-control" id="mc-notes" placeholder="Optional notes"/>
             </div>
             <div style="margin-top:16px">
@@ -452,7 +452,7 @@
           <form id="loanForm" onsubmit="disburseLoan(event)">
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:12px;">
               <div class="form-group">
-                <label>Staff Member *</label>
+                <label>Staff Member</label>
                 <div class="searchable-select" id="loan-staff-wrapper">
                   <input type="text" class="form-control searchable-select-input" id="loan-staff-search" placeholder="Search by name or welfare ID..." autocomplete="off"/>
                   <input type="hidden" id="loan-staff" required />
@@ -460,7 +460,7 @@
                 </div>
               </div>
               <div class="form-group">
-                <label>Category *</label>
+                <label>Category</label>
                 <select class="form-control" id="loan-cat" required onchange="handleAdminCategoryChange(this)"></select>
                 <div id="admin-group-subcategory-display" style="display:none;margin-top:8px;padding:8px 12px;background:#f0f8ff;border:1px solid #0077be;border-radius:6px;font-size:13px;">
                   <strong>Group Type:</strong> <span id="admin-selected-subcategory" style="color:#0077be;"></span>
@@ -468,24 +468,24 @@
                 </div>
               </div>
               <div class="form-group">
-                <label>Amount Disbursed *</label>
+                <label>Amount Disbursed</label>
                 <input type="number" class="form-control" id="loan-amt" min="0.01" step="0.01" required/>
               </div>
               <div class="form-group">
-                <label>Interest Rate (%) *</label>
+                <label>Interest Rate (%)</label>
                 <input type="number" class="form-control" id="loan-rate" min="0" max="100" step="0.1" placeholder="e.g. 10 for 10%" required/>
               </div>
               <div class="form-group">
-                <label>Loan Term (months) *</label>
+                <label>Loan Term (months)</label>
                 <input type="number" class="form-control" id="loan-term" min="1" value="12" required/>
               </div>
               <div class="form-group">
-                <label>Disbursement Month *</label>
+                <label>Disbursement Month</label>
                 <input type="month" class="form-control" id="loan-month" required/>
               </div>
             </div>
             <div class="form-group" style="max-width:400px;">
-              <label>Notes</label>
+              <label>Notes <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
               <input type="text" class="form-control" id="loan-notes" placeholder="Optional notes"/>
             </div>
             <div style="margin-top:16px">
@@ -499,7 +499,7 @@
           <form id="repayForm" onsubmit="recordRepayment(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label>Staff Member *</label>
+                <label>Staff Member</label>
                 <div class="searchable-select" id="repay-staff-wrapper">
                   <input
                     type="text"
@@ -513,24 +513,24 @@
                 </div>
               </div>
               <div class="form-group">
-                <label>Active Loan *</label>
+                <label>Active Loan</label>
                 <select class="form-control" id="repay-loan" required>
                   <option value="">Select loan</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Amount *</label>
+                <label>Amount</label>
                 <input type="number" class="form-control" id="repay-amt" min="0.01" step="0.01" required/>
               </div>
               <div class="form-group">
-                <label>Type *</label>
+                <label>Type</label>
                 <select class="form-control" id="repay-type" required>
                   <option value="recovery">Recovery (Repayment)</option>
                   <option value="refund">Refund</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Month (YYYY-MM) *</label>
+                <label>Month (YYYY-MM)</label>
                 <input type="text" class="form-control" id="repay-month" required placeholder="e.g., 2026-09" pattern="\d{4}-\d{2}" title="Format: YYYY-MM (e.g., 2026-09)"/>
               </div>
             </div>
@@ -646,7 +646,7 @@
           <form id="benefitForm" onsubmit="recordBenefit(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label>Staff Member *</label>
+                <label>Staff Member</label>
                 <div class="searchable-select" id="ben-staff-wrapper">
                   <input type="text" class="form-control searchable-select-input" id="ben-staff-search"
                     placeholder="Search by name or welfare ID..." autocomplete="off"/>
@@ -655,16 +655,16 @@
                 </div>
               </div>
               <div class="form-group">
-                <label>Month (YYYY-MM) *</label>
+                <label>Month (YYYY-MM)</label>
                 <input type="text" class="form-control" id="ben-month" required placeholder="e.g., 2026-09" pattern="\d{4}-\d{2}" title="Format: YYYY-MM (e.g., 2026-09)"/>
               </div>
               <div class="form-group">
-                <label>Amount *</label>
+                <label>Amount</label>
                 <input type="number" class="form-control" id="ben-amount" min="0.01" step="0.01" required/>
               </div>
             </div>
             <div class="form-group" style="margin-top:12px">
-              <label>Notes</label>
+              <label>Notes <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
               <input type="text" class="form-control" id="ben-notes" placeholder="Optional notes"/>
             </div>
             <div style="margin-top:16px">
@@ -726,7 +726,7 @@
           <form id="overheadForm" onsubmit="recordOverhead(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label>Staff Member *</label>
+                <label>Staff Member</label>
                 <div class="searchable-select" id="oh-staff-wrapper">
                   <input type="text" class="form-control searchable-select-input" id="oh-staff-search"
                     placeholder="Search by name or welfare ID..." autocomplete="off"/>
@@ -735,14 +735,14 @@
                 </div>
               </div>
               <div class="form-group">
-                <label>Scope *</label>
+                <label>Scope</label>
                 <select class="form-control" id="oh-scope" required>
                   <option value="individual">Individual</option>
                   <option value="group">Group</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Type *</label>
+                <label>Type</label>
                 <select class="form-control" id="oh-type" required>
                   <option value="purchases">Purchases</option>
                   <option value="donations">Donations</option>
@@ -750,16 +750,16 @@
                 </select>
               </div>
               <div class="form-group">
-                <label>Amount *</label>
+                <label>Amount</label>
                 <input type="number" class="form-control" id="oh-amount" min="0.01" step="0.01" required/>
               </div>
               <div class="form-group">
-                <label>Month (YYYY-MM) *</label>
+                <label>Month (YYYY-MM)</label>
                 <input type="text" class="form-control" id="oh-month" required placeholder="e.g., 2026-09" pattern="\d{4}-\d{2}" title="Format: YYYY-MM (e.g., 2026-09)"/>
               </div>
             </div>
             <div class="form-group" style="margin-top:12px">
-              <label>Description</label>
+              <label>Description <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
               <input type="text" class="form-control" id="oh-desc" placeholder="Optional description"/>
             </div>
             <div style="margin-top:16px">
@@ -942,24 +942,24 @@
             
             <form id="adminProfileForm" onsubmit="updateAdminProfile(event)">
               <div class="form-group" style="margin-bottom:16px">
-                <label>New Email (optional)</label>
+                <label>New Email <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
                 <input type="email" class="form-control" id="admin-new-email" placeholder="Leave blank to keep current"/>
                 <small style="color:var(--text-muted);font-size:11px">Enter a new email to change your login email</small>
               </div>
               
               <div class="form-group" style="margin-bottom:16px">
-                <label>Current Password *</label>
+                <label>Current Password</label>
                 <input type="password" class="form-control" id="admin-current-password" placeholder="Required to confirm changes"/>
               </div>
               
               <div class="form-group" style="margin-bottom:16px">
-                <label>New Password (optional)</label>
+                <label>New Password <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
                 <input type="password" class="form-control" id="admin-new-password" placeholder="Leave blank to keep current" minlength="6"/>
                 <small style="color:var(--text-muted);font-size:11px">Minimum 6 characters</small>
               </div>
               
               <div class="form-group" style="margin-bottom:20px">
-                <label>Confirm New Password</label>
+                <label>Confirm New Password <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
                 <input type="password" class="form-control" id="admin-confirm-password" placeholder="Only if changing password" minlength="6"/>
               </div>
               
@@ -1000,7 +1000,7 @@
                 <code id="mfa-secret-text" style="display:block;word-break:break-all;font-size:13px;padding:10px;background:var(--bg);border-radius:6px;margin-top:8px;"></code>
               </details>
               <div class="form-group" style="margin-bottom:16px;">
-                <label style="font-size:13px;font-weight:600;">Verification Code *</label>
+                <label style="font-size:13px;font-weight:600;">Verification Code</label>
                 <input type="text" id="mfa-verify-input" class="form-control"
                        placeholder="Enter 6-digit code from your app"
                        maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
@@ -1019,7 +1019,7 @@
                 Enter your current password to confirm disabling two-factor authentication.
               </p>
               <div class="form-group" style="margin-bottom:16px;">
-                <label style="font-size:13px;font-weight:600;">Current Password *</label>
+                <label style="font-size:13px;font-weight:600;">Current Password</label>
                 <input type="password" id="mfa-disable-password" class="form-control" placeholder="Your admin password">
               </div>
               <div style="display:flex;gap:10px;">
@@ -1050,23 +1050,23 @@
       <form id="createStaffForm">
         <div class="form-grid">
           <div class="form-group">
-            <label>Welfare ID *</label>
+            <label>Welfare ID</label>
             <input type="text" class="form-control" id="cs-staffno" required/>
           </div>
           <div class="form-group">
-            <label>Staff ID</label>
+            <label>Staff ID <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
             <input type="text" class="form-control" id="cs-school-id" placeholder="School identification number"/>
           </div>
           <div class="form-group">
-            <label>Email *</label>
+            <label>Email</label>
             <input type="text" class="form-control" id="cs-email" required placeholder="example@email.com"/>
           </div>
           <div class="form-group">
-            <label>Other Names *</label>
+            <label>Other Names</label>
             <input type="text" class="form-control" id="cs-fname" required/>
           </div>
           <div class="form-group">
-            <label>Surname *</label>
+            <label>Surname</label>
             <input type="text" class="form-control" id="cs-sname" required/>
           </div>
           <div class="form-group">
@@ -1074,11 +1074,11 @@
             <input type="tel" class="form-control" id="cs-phone" data-type="phone" value="+233 "/>
           </div>
           <div class="form-group">
-            <label>Monthly Contribution (GHS) *</label>
+            <label>Monthly Contribution (GHS)</label>
             <input type="number" class="form-control" id="cs-contribution" min="0" step="0.01" placeholder="e.g. 500.00" required/>
           </div>
           <div class="form-group">
-            <label>Deduction Start Month *</label>
+            <label>Deduction Start Month</label>
             <input type="month" class="form-control" id="cs-start-month" required/>
           </div>
         </div>
@@ -1114,7 +1114,7 @@
         Reset password for: <strong id="resetPw-name"></strong>
       </p>
       <div class="form-group">
-        <label>New Password *</label>
+        <label>New Password</label>
         <input type="password" class="form-control" id="resetPw-password" minlength="6" required/>
       </div>
     </div>
@@ -1137,23 +1137,23 @@
         <input type="hidden" id="es-id"/>
         <div class="form-grid">
           <div class="form-group">
-            <label>Welfare ID *</label>
+            <label>Welfare ID</label>
             <input type="text" class="form-control" id="es-staffno" required/>
           </div>
           <div class="form-group">
-            <label>Staff ID</label>
+            <label>Staff ID <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
             <input type="text" class="form-control" id="es-school-id" placeholder="School identification number"/>
           </div>
           <div class="form-group">
-            <label>Email *</label>
+            <label>Email</label>
             <input type="text" class="form-control" id="es-email" required placeholder="example@email.com"/>
           </div>
           <div class="form-group">
-            <label>Other Names *</label>
+            <label>Other Names</label>
             <input type="text" class="form-control" id="es-fname" required/>
           </div>
           <div class="form-group">
-            <label>Surname *</label>
+            <label>Surname</label>
             <input type="text" class="form-control" id="es-sname" required/>
           </div>
           <div class="form-group">
@@ -1202,7 +1202,7 @@
             <div class="form-control-static" id="sd-view-staffno"></div>
           </div>
           <div class="form-group">
-            <label>Staff ID</label>
+            <label>Staff ID <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
             <div class="form-control-static" id="sd-view-school-id"></div>
           </div>
           <div class="form-group">
@@ -1252,23 +1252,23 @@
       <div id="sd-edit-mode" style="display:none;">
         <div class="form-grid">
           <div class="form-group">
-            <label>Welfare ID *</label>
+            <label>Welfare ID</label>
             <input type="text" class="form-control" id="sd-edit-staffno" required/>
           </div>
           <div class="form-group">
-            <label>Staff ID</label>
+            <label>Staff ID <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
             <input type="text" class="form-control" id="sd-edit-school-id"/>
           </div>
           <div class="form-group">
-            <label>Email Address *</label>
+            <label>Email Address</label>
             <input type="email" class="form-control" id="sd-edit-email" required/>
           </div>
           <div class="form-group">
-            <label>Surname *</label>
+            <label>Surname</label>
             <input type="text" class="form-control" id="sd-edit-surname" required/>
           </div>
           <div class="form-group">
-            <label>Other Names *</label>
+            <label>Other Names</label>
             <input type="text" class="form-control" id="sd-edit-other-names" required/>
           </div>
           <div class="form-group">
@@ -2150,7 +2150,7 @@ async function openLoanApprovalModal(button) {
       </div>
       
       <div class="form-group">
-        <label><strong>Interest Rate (%) *</strong></label>
+        <label><strong>Interest Rate (%)</strong></label>
         <input type="number" class="form-control" id="approval-interest-rate" 
           min="0" max="100" step="0.1" required
           oninput="calculateLoanRepayment(${amountDisbursed}, ${termMonths})"
@@ -3564,18 +3564,18 @@ function openEditRepaymentModal(id, amount, type, month, staffName) {
       <p style="margin:0 0 24px;font-size:13px;color:#64748b;">${escapeHtml(staffName)}</p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
         <div class="form-group">
-          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Amount (GHC) *</label>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Amount (GHC)</label>
           <input type="number" id="erp-amount" class="form-control" min="0.01" step="0.01" value="${parseFloat(amount).toFixed(2)}" required>
         </div>
         <div class="form-group">
-          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Type *</label>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Type</label>
           <select id="erp-type" class="form-control">
             <option value="recovery" ${type==='recovery'?'selected':''}>Recovery</option>
             <option value="refund"   ${type==='refund'  ?'selected':''}>Refund</option>
           </select>
         </div>
         <div class="form-group" style="grid-column:1/-1;">
-          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Month (YYYY-MM) *</label>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Month (YYYY-MM)</label>
           <input type="month" id="erp-month" class="form-control" value="${month}" required>
         </div>
       </div>
@@ -3684,29 +3684,29 @@ async function openEditLoanModal(loanId, amount, rate, term, staffName, disburse
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
         <div class="form-group" style="grid-column:1/-1;">
-          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Category *</label>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Category</label>
           <select id="edit-loan-category" class="form-control" required>
             <option value="">Select category</option>
             ${catOptions}
           </select>
         </div>
         <div class="form-group">
-          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Loan Amount (GHC) *</label>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Loan Amount (GHC)</label>
           <input type="number" id="edit-loan-amount" class="form-control" min="0.01" step="0.01"
                  value="${parseFloat(amount).toFixed(2)}" required>
         </div>
         <div class="form-group">
-          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Interest Rate (%) *</label>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Interest Rate (%)</label>
           <input type="number" id="edit-loan-rate" class="form-control" min="0" max="100" step="0.1"
                  value="${displayRate}" required>
         </div>
         <div class="form-group">
-          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Loan Term (months) *</label>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Loan Term (months)</label>
           <input type="number" id="edit-loan-term" class="form-control" min="1" max="120" step="1"
                  value="${parseInt(term)}" required>
         </div>
         <div class="form-group">
-          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Disbursement Month *</label>
+          <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">Disbursement Month</label>
           <input type="month" id="edit-loan-month" class="form-control"
                  value="${displayMonth}" required>
         </div>
@@ -5307,7 +5307,7 @@ async function viewContactMessage(id) {
               </div>
               ` : ''}
               <div style="border-top:1px solid var(--border);padding-top:16px;">
-                <label><strong>Admin Notes:</strong></label>
+                <label><strong>Admin Notes</strong> <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
                 <textarea id="adminNotes" class="form-control" rows="3" placeholder="Add notes...">${msg.admin_notes || ''}</textarea>
               </div>
               <div style="border-top:1px solid var(--border);padding-top:16px;">

@@ -1194,7 +1194,7 @@
                 </div>
                 
                 <div class="form-group">
-                  <label for="benefit-amount">Amount to Withdraw *</label>
+                  <label for="benefit-amount">Amount to Withdraw</label>
                   <input type="number" id="benefit-amount" class="form-control" 
                          min="1" max="${s.accrued_benefit}" step="0.01" required 
                          placeholder="0.00"
@@ -1206,7 +1206,7 @@
                 </div>
                 
                 <div class="form-group">
-                  <label for="benefit-reason">Reason for Request *</label>
+                  <label for="benefit-reason">Reason for Request</label>
                   <textarea id="benefit-reason" class="form-control" rows="4" required
                             placeholder="Please provide a reason for this withdrawal request..."></textarea>
                 </div>
@@ -1555,7 +1555,7 @@
           <div class="modal-section">
             <form id="loan-application-form" onsubmit="submitLoanApplication(event)">
               <div class="form-group">
-                <label for="loan-category">Loan Category *</label>
+                <label for="loan-category">Loan Category</label>
                 <select id="loan-category" class="form-control" required onchange="handleCategoryChange(this)">
                   <option value="">Select category</option>
         `;
@@ -1579,7 +1579,7 @@
               </div>
               
               <div class="form-group">
-                <label for="loan-amount">Amount Requested *</label>
+                <label for="loan-amount">Amount Requested</label>
                 <input type="number" id="loan-amount" class="form-control" 
                        min="1" step="0.01" required placeholder="0.00"
                        oninput="validateLoanAmount(); calculateLoanSummary();">
@@ -1592,7 +1592,7 @@
               </div>
               
               <div class="form-group">
-                <label for="loan-term">Loan Term (months) *</label>
+                <label for="loan-term">Loan Term (months)</label>
                 <input type="number" id="loan-term" class="form-control" 
                        min="1" max="48" required value="12"
                        oninput="calculateLoanSummary()">
@@ -1602,7 +1602,7 @@
               </div>
               
               <div class="form-group">
-                <label for="loan-notes">Purpose / Notes *</label>
+                <label for="loan-notes">Purpose / Notes</label>
                 <textarea id="loan-notes" class="form-control" rows="3" required
                           placeholder="Describe the reason for this loan..."></textarea>
               </div>
@@ -1788,14 +1788,14 @@
               
               <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                 <div class="form-group">
-                  <label for="surname">Surname *</label>
+                  <label for="surname">Surname</label>
                   <input type="text" id="surname" class="form-control" 
                          value="${profile.surname || ''}" required
                          oninput="capitalizeNames(this)">
                 </div>
                 
                 <div class="form-group">
-                  <label for="other-names">Other Names *</label>
+                  <label for="other-names">Other Names</label>
                   <input type="text" id="other-names" class="form-control" 
                          value="${profile.other_names || ''}" required
                          oninput="capitalizeNames(this)">
@@ -1819,14 +1819,14 @@
               
               <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;">
                 <div class="form-group">
-                  <label for="next-of-kin">Next of Kin</label>
+                  <label for="next-of-kin">Next of Kin <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
                   <input type="text" id="next-of-kin" class="form-control" 
                          value="${profile.next_of_kin || ''}" placeholder="Full name"
                          oninput="capitalizeNames(this)">
                 </div>
                 
                 <div class="form-group">
-                  <label for="next-of-kin-contact">Next of Kin Contact</label>
+                  <label for="next-of-kin-contact">Next of Kin Contact <span style="font-size:11px;color:#94a3b8;">(optional)</span></label>
                   <div style="display:flex;align-items:center;gap:8px;">
                     <span style="font-weight:600;color:#495057;padding:8px 12px;background:#f8f9fa;border:1px solid #dee2e6;border-radius:6px;">+233</span>
                     <input type="tel" id="next-of-kin-contact" class="form-control"
@@ -1925,17 +1925,17 @@
               <div id="change-password-panel" style="display:none;margin-top:16px;">
                 <form id="cp-form" onsubmit="submitPasswordChange(event)">
                   <div class="form-group" style="margin-bottom:16px;">
-                    <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">Current Password <span style="color:var(--danger);">*</span></label>
+                    <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">Current Password </label>
                     <input type="password" id="current-password" class="form-control" required placeholder="Enter current password">
                   </div>
 
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
                     <div class="form-group">
-                      <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">New Password <span style="color:var(--danger);">*</span></label>
+                      <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">New Password </label>
                       <input type="password" id="new-password" class="form-control" required minlength="8" placeholder="Minimum 8 characters">
                     </div>
                     <div class="form-group">
-                      <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">Confirm New Password <span style="color:var(--danger);">*</span></label>
+                      <label style="font-size:13px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px;">Confirm New Password </label>
                       <input type="password" id="confirm-password" class="form-control" required minlength="8" placeholder="Repeat new password">
                     </div>
                   </div>
@@ -2250,19 +2250,19 @@
         <div class="modal-section">
           <form id="password-form" onsubmit="submitPasswordChange(event)">
             <div class="form-group">
-              <label for="current-password">Current Password *</label>
+              <label for="current-password">Current Password</label>
               <input type="password" id="current-password" class="form-control" required>
             </div>
             
             <div class="form-group">
-              <label for="new-password">New Password *</label>
+              <label for="new-password">New Password</label>
               <input type="password" id="new-password" class="form-control" required 
                      minlength="8">
               <small>Minimum 8 characters</small>
             </div>
             
             <div class="form-group">
-              <label for="confirm-password">Confirm New Password *</label>
+              <label for="confirm-password">Confirm New Password</label>
               <input type="password" id="confirm-password" class="form-control" required>
             </div>
             
