@@ -22,7 +22,7 @@ router.post('/login', validate(authLoginSchema), async (req, res) => {
   try {
     // Find user by email or staff_number (case-insensitive)
     const query = adaptQuery(
-      'SELECT * FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(staff_number) = LOWER(?)', 
+      'SELECT * FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(staff_number) = LOWER(?)',
       [email, email]
     );
     const user = await db.get(query.sql, query.params);
@@ -35,6 +35,14 @@ router.post('/login', validate(authLoginSchema), async (req, res) => {
       return res.status(403).json({ error: 'Account is deactivated. Contact admin.' });
     }
 
+    // ── Lockout check ────────────────────────────────────────────────────────
+    if (user.locked_at) {
+      return res.status(403).json({
+        error: 'Account locked due to too many failed login attempts. Please contact the administrator to unlock your account.',
+        locked: true,
+      });
+    }
+
     // Check if password is NULL or undefined
     if (!user.password) {
       console.error('User has NULL password:', user.email);
@@ -42,9 +50,57 @@ router.post('/login', validate(authLoginSchema), async (req, res) => {
     }
 
     const passwordMatch = bcrypt.compareSync(password, user.password);
+
     if (!passwordMatch) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+      // Increment failed attempts
+      const attempts = (parseInt(user.failed_login_attempts) || 0) + 1;
+      const MAX_ATTEMPTS = 10;
+
+      if (attempts >= MAX_ATTEMPTS) {
+        // Lock the account
+        const lockQuery = adaptQuery(
+          'UPDATE users SET failed_login_attempts = ?, locked_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+          [attempts, user.id]
+        );
+        await db.run(lockQuery.sql, lockQuery.params);
+
+        // Send lockout email (non-blocking)
+        try {
+          const profileQuery = adaptQuery('SELECT other_names, surname FROM profiles WHERE user_id = ?', [user.id]);
+          const profile = await db.get(profileQuery.sql, profileQuery.params);
+          const fullName = profile ? `${profile.other_names || ''} ${profile.surname || ''}`.trim() : user.staff_number;
+          const { sendAccountLockoutEmail } = require('../services/emailService.js');
+          await sendAccountLockoutEmail(user.email, fullName, user.staff_number);
+        } catch (emailErr) {
+          console.error('⚠️  Lockout email failed (non-critical):', emailErr.message);
+        }
+
+        console.warn(`🔒 Account locked: ${user.staff_number} after ${attempts} failed attempts`);
+        return res.status(403).json({
+          error: 'Account locked due to too many failed login attempts. Please contact the administrator to unlock your account.',
+          locked: true,
+        });
+      }
+
+      // Not yet locked — save incremented count
+      const updateQuery = adaptQuery(
+        'UPDATE users SET failed_login_attempts = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        [attempts, user.id]
+      );
+      await db.run(updateQuery.sql, updateQuery.params);
+
+      const remaining = MAX_ATTEMPTS - attempts;
+      return res.status(401).json({
+        error: `Invalid credentials. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining before account lockout.`,
+      });
     }
+
+    // ── Successful login — reset failed attempts ─────────────────────────────
+    const resetQuery = adaptQuery(
+      'UPDATE users SET failed_login_attempts = 0, locked_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [user.id]
+    );
+    await db.run(resetQuery.sql, resetQuery.params);
 
     const profileQuery = adaptQuery('SELECT first_name, surname FROM profiles WHERE user_id = ?', [user.id]);
     const profile = await db.get(profileQuery.sql, profileQuery.params);

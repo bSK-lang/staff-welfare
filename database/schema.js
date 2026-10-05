@@ -79,6 +79,8 @@ async function initializeDatabase() {
       must_change_password INTEGER NOT NULL DEFAULT 0,
       reset_otp_hash TEXT,
       reset_otp_expires_at TEXT,
+      failed_login_attempts INTEGER NOT NULL DEFAULT 0,
+      locked_at TEXT,
       created_at  TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );

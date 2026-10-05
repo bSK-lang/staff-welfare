@@ -1284,6 +1284,133 @@ RMU STAFF WELFARE FUND — Automated notification.
   }
 }
 
+/**
+ * Send account lockout notification to staff member
+ */
+async function sendAccountLockoutEmail(recipientEmail, fullName, staffNumber) {
+  if (!resend) {
+    console.warn('⚠️  Email service not configured. Skipping lockout email.');
+    return { success: false, message: 'Email service not configured' };
+  }
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: FROM_SECURITY,
+      to: recipientEmail,
+      subject: 'Account Locked - RMU Staff Welfare Fund',
+      html: generateAccountLockoutHTML(fullName, staffNumber),
+      text: generateAccountLockoutText(fullName, staffNumber),
+    });
+
+    if (error) {
+      console.error('❌ Error sending lockout email:', error);
+      return { success: false, error };
+    }
+
+    console.log('✅ Lockout email sent to:', recipientEmail);
+    return { success: true, data };
+  } catch (err) {
+    console.error('❌ Failed to send lockout email:', err);
+    throw err;
+  }
+}
+
+function generateAccountLockoutHTML(fullName, staffNumber) {
+  const timestamp = new Date().toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' });
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account Locked</title>
+</head>
+<body style="margin:0;padding:0;font-family:'Segoe UI',Arial,Helvetica,sans-serif;background-color:#F7FAFC;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7FAFC;padding:40px 20px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" border="0" style="background-color:#FFFFFF;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,0.08);overflow:hidden;max-width:600px;">
+
+          <tr>
+            <td style="background-color:#b91c1c;padding:40px 32px;border-bottom:1px solid #991b1b;">
+              <h1 style="margin:0;color:#FFFFFF;font-size:24px;font-weight:600;letter-spacing:-0.3px;">⚠️ Account Locked</h1>
+              <p style="margin:8px 0 0 0;color:#fecaca;font-size:13px;font-weight:400;letter-spacing:0.2px;">RMU STAFF WELFARE FUND — SECURITY ALERT</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:48px 32px;">
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#1A1A1A;">Dear ${fullName},</p>
+
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:1.7;color:#2D3748;">
+                Your account (<strong>${staffNumber}</strong>) has been <strong>locked</strong> due to 10 consecutive failed login attempts.
+              </p>
+
+              <div style="background-color:#fff5f5;border:1px solid #fecaca;border-left:4px solid #b91c1c;padding:20px 24px;margin:0 0 32px 0;">
+                <p style="margin:0 0 8px 0;font-size:13px;font-weight:600;color:#b91c1c;">Lock Details</p>
+                <p style="margin:0 0 4px 0;font-size:13px;color:#2D3748;"><strong>Time:</strong> ${timestamp}</p>
+                <p style="margin:0 0 4px 0;font-size:13px;color:#2D3748;"><strong>Welfare ID:</strong> ${staffNumber}</p>
+                <p style="margin:0;font-size:13px;color:#2D3748;"><strong>Status:</strong> Locked until admin unlocks</p>
+              </div>
+
+              <div style="background-color:#F7FAFC;border-left:3px solid #4A5568;padding:16px 20px;margin:0 0 32px 0;">
+                <p style="margin:0 0 8px 0;font-size:13px;font-weight:600;color:#1A1A1A;">What to do next</p>
+                <p style="margin:0;font-size:13px;line-height:1.6;color:#2D3748;">
+                  If this was you, please contact the Welfare Fund administrator to have your account unlocked.<br><br>
+                  If you did <strong>not</strong> attempt to log in, your account credentials may be compromised. Contact the administrator immediately at
+                  <a href="mailto:gabriel.akakpo@rmu.edu.gh" style="color:#1E3A8A;text-decoration:none;">gabriel.akakpo@rmu.edu.gh</a>.
+                </p>
+              </div>
+
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#718096;">
+                For security assistance, contact us at <a href="mailto:security@rmustaffwelfarefund.com" style="color:#1E3A8A;text-decoration:none;">security@rmustaffwelfarefund.com</a>
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="background-color:#F7FAFC;padding:24px 32px;text-align:center;border-top:1px solid #E2E8F0;">
+              <p style="margin:0 0 4px 0;font-size:12px;color:#718096;letter-spacing:0.3px;">RMU STAFF WELFARE FUND</p>
+              <p style="margin:0;font-size:11px;color:#A0AEC0;">This is an automated security notification. Please do not reply to this email.</p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function generateAccountLockoutText(fullName, staffNumber) {
+  const timestamp = new Date().toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' });
+  return `
+RMU Staff Welfare Fund — SECURITY ALERT: Account Locked
+
+Dear ${fullName},
+
+Your account (${staffNumber}) has been locked due to 10 consecutive failed login attempts.
+
+LOCK DETAILS:
+Time: ${timestamp}
+Welfare ID: ${staffNumber}
+Status: Locked until admin unlocks
+
+WHAT TO DO NEXT:
+If this was you, please contact the Welfare Fund administrator to have your account unlocked.
+
+If you did NOT attempt to log in, your account credentials may be compromised.
+Contact the administrator immediately at gabriel.akakpo@rmu.edu.gh
+
+For security assistance: security@rmustaffwelfarefund.com
+
+---
+RMU STAFF WELFARE FUND
+This is an automated security notification. Please do not reply to this email.
+  `;
+}
+
 module.exports = {
   sendApplicationConfirmation,
   sendApplicationApproval,
@@ -1294,4 +1421,5 @@ module.exports = {
   sendBenefitRequestNotification,
   sendBenefitDecisionNotification,
   sendInterestAllocationNotification,
+  sendAccountLockoutEmail,
 };

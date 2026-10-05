@@ -406,7 +406,8 @@ router.get('/staff', async (req, res) => {
   try {
     const staff = await db.all(`
       SELECT u.id, u.staff_number, u.email, u.is_active, u.created_at, u.role,
-             p.first_name, p.surname, p.other_names, p.phone, 
+             u.failed_login_attempts, u.locked_at,
+             p.first_name, p.surname, p.other_names, p.phone,
              p.staff_school_id, p.next_of_kin, p.next_of_kin_contact,
              p.monthly_contribution, p.deduction_start_month
       FROM users u
@@ -414,8 +415,6 @@ router.get('/staff', async (req, res) => {
       WHERE u.role = 'staff'
       ORDER BY u.staff_number
     `, []);
-    
-    // Ensure we always return an array
     res.json(staff || []);
   } catch (err) {
     console.error('Error fetching staff:', err);
@@ -1992,6 +1991,62 @@ router.get('/mfa/status', async (req, res) => {
     ).get(req.user.id);
     res.json({ mfa_enabled: Boolean(admin?.mfa_enabled) });
   } catch (err) {
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// ── Account lockout management ────────────────────────────────────────────────
+
+// GET /api/admin/locked-accounts — list all locked staff accounts
+router.get('/locked-accounts', async (req, res) => {
+  const db = getDb();
+  try {
+    const { adaptQuery } = require('../database/db-adapter.js');
+    const query = adaptQuery(`
+      SELECT u.id, u.staff_number, u.email, u.failed_login_attempts, u.locked_at,
+             p.other_names, p.surname
+      FROM users u
+      LEFT JOIN profiles p ON p.user_id = u.id
+      WHERE u.locked_at IS NOT NULL
+      ORDER BY u.locked_at DESC
+    `, []);
+    const locked = await db.all(query.sql, query.params);
+    res.json(locked);
+  } catch (err) {
+    console.error('Locked accounts error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
+// POST /api/admin/unlock-account/:userId — unlock a locked staff account
+router.post('/unlock-account/:userId', async (req, res) => {
+  const db = getDb();
+  const userId = parseInt(req.params.userId);
+  if (!userId) return res.status(400).json({ error: 'Invalid user ID' });
+
+  try {
+    const { adaptQuery } = require('../database/db-adapter.js');
+
+    // Verify user exists and is locked
+    const userQuery = adaptQuery(
+      'SELECT id, staff_number, email, locked_at FROM users WHERE id = ?',
+      [userId]
+    );
+    const user = await db.get(userQuery.sql, userQuery.params);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user.locked_at) return res.status(400).json({ error: 'Account is not locked' });
+
+    // Unlock — reset failed attempts and clear locked_at
+    const unlockQuery = adaptQuery(
+      'UPDATE users SET failed_login_attempts = 0, locked_at = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [userId]
+    );
+    await db.run(unlockQuery.sql, unlockQuery.params);
+
+    console.log(`✅ Account unlocked by admin ${req.user.username}: ${user.staff_number}`);
+    res.json({ message: `Account ${user.staff_number} unlocked successfully` });
+  } catch (err) {
+    console.error('Unlock account error:', err);
     res.status(500).json({ error: 'Server error: ' + err.message });
   }
 });

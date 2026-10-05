@@ -144,6 +144,31 @@ router.post('/add-mfa-columns', async (req, res) => {
 
 module.exports = router;
 
+// POST /api/migrations/add-login-lockout-columns — Add failed_login_attempts and locked_at to users
+router.post('/add-login-lockout-columns', async (req, res) => {
+  const db = getDb();
+  try {
+    const columns = [
+      { name: 'failed_login_attempts', def: 'INTEGER NOT NULL DEFAULT 0' },
+      { name: 'locked_at',             def: 'TIMESTAMP' },
+    ];
+    const results = [];
+    for (const col of columns) {
+      try {
+        await db.run(`ALTER TABLE users ADD COLUMN ${col.name} ${col.def}`);
+        results.push(`${col.name}: added`);
+      } catch {
+        results.push(`${col.name}: already exists`);
+      }
+    }
+    console.log('✅ Login lockout columns migration complete:', results);
+    res.json({ message: 'Login lockout columns migration complete', results });
+  } catch (err) {
+    console.error('❌ Login lockout migration error:', err);
+    res.status(500).json({ error: 'Migration failed', details: err.message });
+  }
+});
+
 // POST /api/migrations/add-loan-categories — Insert new loan categories if they don't exist
 router.post('/add-loan-categories', async (req, res) => {
   const db = getDb();

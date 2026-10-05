@@ -2287,6 +2287,15 @@ async function loadStaffList() {
               title="View full staff details">
               View
             </button>
+            ${s.locked_at ? `
+            <button class="btn"
+              style="padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:0.3px;white-space:nowrap;border-radius:4px;transition:all 0.2s;background:#f59e0b;color:#fff;border:none;box-shadow:0 1px 2px rgba(0,0,0,0.1);cursor:pointer;"
+              onmouseover="this.style.background='#d97706';this.style.transform='translateY(-1px)';"
+              onmouseout="this.style.background='#f59e0b';this.style.transform='translateY(0)';"
+              onclick="unlockStaffAccount(${s.id}, '${s.staff_number}')"
+              title="Account locked — click to unlock">
+              🔒 Unlock
+            </button>` : ''}
             <button class="btn btn-sm btn-delete" onclick="deleteStaff(${s.id},'${s.surname} ${s.other_names}')" title="Delete account permanently">
               Delete
             </button>
@@ -2588,6 +2597,16 @@ async function deleteStaff(id, name) {
     loadStaffList();
     loadStaffOptions();
   } catch(e) { toast(e.message,'error'); }
+}
+
+async function unlockStaffAccount(id, staffNumber) {
+  if (!confirmAction(`Unlock account for ${staffNumber}?\n\nThis will reset their failed login attempts and allow them to log in again.`)) return;
+  try {
+    await api.post(`/admin/unlock-account/${id}`, {});
+    toast(`Account ${staffNumber} unlocked successfully`, 'success');
+    allStaff = [];
+    loadStaffList();
+  } catch(e) { toast(e.message, 'error'); }
 }
 
 let resetPwId = null;
