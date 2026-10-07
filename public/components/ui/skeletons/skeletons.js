@@ -41,20 +41,7 @@ function variedWidth(index) {
  * @returns {string} HTML string.
  */
 function CardSkeleton({ lines = 4, showAction = true, count = 1 } = {}) {
-  const card = `
-    <div class="skeleton-card" role="status" aria-label="Loading...">
-      <div class="skeleton-card-header">
-        <div class="skeleton skeleton-card-title"></div>
-        ${showAction ? '<div class="skeleton skeleton-card-action"></div>' : ''}
-      </div>
-      <div class="skeleton-card-body">
-        ${repeat('', lines).split('').map((_, i) =>
-          `<div class="skeleton skeleton-card-line" style="width:${variedWidth(i)}"></div>`
-        ).join('')}
-      </div>
-    </div>`;
-
-  // Rebuild using a proper array so the map works cleanly
+  // Build the correct cards array directly
   const cards = Array.from({ length: count }, () => `
     <div class="skeleton-card" role="status" aria-label="Loading...">
       <div class="skeleton-card-header">

@@ -536,26 +536,13 @@ router.post('/send-otp', validate(authSendOtpSchema), async (req, res) => {
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     // Store OTP hash and expiration in database
-    const { usePostgres } = require('../database/db-adapter.js');
-    let updateQuery;
-    
-    if (usePostgres) {
-      updateQuery = adaptQuery(`
+    const updateQuery = adaptQuery(`
         UPDATE users 
         SET reset_otp_hash = ?, 
             reset_otp_expires_at = ?,
             updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `, [otpHash, expiresAt.toISOString(), user.id]);
-    } else {
-      updateQuery = adaptQuery(`
-        UPDATE users 
-        SET reset_otp_hash = ?, 
-            reset_otp_expires_at = ?,
-            updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `, [otpHash, expiresAt.toISOString(), user.id]);
-    }
 
     await db.run(updateQuery.sql, updateQuery.params);
 
@@ -660,11 +647,7 @@ router.post('/reset-password', validate(authResetPasswordSchema), async (req, re
     const newPasswordHash = bcrypt.hashSync(newPassword, 12);
 
     // Update password and clear OTP fields
-    const { usePostgres } = require('../database/db-adapter.js');
-    let updateQuery;
-    
-    if (usePostgres) {
-      updateQuery = adaptQuery(`
+    const updateQuery = adaptQuery(`
         UPDATE users 
         SET password = ?,
             reset_otp_hash = NULL,
@@ -673,17 +656,6 @@ router.post('/reset-password', validate(authResetPasswordSchema), async (req, re
             updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `, [newPasswordHash, user.id]);
-    } else {
-      updateQuery = adaptQuery(`
-        UPDATE users 
-        SET password = ?,
-            reset_otp_hash = NULL,
-            reset_otp_expires_at = NULL,
-            must_change_password = 0,
-            updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `, [newPasswordHash, user.id]);
-    }
 
     await db.run(updateQuery.sql, updateQuery.params);
 

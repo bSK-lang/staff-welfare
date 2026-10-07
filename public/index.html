@@ -10,8 +10,8 @@
   <meta property="og:title" content="RMU Staff Welfare Fund"/>
   <meta property="og:description" content="A dedicated welfare scheme providing financial support and assistance to all staff members."/>
   <meta property="og:type" content="website"/>
-  <meta property="og:url" content="https://rmuwelfare.org"/>
-  <meta property="og:image" content="https://rmuwelfare.org/og-image.jpg"/>
+  <meta property="og:url" content="https://rmustaffwelfarefund.com"/>
+  <meta property="og:image" content="https://rmustaffwelfarefund.com/images/logo.png"/>
   <link rel="icon" type="image/svg+xml" href="/images/favicon-simple.svg"/>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <link rel="stylesheet" href="/css/landing.css"/>
@@ -292,7 +292,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 RMU Staff Welfare Fund. All Rights Reserved.</span>
+      <span>© <span id="footer-year"></span> RMU Staff Welfare Fund. All Rights Reserved.</span>
       <span>Designed with care for our members</span>
     </div>
   </div>
@@ -302,13 +302,7 @@
 <button id="scroll-top" aria-label="Scroll to top" style="position:fixed;bottom:24px;right:24px;width:44px;height:44px;border-radius:50%;background:var(--primary);color:white;border:none;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:var(--shadow-md);transition:all var(--transition);z-index:500" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-arrow-up"></i></button>
 
 <script src="/js/landing.js"></script>
-<script>
-  // Show scroll to top on scroll
-  window.addEventListener('scroll',()=>{
-    const btn = document.getElementById('scroll-top');
-    if(btn) btn.style.display = window.scrollY>400?'flex':'none';
-  },{passive:true});
-</script>
+<script>document.getElementById('footer-year').textContent = new Date().getFullYear();</script>
 </body>
 </html>
 

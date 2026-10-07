@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/images/favicon.svg"/>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
   <link rel="stylesheet" href="/css/admin.css"/>
+  <link rel="stylesheet" href="/components/ui/skeletons/skeletons.css"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" 
           onload="console.log('[OK] jsPDF loaded successfully')" 
           onerror="console.error('[ERROR] Failed to load jsPDF')"></script>
@@ -231,7 +232,11 @@
           </div>
           <div class="card">
             <div class="card-header"><span class="card-title">Overhead Summary</span></div>
-            <div id="dash-overheads" style="font-size:13px;padding:0">Loading&#8230;</div>
+            <div id="dash-overheads" style="font-size:13px;padding:0">
+              <div class="skeleton" style="height:14px;width:60%;border-radius:4px;margin:16px 20px 10px;"></div>
+              <div class="skeleton" style="height:14px;width:75%;border-radius:4px;margin:0 20px 10px;"></div>
+              <div class="skeleton" style="height:14px;width:50%;border-radius:4px;margin:0 20px 16px;"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -291,7 +296,7 @@
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="applications-table"><tr><td colspan="9" class="table-empty">Loading-</td></tr></tbody>
+              <tbody id="applications-table"><tr><td colspan="9" class="table-empty">Loading...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -368,7 +373,7 @@
                   <th>Other Names</th><th>Phone Number</th><th>Status</th><th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="staff-table"><tr><td colspan="8" class="table-empty">Loading-</td></tr></tbody>
+              <tbody id="staff-table"><tr><td colspan="8" class="table-empty">Loading...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1534,8 +1539,46 @@
 
 <script src="/js/api.js"></script>
 <script src="/js/ui.js"></script>
+<script src="/components/ui/skeletons/skeletons.js"></script>
 <script src="/js/summaryBreakdown.js"></script>
 <script src="/js/staffDashboardModal.js"></script>
+<script>
+// -- Skeleton initialisation -------------------------------------------------
+// Runs immediately after skeletons.js loads, before any data fetch.
+// Sets each table tbody to a matching skeleton so the page never shows
+// plain "Loading..." text.
+(function initSkeletons() {
+  const tableSkeletons = [
+    { id: 'pending-table',            cols: 6, rows: 5 },
+    { id: 'contact-messages-table',   cols: 8, rows: 5 },
+    { id: 'mc-mgmt-table',            cols: 5, rows: 5 },
+    { id: 'recent-loans-table',       cols: 8, rows: 6 },
+    { id: 'recent-repayments-table',  cols: 8, rows: 6 },
+    { id: 'benefit-withdrawals-table',cols: 7, rows: 5 },
+    { id: 'overheads-table',          cols: 9, rows: 5 },
+    { id: 'ia-table',                 cols: 10, rows: 5 },
+    { id: 'staff-ledger-table',       cols: 8, rows: 6 },
+    { id: 'audit-log-table',          cols: 8, rows: 6 },
+    { id: 'applications-table',       cols: 9, rows: 6 },
+    { id: 'staff-table',              cols: 8, rows: 6 },
+  ];
+
+  tableSkeletons.forEach(function(cfg) {
+    var el = document.getElementById(cfg.id);
+    if (!el) return;
+    // Build skeleton rows that fit inside a <tbody>
+    var rows = '';
+    for (var r = 0; r < cfg.rows; r++) {
+      var cells = '';
+      for (var c = 0; c < cfg.cols; c++) {
+        cells += '<td><div class="skeleton" style="height:13px;border-radius:4px;"></div></td>';
+      }
+      rows += '<tr style="border-bottom:1px solid var(--border, #e2e8f0);">' + cells + '</tr>';
+    }
+    el.innerHTML = rows;
+  });
+})();
+</script>
 <script>
 // -- Auth Guard --------------------------------------------------------------
 const currentUser = getUser();
@@ -4432,7 +4475,17 @@ let _liveDividend = null; // fetched live from /admin/ledger
 
 async function loadInterestAllocations() {
   const tbody = document.getElementById('ia-table');
-  tbody.innerHTML = '<tr><td colspan="10" class="table-empty">Loading...</td></tr>';
+  tbody.innerHTML = (function() {
+    var rows = '';
+    for (var r = 0; r < 5; r++) {
+      var cells = '';
+      for (var c = 0; c < 10; c++) {
+        cells += '<td><div class="skeleton" style="height:13px;border-radius:4px;"></div></td>';
+      }
+      rows += '<tr style="border-bottom:1px solid var(--border,#e2e8f0);">' + cells + '</tr>';
+    }
+    return rows;
+  })();
 
   try {
     // Fetch allocations and live dividend in parallel
@@ -4575,7 +4628,17 @@ async function runInterestDistribution() {
 // -- Audit Log / Timestamp ----------------------------------------------------
 async function loadAuditLog() {
   const tbody = document.getElementById('audit-log-table');
-  tbody.innerHTML = '<tr><td colspan="8" class="table-empty">Loading...</td></tr>';
+  tbody.innerHTML = (function() {
+    var rows = '';
+    for (var r = 0; r < 6; r++) {
+      var cells = '';
+      for (var c = 0; c < 8; c++) {
+        cells += '<td><div class="skeleton" style="height:13px;border-radius:4px;"></div></td>';
+      }
+      rows += '<tr style="border-bottom:1px solid var(--border,#e2e8f0);">' + cells + '</tr>';
+    }
+    return rows;
+  })();
   
   try {
     console.log('Fetching audit log...');
@@ -4885,7 +4948,7 @@ let allApplicationsData = [];
 async function loadApplications(status = null) {
   const filter = status || currentApplicationFilter;
   const tbody = document.getElementById('applications-table');
-  tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Loading-</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Loading...</td></tr>';
   
   try {
     const queryParam = filter === 'all' ? '' : `?status=${filter}`;

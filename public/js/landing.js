@@ -44,10 +44,14 @@
 
 /* ---- ACTIVE NAV LINK ---- */
 (function setActiveNav() {
-  const page = location.pathname.split('/').pop() || 'index.html';
+  const pathname = location.pathname; // e.g. '/about', '/', '/faq'
   document.querySelectorAll('.nav-links a').forEach(a => {
     const href = a.getAttribute('href');
-    if (href === page || (page === '' && href === 'index.html')) {
+    if (!href) return;
+    // Normalise both sides: strip trailing slashes, treat '/' and '/index' as home
+    const normHref = href.replace(/\/?$/, '') || '/';
+    const normPath = pathname.replace(/\/?$/, '') || '/';
+    if (normHref === normPath || (normPath === '/' && (href === '/' || href === 'index.html'))) {
       a.classList.add('active');
     }
   });
@@ -180,6 +184,9 @@ SWS.toast = (function() {
 
   return { show };
 })();
+
+// Alias so forms.js (which references window.RSWF) works correctly
+window.RSWF = window.SWS;
 
 /* ---- MODAL SYSTEM ---- */
 SWS.modal = (function() {

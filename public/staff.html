@@ -165,6 +165,7 @@
       color: #dc2626;
     }
   </style>
+  <link rel="stylesheet" href="/components/ui/skeletons/skeletons.css"/>
 </head>
 <body>
   
@@ -227,7 +228,7 @@
         <div class="metric-card success">
           <div class="metric-label">CONTRIBUTIONS TO DATE</div>
           <div class="metric-value" id="metric-contributions">GHC 0.00</div>
-          <div class="metric-desc">2026 scheme year</div>
+          <div class="metric-desc" id="scheme-year-label">scheme year</div>
         </div>
         
         <div class="metric-card accent">
@@ -413,6 +414,7 @@
   </div>
 
   <script src="/js/api.js"></script>
+  <script src="/components/ui/skeletons/skeletons.js"></script>
   <script>
     // Auth guard
     const currentUser = getUser();
@@ -432,6 +434,12 @@
 
     // Load dashboard data
     async function loadDashboard() {
+      // Show skeleton shimmer on metric values while data loads
+      ['metric-contributions', 'metric-accrued', 'metric-loans', 'metric-revised'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '<span class="skeleton" style="display:inline-block;width:90px;height:22px;border-radius:4px;vertical-align:middle;"></span>';
+      });
+
       try {
         // Load ledger data
         const ledger = await api.get(`/ledger/${UID}`);
@@ -508,6 +516,11 @@
 
       } catch (e) {
         console.error('Dashboard load error:', e);
+        // Show error state in metric cards so users know data failed to load
+        ['metric-contributions', 'metric-accrued', 'metric-loans', 'metric-revised'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = '<span style="color:var(--danger,#dc2626);font-size:13px;">— failed to load —</span>';
+        });
       }
     }
     
@@ -590,7 +603,7 @@
 
     // 1. Monthly Contributions
     async function loadMonthlyContributions() {
-      openModal('Monthly Contributions', '<div class="loading">Loading...</div>');
+      openModal('Monthly Contributions', Skeletons.TableSkeleton({ rows: 5, cols: 4, card: false }));
       
       try {
         const data = await api.get(`/contributions/${UID}`);
@@ -646,7 +659,7 @@
 
     // 2. Interest
     async function loadInterest() {
-      openModal('Interest Allocated', '<div class="loading">Loading...</div>');
+      openModal('Interest Allocated', Skeletons.CardSkeleton({ lines: 4, showAction: false }));
       
       try {
         const ledger = await api.get(`/ledger/${UID}`);
@@ -686,7 +699,7 @@
 
     // 3. Benefits Withdrawn
     async function loadBenefitsWithdrawn() {
-      openModal('Benefits Withdrawn', '<div class="loading">Loading...</div>');
+      openModal('Benefits Withdrawn', Skeletons.TableSkeleton({ rows: 5, cols: 4, card: false }));
       
       try {
         const data = await api.get(`/benefits/${UID}`);
@@ -742,7 +755,7 @@
 
     // 4. Loan Payments
     async function loadLoanPayments() {
-      openModal('Loan Payment History', '<div class="loading">Loading...</div>');
+      openModal('Loan Payment History', Skeletons.TableSkeleton({ rows: 6, cols: 5, card: false }));
       
       try {
         const loansData = await api.get(`/loans/${UID}`);
@@ -830,7 +843,7 @@
 
     // 5. Accrued Benefit
     async function loadAccruedBenefit() {
-      openModal('Accrued Benefit Breakdown', '<div class="loading">Loading...</div>');
+      openModal('Accrued Benefit Breakdown', Skeletons.CardSkeleton({ lines: 6, showAction: false }));
       
       try {
         const ledger = await api.get(`/ledger/${UID}`);
@@ -844,10 +857,6 @@
             </div>
             
             <div class="breakdown-table">
-              <div class="breakdown-row">
-                <div class="breakdown-label">Opening Balance (Previous Year)</div>
-                <div class="breakdown-value">GHC 0.00</div>
-              </div>
               <div class="breakdown-row positive">
                 <div class="breakdown-label">+ Total Contributions (2026)</div>
                 <div class="breakdown-value">${fmtCurrency(s.monthly_contribution_total)}</div>
@@ -885,7 +894,7 @@
 
     // 6. Loan Received
     async function loadLoanReceived() {
-      openModal('Loans Received', '<div class="loading">Loading...</div>');
+      openModal('Loans Received', Skeletons.TableSkeleton({ rows: 5, cols: 6, card: false }));
       
       try {
         const data = await api.get(`/loans/${UID}`);
@@ -954,7 +963,7 @@
 
     // 7. Loan Balance
     async function loadLoanBalance() {
-      openModal('Loan Balances', '<div class="loading">Loading...</div>');
+      openModal('Loan Balances', Skeletons.TableSkeleton({ rows: 4, cols: 5, card: false }));
       
       try {
         const data = await api.get(`/loans/${UID}`);
@@ -1015,7 +1024,7 @@
 
     // 8. Loan Refund
     async function loadLoanRefund() {
-      openModal('Loan Refund History', '<div class="loading">Loading...</div>');
+      openModal('Loan Refund History', Skeletons.TableSkeleton({ rows: 5, cols: 5, card: false }));
       
       try {
         const loansData = await api.get(`/loans/${UID}`);
@@ -1097,7 +1106,7 @@
 
     // 9. Net Balance
     async function loadRevisedAccruedBenefit() {
-      openModal('Net Balance', '<div class="loading">Loading...</div>');
+      openModal('Net Balance', Skeletons.CardSkeleton({ lines: 5, showAction: false }));
       
       try {
         const ledger = await api.get(`/ledger/${UID}`);
@@ -1153,7 +1162,7 @@
 
     // 10. Request for Benefits
     async function loadRequestBenefits() {
-      openModal('Request for Benefits', '<div class="loading">Loading...</div>');
+      openModal('Request for Benefits', Skeletons.CardSkeleton({ lines: 4, showAction: false }));
       
       try {
         const ledger = await api.get(`/ledger/${UID}`);
@@ -1535,7 +1544,7 @@
     let selectedGroupSubcategory = null; // Store selected group sub-category
     
     async function loadApplyLoan() {
-      openModal('Apply for Loan', '<div class="loading">Loading categories...</div>');
+      openModal('Apply for Loan', Skeletons.CardSkeleton({ lines: 5, showAction: false }));
       
       try {
         const categories = await api.get('/loans/categories/all');
@@ -1717,7 +1726,7 @@
 
     // 9. Profile Settings
     async function loadProfileSettings() {
-      openModal('Profile Settings', '<div class="loading">Loading profile...</div>');
+      openModal('Profile Settings', Skeletons.CardSkeleton({ lines: 6, showAction: false }));
       
       try {
         const profile = await api.get(`/profile/${UID}`);
@@ -2423,6 +2432,9 @@
       });
       input.value = capitalized.join(' ');
     }
+
+    // Set scheme year dynamically
+    document.getElementById('scheme-year-label').textContent = new Date().getFullYear() + ' scheme year';
 
     // Load data on page load
     loadDashboard();

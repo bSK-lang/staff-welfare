@@ -88,10 +88,10 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const accruedBase     = contributions;  // base accrued benefit
     const denominator     = Math.max(accruedBase - benefitsWithdrawn, 1);
     const dividend        = profit / denominator;
-    // Interest = Dividend * Profit
-    const interest        = dividend * profit;
     // Accrued Benefit = Monthly Contributions minus Benefits Already Withdrawn
     const accruedBenefit  = Math.max(0, contributions - benefitsWithdrawn);
+    // Interest = Dividend * this member's accrued benefit (proportional share)
+    const interest        = dividend * accruedBenefit;
 
     // Net Balance = Accrued Benefit - Loan Balance (allow negatives)
     const revisedAccrued  = accruedBenefit - loanBalance;

@@ -424,68 +424,6 @@ document.addEventListener('input', e => {
   });
 })();
 
-/* ---- LOGIN FORM ---- */
-(function initLoginForm() {
-  const form = document.getElementById('login-form');
-  if (!form) return;
-
-  // Password toggle
-  document.querySelectorAll('[data-toggle-password]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const inputId = btn.dataset.togglePassword;
-      const input = document.getElementById(inputId);
-      if (!input) return;
-      if (input.type === 'password') {
-        input.type = 'text';
-        btn.innerHTML = '<i class="fa-solid fa-eye-slash"></i>';
-      } else {
-        input.type = 'password';
-        btn.innerHTML = '<i class="fa-solid fa-eye"></i>';
-      }
-    });
-  });
-
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    if (!validateForm(form)) return;
-    const btn = form.querySelector('[type=submit]');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner spinner-sm"></span> Logging in...';
-    setTimeout(() => {
-      // Simulate login - redirect to dashboard
-      window.location.href = '/staff';
-    }, 1500);
-  });
-
-  // Forgot password
-  const forgotLink = document.getElementById('forgot-password-link');
-  const forgotModal = document.getElementById('forgot-password-modal');
-  if (forgotLink && forgotModal) {
-    forgotLink.addEventListener('click', e => {
-      e.preventDefault();
-      RSWF.modal.open('forgot-password-modal');
-    });
-  }
-  const forgotForm = document.getElementById('forgot-password-form');
-  if (forgotForm) {
-    forgotForm.addEventListener('submit', e => {
-      e.preventDefault();
-      const emailInput = forgotForm.querySelector('input[type=email]');
-      if (!validateField(emailInput)) return;
-      const btn = forgotForm.querySelector('[type=submit]');
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner spinner-sm"></span> Sending...';
-      setTimeout(() => {
-        RSWF.modal.close('forgot-password-modal');
-        RSWF.toast.show('Reset Link Sent', 'Check your email for password reset instructions.', 'success');
-        btn.disabled = false;
-        btn.textContent = 'Send Reset Link';
-        forgotForm.reset();
-      }, 1500);
-    });
-  }
-})();
-
 /* ---- TEXT FORMATTING ---- */
 (function initTextFormatting() {
   // Capitalize each word in name fields
