@@ -308,22 +308,45 @@ SWS.modal = (function() {
 /* ---- HERO SLIDESHOW ---- */
 (function initHeroSlideshow() {
   const slides = document.querySelectorAll('.hero-slide');
-  if (slides.length <= 1) return;
+  if (!slides.length) return;
 
-  let currentSlide = 0;
-  const slideInterval = 5000; // Change slide every 5 seconds
+  let current = 0;
+  let timer   = null;
+  const INTERVAL = 5000;
 
-  function showSlide(index) {
-    slides.forEach((slide, i) => {
-      slide.classList.toggle('active', i === index);
+  // Build dot indicators
+  const dotsContainer = document.getElementById('hero-dots');
+  if (dotsContainer) {
+    slides.forEach((_, i) => {
+      const dot = document.createElement('button');
+      dot.className = 'hero-dot' + (i === 0 ? ' active' : '');
+      dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+      dot.addEventListener('click', () => goTo(i, true));
+      dotsContainer.appendChild(dot);
     });
   }
 
-  function nextSlide() {
-    currentSlide = (currentSlide + 1) % slides.length;
-    showSlide(currentSlide);
+  function updateDots() {
+    if (!dotsContainer) return;
+    dotsContainer.querySelectorAll('.hero-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === current);
+    });
   }
 
-  // Auto-advance slides
-  setInterval(nextSlide, slideInterval);
+  function goTo(index, resetTimer) {
+    slides[current].classList.remove('active');
+    current = (index + slides.length) % slides.length;
+    slides[current].classList.add('active');
+    updateDots();
+    if (resetTimer) {
+      clearInterval(timer);
+      timer = setInterval(() => goTo(current + 1, false), INTERVAL);
+    }
+  }
+
+  // Expose for arrow buttons
+  window.heroNav = function(dir) { goTo(current + dir, true); };
+
+  // Start auto-play
+  timer = setInterval(() => goTo(current + 1, false), INTERVAL);
 })();
