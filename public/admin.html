@@ -550,14 +550,25 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">Recent Loans</span>
-            <div style="position:relative;display:flex;align-items:center;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <input type="text" id="loans-search" placeholder="Search by name or ID..."
-                style="padding:5px 28px 5px 10px;border:1px solid var(--border);border-radius:6px;
-                       font-size:13px;background:var(--bg);color:var(--text);width:190px;"
-                oninput="filterRecentLoans(this.value)">
-              <button onclick="document.getElementById('loans-search').value='';filterRecentLoans('');"
-                style="position:absolute;right:6px;background:none;border:none;cursor:pointer;
-                       color:#94a3b8;font-size:14px;line-height:1;padding:0;" title="Clear">&times;</button>
+                style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;
+                       font-size:13px;background:var(--bg);color:var(--text);width:170px;"
+                oninput="filterRecentLoans()">
+              <select id="loans-filter-category"
+                style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;
+                       font-size:13px;background:var(--bg);color:var(--text);cursor:pointer;"
+                onchange="filterRecentLoans()">
+                <option value="">All Categories</option>
+              </select>
+              <input type="month" id="loans-filter-month"
+                style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;
+                       font-size:13px;background:var(--bg);color:var(--text);cursor:pointer;"
+                oninput="filterRecentLoans()" title="Filter by disbursement month">
+              <button onclick="clearLoansFilters()"
+                style="padding:5px 10px;border:1px solid var(--border);border-radius:6px;
+                       font-size:12px;background:var(--bg);color:var(--text-muted);cursor:pointer;"
+                title="Clear all filters">Clear</button>
             </div>
           </div>
           <div class="table-wrap">
@@ -3450,17 +3461,45 @@ async function loadLoansMgmt() {
 
 let _loansData = [];
 
-function filterRecentLoans(query) {
-  const q = (query || '').toLowerCase().trim();
+function filterRecentLoans() {
+  const q     = (document.getElementById('loans-search')?.value || '').toLowerCase().trim();
+  const cat   = (document.getElementById('loans-filter-category')?.value || '').toLowerCase().trim();
+  const month = (document.getElementById('loans-filter-month')?.value || '').trim(); // YYYY-MM
   const tbody = document.getElementById('recent-loans-table');
   if (!tbody || !_loansData.length) return;
-  const filtered = q
-    ? _loansData.filter(l =>
-        (l.welfareId || '').toLowerCase().includes(q) ||
-        (l.staffName || '').toLowerCase().includes(q) ||
-        (l.category_name || '').toLowerCase().includes(q))
-    : _loansData;
+
+  const filtered = _loansData.filter(l => {
+    const matchText = !q ||
+      (l.welfareId || '').toLowerCase().includes(q) ||
+      (l.staffName || '').toLowerCase().includes(q) ||
+      (l.category_name || '').toLowerCase().includes(q);
+    const matchCat   = !cat   || (l.category_name || '').toLowerCase() === cat;
+    const loanMonth  = (l.disbursement_date || l.created_at || '').slice(0, 7);
+    const matchMonth = !month || loanMonth === month;
+    return matchText && matchCat && matchMonth;
+  });
+
   renderLoanRows(filtered, tbody);
+}
+
+function clearLoansFilters() {
+  const search = document.getElementById('loans-search');
+  const cat    = document.getElementById('loans-filter-category');
+  const month  = document.getElementById('loans-filter-month');
+  if (search) search.value = '';
+  if (cat)    cat.value    = '';
+  if (month)  month.value  = '';
+  filterRecentLoans();
+}
+
+function populateLoanCategoryFilter(loans) {
+  const select = document.getElementById('loans-filter-category');
+  if (!select) return;
+  const current = select.value;
+  const cats = [...new Set(loans.map(l => l.category_name).filter(Boolean))].sort();
+  select.innerHTML = '<option value="">All Categories</option>' +
+    cats.map(c => `<option value="${c.toLowerCase()}">${c}</option>`).join('');
+  if (cats.map(c => c.toLowerCase()).includes(current)) select.value = current;
 }
 
 function renderLoanRows(loans, tbody) {
@@ -3513,6 +3552,7 @@ async function loadRecentLoans() {
     _loansData = loans;
     const s = document.getElementById('loans-search');
     if (s) s.value = '';
+    populateLoanCategoryFilter(loans);
     renderLoanRows(loans, tbody);
     
   } catch (err) {
