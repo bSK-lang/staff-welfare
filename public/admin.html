@@ -4948,7 +4948,18 @@ let allApplicationsData = [];
 async function loadApplications(status = null) {
   const filter = status || currentApplicationFilter;
   const tbody = document.getElementById('applications-table');
-  tbody.innerHTML = '<tr><td colspan="9" class="table-empty">Loading...</td></tr>';
+  if (!tbody) return;
+  tbody.innerHTML = (function() {
+    var rows = '';
+    for (var r = 0; r < 6; r++) {
+      var cells = '';
+      for (var c = 0; c < 9; c++) {
+        cells += '<td><div class="skeleton" style="height:13px;border-radius:4px;"></div></td>';
+      }
+      rows += '<tr style="border-bottom:1px solid var(--border,#e2e8f0);">' + cells + '</tr>';
+    }
+    return rows;
+  })();
   
   try {
     const queryParam = filter === 'all' ? '' : `?status=${filter}`;
