@@ -4687,7 +4687,7 @@ async function runInterestDistribution() {
   if (!confirm(
     `Run interest distribution for ${fmtMonth(targetPeriod)}?\n\n` +
     `This will:\n` +
-    `* Calculate net returns (ROI - overheads) for ${targetPeriod}\n` +
+    `* Calculate profit (interest earned - overheads) for ${targetPeriod}\n` +
     `* Distribute proportionally to all active staff\n` +
     `* Cannot be undone for this period`
   )) return;
@@ -4701,7 +4701,7 @@ async function runInterestDistribution() {
     panel.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
         <div style="background:var(--card);border-radius:6px;padding:12px;border-left:3px solid var(--success);">
-          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Net Returns</div>
+          <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Profit</div>
           <div style="font-size:18px;font-weight:700;color:var(--success);">${fmtCurrency(result.net_returns)}</div>
         </div>
         <div style="background:var(--card);border-radius:6px;padding:12px;border-left:3px solid var(--primary);">
