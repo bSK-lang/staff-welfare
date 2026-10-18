@@ -202,7 +202,7 @@ async function initializeDatabase() {
       id                  INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id             INTEGER NOT NULL,
       period              TEXT NOT NULL,
-      contribution_balance REAL NOT NULL DEFAULT 0,
+      accrued_benefit      REAL NOT NULL DEFAULT 0,
       dividend_per_share  REAL NOT NULL DEFAULT 0,
       interest_amount     REAL NOT NULL DEFAULT 0,
       net_returns         REAL NOT NULL DEFAULT 0,

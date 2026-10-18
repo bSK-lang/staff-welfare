@@ -897,7 +897,7 @@
                   <th>Welfare ID</th>
                   <th>Staff ID</th>
                   <th>Name</th>
-                  <th class="text-right">Contribution Balance</th>
+                  <th class="text-right">Accrued Benefit</th>
                   <th class="text-right">Dividend / Share</th>
                   <th class="text-right">Interest Allocated</th>
                   <th class="text-right">Net Returns (Pool)</th>
@@ -4657,7 +4657,7 @@ function filterInterestAllocations() {
            title="View Staff Dashboard">${r.staff_number || '-'}</span></td>
       <td>${r.staff_school_id || '-'}</td>
       <td>${escapeHtml(name)}</td>
-      <td class="text-right">${fmtCurrency(r.contribution_balance)}</td>
+      <td class="text-right">${fmtCurrency(r.accrued_benefit)}</td>
       <td class="text-right" style="font-family:'Courier New',monospace;font-size:12px;">${dividendDisplay}</td>
       <td class="text-right fw-bold" style="color:var(--success);">${fmtCurrency(r.interest_amount)}</td>
       <td class="text-right">${fmtCurrency(r.net_returns)}</td>

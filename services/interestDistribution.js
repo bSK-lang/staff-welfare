@@ -69,16 +69,16 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
   }
 
   // ── 2. Returns on Investment ───────────────────────────────────────────────
-  // Projected interest on ALL active/closed loans disbursed up to the end of
-  // the target month. Since loans will be fully repaid, the full interest is
-  // treated as earned and distributable.
+  // Interest earned on loans disbursed IN the target month only
+  // (amount_received - amount_disbursed = interest charged on those loans).
+  // This matches the per-month profit figure shown in the admin dashboard chart.
   const loansRow = await db.prepare(`
     SELECT
       COALESCE(SUM(amount_received), 0)  AS total_received,
       COALESCE(SUM(amount_disbursed), 0) AS total_disbursed
     FROM loans
     WHERE status IN ('active', 'closed')
-      AND ${usePostgres ? "TO_CHAR(disbursement_date::date, 'YYYY-MM')" : 'substr(disbursement_date, 1, 7)'} <= ?
+      AND ${usePostgres ? "TO_CHAR(disbursement_date::date, 'YYYY-MM')" : 'substr(disbursement_date, 1, 7)'} = ?
   `).get(targetPeriod);
 
   const totalReceived       = parseFloat(loansRow.total_received)  || 0;
@@ -137,10 +137,10 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
   // Compute accrued benefit per staff (floor at 0)
   const staffWithAccrued = staffRows.map(s => ({
     ...s,
-    contribution_balance: Math.max(0, parseFloat(s.total_contributions) - parseFloat(s.total_benefits_withdrawn)),
+    accrued_benefit: Math.max(0, parseFloat(s.total_contributions) - parseFloat(s.total_benefits_withdrawn)),
   }));
 
-  const totalContributions = staffWithAccrued.reduce((sum, s) => sum + s.contribution_balance, 0);
+  const totalContributions = staffWithAccrued.reduce((sum, s) => sum + s.accrued_benefit, 0);
 
   if (totalContributions <= 0) {
     return {
@@ -156,18 +156,18 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
 
   // ── 7. Calculate each staff member's share ─────────────────────────────────
   const allocations = staffWithAccrued
-    .filter(s => parseFloat(s.contribution_balance) > 0)
+    .filter(s => parseFloat(s.accrued_benefit) > 0)
     .map(s => {
-      const balance  = parseFloat(s.contribution_balance);
+      const balance  = parseFloat(s.accrued_benefit);
       const interest = parseFloat((balance * dividendPerShare).toFixed(2));
       return {
-        user_id:              s.user_id,
-        staff_number:         s.staff_number,
-        email:                s.email || null,
-        name:                 `${s.other_names || ''} ${s.surname || ''}`.trim(),
-        staff_school_id:      s.staff_school_id || null,
-        contribution_balance: balance,
-        interest_amount:      interest,
+        user_id:         s.user_id,
+        staff_number:    s.staff_number,
+        email:           s.email || null,
+        name:            `${s.other_names || ''} ${s.surname || ''}`.trim(),
+        staff_school_id: s.staff_school_id || null,
+        accrued_benefit: balance,
+        interest_amount: interest,
       };
     });
 
@@ -190,17 +190,17 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
     for (const alloc of allocations) {
       const insertSql = usePostgres
         ? `INSERT INTO interest_allocations
-             (user_id, period, contribution_balance, dividend_per_share, interest_amount, net_returns, distributed_by)
+             (user_id, period, accrued_benefit, dividend_per_share, interest_amount, net_returns, distributed_by)
            VALUES ($1,$2,$3,$4,$5,$6,$7)
            ON CONFLICT (user_id, period) DO NOTHING`
         : `INSERT OR IGNORE INTO interest_allocations
-             (user_id, period, contribution_balance, dividend_per_share, interest_amount, net_returns, distributed_by)
+             (user_id, period, accrued_benefit, dividend_per_share, interest_amount, net_returns, distributed_by)
            VALUES (?,?,?,?,?,?,?)`;
 
       const params = [
         alloc.user_id,
         targetPeriod,
-        alloc.contribution_balance.toFixed(2),
+        alloc.accrued_benefit.toFixed(2),
         dividendPerShare.toFixed(10),
         alloc.interest_amount.toFixed(2),
         netReturns.toFixed(2),

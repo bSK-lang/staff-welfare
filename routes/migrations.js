@@ -93,7 +93,7 @@ router.post('/add-interest-allocations', async (req, res) => {
         id                   SERIAL PRIMARY KEY,
         user_id              INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         period               VARCHAR(7) NOT NULL,
-        contribution_balance DECIMAL(15,2) NOT NULL DEFAULT 0,
+        accrued_benefit      DECIMAL(15,2) NOT NULL DEFAULT 0,
         dividend_per_share   DECIMAL(20,10) NOT NULL DEFAULT 0,
         interest_amount      DECIMAL(15,2) NOT NULL DEFAULT 0,
         net_returns          DECIMAL(15,2) NOT NULL DEFAULT 0,

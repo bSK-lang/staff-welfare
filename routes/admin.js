@@ -1835,7 +1835,7 @@ router.get('/interest-allocations', validate(interestAllocationsQuerySchema, 'qu
       SELECT
         ia.id,
         ia.period,
-        ia.contribution_balance,
+        ia.accrued_benefit,
         ia.dividend_per_share,
         ia.interest_amount,
         ia.net_returns,
