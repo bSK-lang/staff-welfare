@@ -901,7 +901,6 @@
                   <th class="text-right">Dividend / Share</th>
                   <th class="text-right">Interest Allocated</th>
                   <th class="text-right">Profit</th>
-                  <th>Distributed By</th>
                   <th>Date</th>
                 </tr>
               </thead>
@@ -4661,7 +4660,6 @@ function filterInterestAllocations() {
       <td class="text-right" style="font-family:'Courier New',monospace;font-size:12px;">${dividendDisplay}</td>
       <td class="text-right fw-bold" style="color:var(--success);">${fmtCurrency(r.interest_amount)}</td>
       <td class="text-right">${fmtCurrency(r.net_returns)}</td>
-      <td style="font-size:12px;color:var(--text-muted);">${r.distributed_by_name || '-'}</td>
       <td style="font-size:12px;">${fmtDate(r.created_at)}</td>
     </tr>`;
   }).join('');
