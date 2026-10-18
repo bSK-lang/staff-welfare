@@ -69,16 +69,15 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
   }
 
   // ── 2. Returns on Investment ───────────────────────────────────────────────
-  // Interest earned on loans disbursed IN the target month only
-  // (amount_received - amount_disbursed = interest charged on those loans).
-  // This matches the per-month profit figure shown in the admin dashboard chart.
+  // Interest earned on loans created IN the target month.
+  // Uses created_at to match the admin dashboard chart grouping.
   const loansRow = await db.prepare(`
     SELECT
       COALESCE(SUM(amount_received), 0)  AS total_received,
       COALESCE(SUM(amount_disbursed), 0) AS total_disbursed
     FROM loans
     WHERE status IN ('active', 'closed')
-      AND ${usePostgres ? "TO_CHAR(disbursement_date::date, 'YYYY-MM')" : 'substr(disbursement_date, 1, 7)'} = ?
+      AND ${usePostgres ? "TO_CHAR(created_at::timestamp, 'YYYY-MM')" : "strftime('%Y-%m', created_at)"} = ?
   `).get(targetPeriod);
 
   const totalReceived       = parseFloat(loansRow.total_received)  || 0;
