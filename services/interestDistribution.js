@@ -78,7 +78,7 @@ async function runMonthlyInterestDistribution(period, distributedBy = null) {
       COALESCE(SUM(amount_disbursed), 0) AS total_disbursed
     FROM loans
     WHERE status IN ('active', 'closed')
-      AND substr(disbursement_date, 1, 7) <= ?
+      AND ${usePostgres ? "TO_CHAR(disbursement_date::date, 'YYYY-MM')" : 'substr(disbursement_date, 1, 7)'} <= ?
   `).get(targetPeriod);
 
   const totalReceived       = parseFloat(loansRow.total_received)  || 0;
