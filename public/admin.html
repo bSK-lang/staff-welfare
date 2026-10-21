@@ -4070,20 +4070,52 @@ async function loadStaffLoans() {
     let loans = data.loans.filter(l => l.status === 'active');
 
     if (type === 'refund') {
-      // For refunds, search all non-rejected/pending loans (including closed)
-      // since overpayments typically occur on loans that end up closed
+      // Search all non-rejected/pending loans (active + closed)
       const allLoans = data.loans.filter(l => l.status !== 'rejected' && l.status !== 'pending');
-      const overpaid = allLoans.filter(l => {
-        const recovered = parseFloat(l.total_recovered) || 0;
-        const repayable = parseFloat(l.amount_received) || 0;
-        return recovered > repayable;
-      });
-      sel.innerHTML = overpaid.length
-        ? '<option value="">Select overpaid loan</option>' + overpaid.map(l => {
-            const excess = (parseFloat(l.total_recovered) || 0) - (parseFloat(l.amount_received) || 0);
-            return `<option value="${l.id}">${l.category_name} (${l.status}) — Overpaid by: ${fmtCurrency(excess)}</option>`;
-          }).join('')
-        : '<option value="">No overpaid loans</option>';
+
+      // Build refundable list — a loan qualifies if:
+      //   (a) total recovered exceeds total repayable (full overpayment), OR
+      //   (b) any single month's recovery exceeds the fixed monthly instalment (over-deduction)
+      const refundable = [];
+
+      await Promise.all(allLoans.map(async l => {
+        const recovered  = parseFloat(l.total_recovered) || 0;
+        const repayable  = parseFloat(l.amount_received) || 0;
+        const instalment = parseFloat(l.monthly_instalment) || 0;
+
+        // Case (a): total overpayment
+        if (recovered > repayable) {
+          const excess = recovered - repayable;
+          refundable.push({ l, reason: `Total overpayment`, excess });
+          return;
+        }
+
+        // Case (b): monthly over-deduction — only check if instalment is set
+        if (instalment > 0) {
+          try {
+            const repayments = await api.get(`/loans/${staffId}/${l.id}/repayments`);
+            // Group recovery repayments by month
+            const byMonth = {};
+            repayments.forEach(r => {
+              if (r.type !== 'recovery') return;
+              const month = (r.month || '').slice(0, 7); // YYYY-MM
+              if (!month) return;
+              byMonth[month] = (byMonth[month] || 0) + (parseFloat(r.amount) || 0);
+            });
+            const overMonths = Object.entries(byMonth).filter(([, amt]) => amt > instalment);
+            if (overMonths.length > 0) {
+              const maxExcess = Math.max(...overMonths.map(([, amt]) => amt - instalment));
+              refundable.push({ l, reason: `Over-deduction (${overMonths.length} month${overMonths.length > 1 ? 's' : ''})`, excess: maxExcess });
+            }
+          } catch (_) { /* skip if repayments can't be fetched */ }
+        }
+      }));
+
+      sel.innerHTML = refundable.length
+        ? '<option value="">Select loan to refund</option>' + refundable.map(({ l, reason, excess }) =>
+            `<option value="${l.id}">${l.category_name} (${l.status}) — ${reason}: ${fmtCurrency(excess)}</option>`
+          ).join('')
+        : '<option value="">No refundable loans found</option>';
     } else {
       sel.innerHTML = loans.length
         ? '<option value="">Select loan</option>' + loans.map(l =>
