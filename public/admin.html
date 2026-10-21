@@ -4648,7 +4648,7 @@ function filterInterestAllocations() {
 
   tbody.innerHTML = rows.map(r => {
     const name = `${r.other_names || ''} ${r.surname || ''}`.trim() || '-';
-    const dividendDisplay = (_liveDividend !== null ? _liveDividend : parseFloat(r.dividend_per_share)).toFixed(6);
+    const dividendDisplay = parseFloat(r.dividend_per_share).toFixed(6);
     return `<tr>
       <td><span style="font-weight:600;color:var(--primary);">${r.period}</span></td>
       <td><span class="sdm-link" onclick="openStaffDashboardModal(${r.user_id || 0})"
