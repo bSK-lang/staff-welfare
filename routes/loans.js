@@ -440,6 +440,34 @@ router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamS
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(req.params.id, loan.user_id, parseFloat(amount), type, month, req.user.id, notes || null);
 
+    // If this is a refund, credit the staff member's accrued benefit
+    // by inserting into monthly_contributions (the source of accrued_benefit in the ledger)
+    if (type === 'refund') {
+      await db.prepare(`
+        INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(
+        loan.user_id,
+        parseFloat(amount),
+        month,
+        `Loan refund credit (loan #${req.params.id})`,
+        req.user.id
+      );
+
+      // Update loans.amount_refunded to the new cumulative total
+      const refundTotals = await db.prepare(`
+        SELECT COALESCE(SUM(amount), 0) AS total
+        FROM loan_repayments
+        WHERE loan_id = ? AND type = 'refund'
+      `).get(req.params.id);
+
+      await db.prepare(`
+        UPDATE loans
+        SET amount_refunded = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `).run(parseFloat(refundTotals.total), req.params.id);
+    }
+
     // Check if loan is fully recovered using the same formula as the balance display
     const totals = await db.prepare(`
       SELECT
