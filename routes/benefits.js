@@ -38,8 +38,9 @@ router.post('/', authenticateToken, requireAdmin, validate(benefitWithdrawSchema
 router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   try {
-    const result = await db.prepare('DELETE FROM benefits_withdrawn WHERE id = ?').run(req.params.id);
-    if (result.changes === 0) return res.status(404).json({ error: 'Record not found' });
+    const existing = await db.prepare('SELECT id FROM benefits_withdrawn WHERE id = ?').get(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Record not found' });
+    await db.prepare('DELETE FROM benefits_withdrawn WHERE id = ?').run(req.params.id);
     res.json({ message: 'Record deleted' });
   } catch (err) {
     console.error(err);
@@ -304,8 +305,9 @@ router.put('/requests/:id', authenticateToken, requireAdmin, validate(benefitRev
 router.delete('/requests/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   try {
-    const result = await db.prepare('DELETE FROM benefit_requests WHERE id = ?').run(req.params.id);
-    if (result.changes === 0) return res.status(404).json({ error: 'Request not found' });
+    const existing = await db.prepare('SELECT id FROM benefit_requests WHERE id = ?').get(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Request not found' });
+    await db.prepare('DELETE FROM benefit_requests WHERE id = ?').run(req.params.id);
     res.json({ message: 'Request deleted' });
   } catch (err) {
     console.error(err);

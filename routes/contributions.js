@@ -124,8 +124,13 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res) => {
 router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   try {
-    const result = await db.run('DELETE FROM monthly_contributions WHERE id = ?', [req.params.id]);
-    if (result.changes === 0) return res.status(404).json({ error: 'Record not found' });
+    // Check existence first — Neon/Postgres rowCount is unreliable for DELETE
+    const existing = await db.prepare(
+      'SELECT id FROM monthly_contributions WHERE id = ?'
+    ).get(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Record not found' });
+
+    await db.run('DELETE FROM monthly_contributions WHERE id = ?', [req.params.id]);
     res.json({ message: 'Contribution deleted' });
   } catch (err) {
     console.error(err);
