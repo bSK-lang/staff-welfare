@@ -1384,6 +1384,22 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
         const netContrib = Math.max((parseFloat(ctr.t) || 0) - (parseFloat(bwt.t) || 0), 1);
         return netProfit / netContrib;
       })(),
+      // Per-month dividend per share from interest_allocations
+      dividend: await (async () => {
+        const divRows = await db.prepare(`
+          SELECT period, AVG(dividend_per_share) AS rate
+          FROM interest_allocations
+          WHERE ${usePostgres
+            ? `EXTRACT(YEAR FROM TO_DATE(period, 'YYYY-MM')) = $1`
+            : `substr(period, 1, 4) = ?`}
+          GROUP BY period
+          ORDER BY period
+        `).all(usePostgres ? year : String(year));
+
+        const divMap = {};
+        divRows.forEach(r => { divMap[r.period] = parseFloat(r.rate) || 0; });
+        return allMonths.map(mo => ({ month: mo, total: divMap[mo] || 0 }));
+      })(),
     });
   } catch (err) {
     console.error('Breakdown error:', err);

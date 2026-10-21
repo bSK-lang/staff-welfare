@@ -76,20 +76,23 @@
       key:   'currentAsset',
     },
     dividend: {
-      title: 'Current Dividend Per Share',
+      title: 'Dividend Per Share',
       color: '#7e22ce',
       bg:    '#faf5ff',
       key:   'dividend',
-      static: true,  // no monthly series — show a single value card
+      rate:  true,  // values are rates, not currency — format as 6dp not currency
     },
   };
 
   const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-  // ── Currency formatter (reuses global if available) ───────────────────────
+  // ── Formatters ────────────────────────────────────────────────────────────
   function fmt(n) {
     if (typeof fmtCurrency === 'function') return fmtCurrency(n);
     return 'GHC ' + parseFloat(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtRate(n) {
+    return parseFloat(n).toFixed(6);
   }
 
   // ── Build & show modal ────────────────────────────────────────────────────
@@ -192,7 +195,6 @@
       // Populate year selector once
       const sel = document.getElementById('sb-year-select');
       if (sel && data.availableYears) {
-        const current = sel.value;
         sel.innerHTML = data.availableYears
           .map(y => `<option value="${y}" ${y === year ? 'selected' : ''}>${y}</option>`)
           .join('');
@@ -200,34 +202,23 @@
       }
 
       const rows = data[config.key] || [];
-      const yearTotal = rows.reduce((s, r) => s + r.total, 0);
+      const isRate = !!config.rate;
 
-      // ── Static card (dividend — no monthly series) ──────────────────────
-      if (config.static) {
-        const totalEl = document.getElementById('sb-year-total');
-        if (totalEl) totalEl.textContent = '—';
-        // Hide year selector row — not relevant for a single value
-        const yearRow = document.getElementById('sb-year-select');
-        if (yearRow) yearRow.closest('div').style.display = 'none';
-
-        const dividendVal = parseFloat(data.dividendPerShare || 0);
-        body.innerHTML = `
-          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;gap:16px;">
-            <div style="font-size:13px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.8px;">
-              Current Dividend Per Share
-            </div>
-            <div style="font-size:48px;font-weight:800;color:${config.color};">
-              ${dividendVal.toFixed(6)}
-            </div>
-          </div>`;
-        return;
+      // ── Year total / latest label ─────────────────────────────────────
+      const totalEl    = document.getElementById('sb-year-total');
+      const labelEl    = document.getElementById('sb-year-total-label');
+      if (isRate) {
+        // Show the latest distributed period's rate
+        const latest = [...rows].reverse().find(r => r.total > 0);
+        const display = latest ? fmtRate(latest.total) : '—';
+        if (totalEl)  totalEl.textContent  = display;
+        if (labelEl)  labelEl.innerHTML    = `Latest: <strong id="sb-year-total">${display}</strong>`;
+      } else {
+        const yearTotal = rows.reduce((s, r) => s + r.total, 0);
+        if (totalEl) totalEl.textContent = fmt(yearTotal);
       }
 
-      // Update year total label
-      const totalEl = document.getElementById('sb-year-total');
-      if (totalEl) totalEl.textContent = fmt(yearTotal);
-
-      // Max for bar chart
+      // Max for bar chart scaling
       const maxVal = Math.max(...rows.map(r => r.total), 1);
 
       // Render table + bars
@@ -237,14 +228,19 @@
             <tr style="background:#f1f5f9;">
               <th style="padding:10px 12px;text-align:left;font-weight:600;color:#475569;width:80px;">Month</th>
               <th style="padding:10px 12px;text-align:left;font-weight:600;color:#475569;">Amount</th>
-              <th style="padding:10px 12px;text-align:right;font-weight:600;color:#475569;width:90px;">Total</th>
+              <th style="padding:10px 12px;text-align:right;font-weight:600;color:#475569;width:110px;">
+                ${isRate ? 'Rate' : 'Total'}
+              </th>
             </tr>
           </thead>
           <tbody>
             ${rows.map((r, i) => {
-              const pct = maxVal > 0 ? (r.total / maxVal) * 100 : 0;
-              const hasData = r.total > 0;
+              const pct      = maxVal > 0 ? (r.total / maxVal) * 100 : 0;
+              const hasData  = r.total > 0;
               const monthLabel = MONTH_NAMES[i] || r.month;
+              const display  = isRate
+                ? (hasData ? fmtRate(r.total) : '—')
+                : fmt(r.total);
               return `
                 <tr style="border-bottom:1px solid #f1f5f9;${!hasData ? 'opacity:0.45;' : ''}">
                   <td style="padding:10px 12px;font-weight:600;color:#1e293b;white-space:nowrap;">${monthLabel}</td>
@@ -261,20 +257,21 @@
                   </td>
                   <td style="padding:10px 12px;text-align:right;font-weight:${hasData ? '600' : '400'};
                              color:${hasData ? '#1e293b' : '#94a3b8'};">
-                    ${fmt(r.total)}
+                    ${display}
                   </td>
                 </tr>
               `;
             }).join('')}
           </tbody>
+          ${!isRate ? `
           <tfoot>
             <tr style="background:#f8fafc;border-top:2px solid #e2e8f0;">
               <td style="padding:12px;font-weight:700;color:#1e293b;" colspan="2">Year Total</td>
               <td style="padding:12px;text-align:right;font-weight:700;color:${config.color};font-size:15px;">
-                ${fmt(yearTotal)}
+                ${fmt(rows.reduce((s, r) => s + r.total, 0))}
               </td>
             </tr>
-          </tfoot>
+          </tfoot>` : ''}
         </table>
       `;
 
