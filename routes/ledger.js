@@ -90,8 +90,12 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const dividend        = profit / denominator;
     // Accrued Benefit = Monthly Contributions minus Benefits Already Withdrawn
     const accruedBenefit  = Math.max(0, contributions - benefitsWithdrawn);
-    // Interest = Dividend * this member's accrued benefit (proportional share)
-    const interest        = dividend * accruedBenefit;
+    // Interest — read actual allocated amounts from interest_allocations
+    const interestRow = await db.prepare(
+      'SELECT COALESCE(SUM(interest_amount),0) as total, MAX(dividend_per_share) as latest_dividend FROM interest_allocations WHERE user_id=?'
+    ).get(uid);
+    const interest        = parseFloat(interestRow.total) || 0;
+    const latestDividend  = parseFloat(interestRow.latest_dividend) || dividend;
 
     // Net Balance = Accrued Benefit - Loan Balance (allow negatives)
     const revisedAccrued  = accruedBenefit - loanBalance;
@@ -112,7 +116,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
         loan_balance:     loanBalance,
         benefits_withdrawn: benefitsWithdrawn,
         profit,
-        dividend,
+        dividend:   latestDividend,
         interest,
         accrued_benefit:  accruedBenefit,
         revised_accrued:  revisedAccrued,
