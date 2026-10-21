@@ -809,6 +809,9 @@ router.get('/ledger', async (req, res) => {
   const cmYearFilter  = usePostgres
     ? `TO_CHAR(created_at, 'YYYY-MM') = $1`
     : `strftime('%Y-%m', created_at) = ?`;
+  const cmLoanFilter  = usePostgres
+    ? `TO_CHAR(disbursement_date::date, 'YYYY-MM') = $1`
+    : `substr(disbursement_date, 1, 7) = ?`;
   const cmMonthFilter = usePostgres
     ? `TO_CHAR(TO_DATE(month, 'YYYY-MM'), 'YYYY-MM') = $1`
     : `substr(month, 1, 7) = ?`;
@@ -851,7 +854,7 @@ router.get('/ledger', async (req, res) => {
     // ── Current-month figures ─────────────────────────────────────────────
     const [mcMonth, loansMonth, recoveredMonth, refundedMonth, benefitsMonth, overheadsMonth] = await Promise.all([
       db.prepare(`SELECT COALESCE(SUM(amount),0) as total FROM monthly_contributions WHERE ${cmMonthFilter}`).get(currentMonth),
-      db.prepare(`SELECT COALESCE(SUM(amount_disbursed),0) as d, COALESCE(SUM(amount_received),0) as r FROM loans WHERE status IN ('active','closed') AND ${cmYearFilter}`).get(currentMonth),
+      db.prepare(`SELECT COALESCE(SUM(amount_disbursed),0) as d, COALESCE(SUM(amount_received),0) as r FROM loans WHERE status IN ('active','closed') AND ${cmLoanFilter}`).get(currentMonth),
       db.prepare(`SELECT COALESCE(SUM(amount),0) as total FROM loan_repayments WHERE type='recovery' AND ${cmYearFilter}`).get(currentMonth),
       db.prepare(`SELECT COALESCE(SUM(amount),0) as total FROM loan_repayments WHERE type='refund' AND ${cmYearFilter}`).get(currentMonth),
       db.prepare(`SELECT COALESCE(SUM(amount),0) as total FROM benefits_withdrawn WHERE ${cmYearFilter}`).get(currentMonth),
@@ -1244,6 +1247,14 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
     ? `EXTRACT(YEAR FROM created_at) = $1`
     : `strftime('%Y', created_at) = ?`;
 
+  // Loans use disbursement_date (the actual date the loan was disbursed)
+  const loanMonthExpr = usePostgres
+    ? `TO_CHAR(disbursement_date::date, 'YYYY-MM')`
+    : `substr(disbursement_date, 1, 7)`;
+  const loanYearFilter = usePostgres
+    ? `EXTRACT(YEAR FROM disbursement_date::date) = $1`
+    : `substr(disbursement_date, 1, 4) = ?`;
+
   // contributions use the 'month' column (actual period), not created_at
   const contribMonthExpr = usePostgres
     ? `TO_CHAR(TO_DATE(month, 'YYYY-MM'), 'YYYY-MM')`
@@ -1271,13 +1282,13 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
         [usePostgres ? year : String(year)]
       ),
       db.all(
-        `SELECT ${monthExpr} as month, COALESCE(SUM(amount_disbursed),0) as total
-         FROM loans WHERE status IN ('active','closed') AND ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        `SELECT ${loanMonthExpr} as month, COALESCE(SUM(amount_disbursed),0) as total
+         FROM loans WHERE status IN ('active','closed') AND ${loanYearFilter} GROUP BY 1 ORDER BY 1`,
         [usePostgres ? year : String(year)]
       ),
       db.all(
-        `SELECT ${monthExpr} as month, COALESCE(SUM(amount_received),0) as total
-         FROM loans WHERE status IN ('active','closed') AND ${yearFilter} GROUP BY 1 ORDER BY 1`,
+        `SELECT ${loanMonthExpr} as month, COALESCE(SUM(amount_received),0) as total
+         FROM loans WHERE status IN ('active','closed') AND ${loanYearFilter} GROUP BY 1 ORDER BY 1`,
         [usePostgres ? year : String(year)]
       ),
       db.all(
