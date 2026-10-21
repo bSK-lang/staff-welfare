@@ -64,16 +64,18 @@
       key:   'loanRecovered',
     },
     accrued: {
-      title: 'Accrued Benefit Summary',
-      color: '#4338ca',
-      bg:    '#eef2ff',
-      key:   'accrued',
+      title:      'Accrued Benefit Summary',
+      color:      '#4338ca',
+      bg:         '#eef2ff',
+      key:        'accrued',
+      cumulative: true,  // running total — footer shows latest balance, not sum
     },
     currentAsset: {
-      title: 'Current Asset',
-      color: '#0f766e',
-      bg:    '#f0fdfa',
-      key:   'currentAsset',
+      title:      'Current Asset',
+      color:      '#0f766e',
+      bg:         '#f0fdfa',
+      key:        'currentAsset',
+      cumulative: true,  // running total — footer shows latest balance, not sum
     },
     dividend: {
       title: 'Dividend Per Share',
@@ -202,17 +204,23 @@
       }
 
       const rows = data[config.key] || [];
-      const isRate = !!config.rate;
+      const isRate       = !!config.rate;
+      const isCumulative = !!config.cumulative;
 
       // ── Year total / latest label ─────────────────────────────────────
-      const totalEl    = document.getElementById('sb-year-total');
-      const labelEl    = document.getElementById('sb-year-total-label');
+      const totalEl = document.getElementById('sb-year-total');
+      const labelEl = document.getElementById('sb-year-total-label');
       if (isRate) {
-        // Show the latest distributed period's rate
         const latest = [...rows].reverse().find(r => r.total > 0);
         const display = latest ? fmtRate(latest.total) : '—';
-        if (totalEl)  totalEl.textContent  = display;
-        if (labelEl)  labelEl.innerHTML    = `Latest: <strong id="sb-year-total">${display}</strong>`;
+        if (totalEl) totalEl.textContent = display;
+        if (labelEl) labelEl.innerHTML = `Latest: <strong id="sb-year-total">${display}</strong>`;
+      } else if (isCumulative) {
+        // Show the latest (most recent) month's balance
+        const latest = [...rows].reverse().find(r => r.total > 0);
+        const display = latest ? fmt(latest.total) : fmt(0);
+        if (totalEl) totalEl.textContent = display;
+        if (labelEl) labelEl.innerHTML = `Balance: <strong id="sb-year-total">${display}</strong>`;
       } else {
         const yearTotal = rows.reduce((s, r) => s + r.total, 0);
         if (totalEl) totalEl.textContent = fmt(yearTotal);
@@ -266,9 +274,14 @@
           ${!isRate ? `
           <tfoot>
             <tr style="background:#f8fafc;border-top:2px solid #e2e8f0;">
-              <td style="padding:12px;font-weight:700;color:#1e293b;" colspan="2">Year Total</td>
+              <td style="padding:12px;font-weight:700;color:#1e293b;" colspan="2">
+                ${isCumulative ? 'Current Balance' : 'Year Total'}
+              </td>
               <td style="padding:12px;text-align:right;font-weight:700;color:${config.color};font-size:15px;">
-                ${fmt(rows.reduce((s, r) => s + r.total, 0))}
+                ${isCumulative
+                  ? fmt(([...rows].reverse().find(r => r.total > 0) || {total:0}).total)
+                  : fmt(rows.reduce((s, r) => s + r.total, 0))
+                }
               </td>
             </tr>
           </tfoot>` : ''}
