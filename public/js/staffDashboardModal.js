@@ -141,7 +141,7 @@
       const repaid      = parseFloat(l.total_recovered) || 0;
       const repayable   = parseFloat(l.amount_received)  || 0;
       const disbursed   = parseFloat(l.amount_disbursed) || 0;
-      const outstanding = Math.max(0, repayable - repaid);
+      const outstanding = repayable - repaid;   // can be negative (overpaid)
       return { l, repaid, repayable, disbursed, outstanding };
     });
     const totalRepaid      = loanRows.reduce((s, r) => s + r.repaid,      0);
@@ -173,7 +173,7 @@
                   <td style="padding:8px 10px;text-align:right;">${fmt(disbursed)}</td>
                   <td style="padding:8px 10px;text-align:right;">${fmt(repayable)}</td>
                   <td style="padding:8px 10px;text-align:right;font-weight:600;color:#15803d;">${fmt(repaid)}</td>
-                  <td style="padding:8px 10px;text-align:right;font-weight:600;color:${outstanding > 0 ? '#b91c1c' : '#15803d'};">${fmt(outstanding)}</td>
+                  <td style="padding:8px 10px;text-align:right;font-weight:600;color:${outstanding < 0 ? '#15803d' : outstanding > 0 ? '#b91c1c' : '#15803d'};">${fmt(outstanding)}</td>
                   <td style="padding:8px 10px;text-align:center;">
                     <span style="background:${sc}22;color:${sc};padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;">
                       ${l.status.charAt(0).toUpperCase()+l.status.slice(1)}
@@ -186,7 +186,7 @@
               <tr style="background:#f8fafc;border-top:2px solid #e2e8f0;">
                 <td colspan="3" style="padding:10px;font-weight:700;color:#1e293b;">Total</td>
                 <td style="padding:10px;text-align:right;font-weight:700;color:#15803d;">${fmt(totalRepaid)}</td>
-                <td style="padding:10px;text-align:right;font-weight:700;color:#b91c1c;">${fmt(totalOutstanding)}</td>
+                <td style="padding:10px;text-align:right;font-weight:700;color:${totalOutstanding < 0 ? '#15803d' : '#b91c1c'};">${fmt(totalOutstanding)}</td>
                 <td></td>
               </tr>
             </tfoot>
