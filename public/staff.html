@@ -291,7 +291,7 @@
               <div class="nav-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg></div>
               <div>
                 <div class="nav-card-title">Interest</div>
-                <div class="nav-card-desc">Interest allocated to your account</div>
+                <div class="nav-card-desc">Interest earned on your account</div>
               </div>
             </div>
             <span class="nav-card-arrow">OPEN →</span>
@@ -659,7 +659,7 @@
 
     // 2. Interest
     async function loadInterest() {
-      openModal('Interest Allocated', Skeletons.CardSkeleton({ lines: 4, showAction: false }));
+      openModal('Interest Earned', Skeletons.CardSkeleton({ lines: 4, showAction: false }));
       
       try {
         const ledger = await api.get(`/ledger/${UID}`);
@@ -667,7 +667,7 @@
         let html = `
           <div class="modal-section">
             <div class="summary-card">
-              <div class="summary-label">Total Interest Allocated (2026)</div>
+              <div class="summary-label">Total Interest Earned (2026)</div>
               <div class="summary-value">${fmtCurrency(ledger.summary.interest)}</div>
             </div>
             
@@ -688,7 +688,7 @@
                           <td style="font-family:'Courier New',monospace;">${parseFloat(r.dividend_per_share).toFixed(6)}</td>
                           <td class="amount">${fmtCurrency(r.interest_amount)}</td>
                         </tr>`).join('')
-                    : '<tr><td colspan="3" class="no-data">No interest allocated yet</td></tr>'
+                    : '<tr><td colspan="3" class="no-data">No interest earned yet</td></tr>'
                   }
                 </tbody>
               </table>
@@ -870,7 +870,7 @@
                 <div class="breakdown-value">${fmtCurrency(s.monthly_contribution_total)}</div>
               </div>
               <div class="breakdown-row positive">
-                <div class="breakdown-label">Interest Allocated</div>
+                <div class="breakdown-label">Interest Earned</div>
                 <div class="breakdown-value">${fmtCurrency(s.interest)}</div>
               </div>
               <div class="breakdown-row negative">
