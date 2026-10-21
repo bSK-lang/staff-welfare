@@ -1955,6 +1955,12 @@ async function loadStaffOptions() {
       repayHidden.addEventListener('change', () => loadStaffLoans());
     }
 
+    // Re-filter loan dropdown when repayment type changes
+    const repayType = document.getElementById('repay-type');
+    if (repayType) {
+      repayType.addEventListener('change', () => loadStaffLoans());
+    }
+
     // Trigger loadContributionsMgmt when filter changes
     const mcFilterHidden = document.getElementById('mc-filter');
     if (mcFilterHidden) {
@@ -4056,16 +4062,34 @@ async function disburseLoan(e) {
 async function loadStaffLoans() {
   const staffId = document.getElementById('repay-staff').value;
   const sel = document.getElementById('repay-loan');
+  const type = document.getElementById('repay-type').value;
   sel.innerHTML = '<option value="">Loading</option>';
   if (!staffId) return;
   try {
     const data = await api.get(`/loans/${staffId}`);
-    const active = data.loans.filter(l => l.status === 'active');
-    sel.innerHTML = active.length
-      ? '<option value="">Select loan</option>' + active.map(l => 
-          `<option value="${l.id}">${l.category_name} - Disbursed: ${fmtCurrency(l.amount_disbursed)} - Balance: ${fmtCurrency(l.loan_balance)}</option>`
-        ).join('')
-      : '<option value="">No active loans</option>';
+    let loans = data.loans.filter(l => l.status === 'active');
+
+    if (type === 'refund') {
+      // For refunds, only show loans where repayments exceed what was owed (overpaid)
+      loans = loans.filter(l => {
+        const recovered = parseFloat(l.total_recovered) || 0;
+        const repayable = parseFloat(l.amount_received) || 0;
+        return recovered > repayable;
+      });
+      const overpaidCount = loans.length;
+      sel.innerHTML = overpaidCount
+        ? '<option value="">Select overpaid loan</option>' + loans.map(l => {
+            const overpaid = (parseFloat(l.total_recovered) || 0) - (parseFloat(l.amount_received) || 0);
+            return `<option value="${l.id}">${l.category_name} — Overpaid by: ${fmtCurrency(overpaid)}</option>`;
+          }).join('')
+        : '<option value="">No overpaid loans</option>';
+    } else {
+      sel.innerHTML = loans.length
+        ? '<option value="">Select loan</option>' + loans.map(l =>
+            `<option value="${l.id}">${l.category_name} - Disbursed: ${fmtCurrency(l.amount_disbursed)} - Balance: ${fmtCurrency(l.loan_balance)}</option>`
+          ).join('')
+        : '<option value="">No active loans</option>';
+    }
   } catch(e) {
     sel.innerHTML = '<option value="">Error loading</option>';
     toast(e.message,'error');
