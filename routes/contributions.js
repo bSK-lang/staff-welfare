@@ -37,7 +37,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       ORDER BY mc.month DESC
     `, [userId]);
 
-    const total = contributions.reduce((sum, c) => sum + c.amount, 0);
+    const total = contributions.reduce((sum, c) => sum + (parseFloat(c.amount) || 0), 0);
 
     res.json({ contributions, total });
   } catch (err) {
