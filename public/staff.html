@@ -674,11 +674,11 @@
             <div class="info-grid">
               <div class="info-item">
                 <div class="info-label">Dividend Rate</div>
-                <div class="info-value">${(ledger.summary.dividend * 100).toFixed(2)}%</div>
+                <div class="info-value">${parseFloat(ledger.summary.dividend).toFixed(6)}</div>
               </div>
               <div class="info-item">
                 <div class="info-label">Your Profit Share</div>
-                <div class="info-value">${fmtCurrency(ledger.summary.profit)}</div>
+                <div class="info-value">${fmtCurrency(ledger.summary.interest)}</div>
               </div>
             </div>
             
