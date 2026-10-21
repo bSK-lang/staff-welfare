@@ -671,15 +671,27 @@
               <div class="summary-value">${fmtCurrency(ledger.summary.interest)}</div>
             </div>
             
-            <div class="info-grid">
-              <div class="info-item">
-                <div class="info-label">Dividend Rate</div>
-                <div class="info-value">${parseFloat(ledger.summary.dividend).toFixed(6)}</div>
-              </div>
-              <div class="info-item">
-                <div class="info-label">Your Profit Share</div>
-                <div class="info-value">${fmtCurrency(ledger.summary.interest)}</div>
-              </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th>Dividend Rate</th>
+                    <th>Profit Allocated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(ledger.interest_monthly && ledger.interest_monthly.length > 0)
+                    ? ledger.interest_monthly.map(r => `
+                        <tr>
+                          <td>${formatMonth(r.period)}</td>
+                          <td style="font-family:'Courier New',monospace;">${parseFloat(r.dividend_per_share).toFixed(6)}</td>
+                          <td class="amount">${fmtCurrency(r.interest_amount)}</td>
+                        </tr>`).join('')
+                    : '<tr><td colspan="3" class="no-data">No interest allocated yet</td></tr>'
+                  }
+                </tbody>
+              </table>
             </div>
             
 

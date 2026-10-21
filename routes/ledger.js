@@ -97,6 +97,11 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const interest        = parseFloat(interestRow.total) || 0;
     const latestDividend  = parseFloat(interestRow.latest_dividend) || dividend;
 
+    // Per-month interest breakdown
+    const interestMonthly = await db.prepare(
+      'SELECT period, dividend_per_share, interest_amount FROM interest_allocations WHERE user_id=? ORDER BY period ASC'
+    ).all(uid);
+
     // Net Balance = Accrued Benefit - Loan Balance (allow negatives)
     const revisedAccrued  = accruedBenefit - loanBalance;
 
@@ -123,6 +128,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       },
       overhead_summary: overheadSummary,
       monthly_contributions: monthly,
+      interest_monthly: interestMonthly,
     });
   } catch (err) {
     console.error('Ledger fetch error:', err);
