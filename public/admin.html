@@ -4070,17 +4070,18 @@ async function loadStaffLoans() {
     let loans = data.loans.filter(l => l.status === 'active');
 
     if (type === 'refund') {
-      // For refunds, only show loans where repayments exceed what was owed (overpaid)
-      loans = loans.filter(l => {
+      // For refunds, search all non-rejected/pending loans (including closed)
+      // since overpayments typically occur on loans that end up closed
+      const allLoans = data.loans.filter(l => l.status !== 'rejected' && l.status !== 'pending');
+      const overpaid = allLoans.filter(l => {
         const recovered = parseFloat(l.total_recovered) || 0;
         const repayable = parseFloat(l.amount_received) || 0;
         return recovered > repayable;
       });
-      const overpaidCount = loans.length;
-      sel.innerHTML = overpaidCount
-        ? '<option value="">Select overpaid loan</option>' + loans.map(l => {
-            const overpaid = (parseFloat(l.total_recovered) || 0) - (parseFloat(l.amount_received) || 0);
-            return `<option value="${l.id}">${l.category_name} — Overpaid by: ${fmtCurrency(overpaid)}</option>`;
+      sel.innerHTML = overpaid.length
+        ? '<option value="">Select overpaid loan</option>' + overpaid.map(l => {
+            const excess = (parseFloat(l.total_recovered) || 0) - (parseFloat(l.amount_received) || 0);
+            return `<option value="${l.id}">${l.category_name} (${l.status}) — Overpaid by: ${fmtCurrency(excess)}</option>`;
           }).join('')
         : '<option value="">No overpaid loans</option>';
     } else {
