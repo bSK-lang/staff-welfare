@@ -996,29 +996,29 @@ router.get('/ledger/staff', async (req, res) => {
       // If rate is less than 1, assume it's old decimal format, otherwise it's percentage
       let totalLoanOwed = 0;
       loanDetails.forEach(loan => {
-        const rate = loan.interest_rate || 0;
-        // If rate is < 1, it's in decimal format (0.10 = 10%), convert to percentage
+        const rate = parseFloat(loan.interest_rate) || 0;
         const ratePercent = rate < 1 ? rate * 100 : rate;
-        totalLoanOwed += loan.amount_disbursed * (1 + ratePercent / 100);
+        totalLoanOwed += parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
       });
       
       // Calculate actual loan balance: total owed minus repayments made
-      const loanBalance = Math.max(0, totalLoanOwed - (lrec?.t || 0));
+      const loanBalance = Math.max(0, totalLoanOwed - (parseFloat(lrec?.t) || 0));
       
       // Calculate accrued benefit: contributions + interest allocated - benefits withdrawn
-      const contributions = mc?.t || 0;
+      const contributions = parseFloat(mc?.t) || 0;
       const interestAllocated = parseFloat(ia?.t) || 0;
-      const accruedBenefit = Math.max(0, contributions + interestAllocated - (parseFloat(bw?.t) || 0));
+      const benefitsWithdrawn = parseFloat(bw?.t) || 0;
+      const accruedBenefit = Math.max(0, contributions + interestAllocated - benefitsWithdrawn);
       const revisedAccruedBenefit = accruedBenefit - loanBalance; // Allow negative values
 
       rows.push({
         ...s,
         contributions: contributions,
-        loan_disbursed: ld?.t || 0,
-        loan_received: lr?.t || 0,
-        loan_recovered: lrec?.t || 0,
+        loan_disbursed: parseFloat(ld?.t) || 0,
+        loan_received: parseFloat(lr?.t) || 0,
+        loan_recovered: parseFloat(lrec?.t) || 0,
         loan_balance: loanBalance,
-        benefits_withdrawn: bw?.t || 0,
+        benefits_withdrawn: benefitsWithdrawn,
         interest_allocated: interestAllocated,
         accrued_benefit: accruedBenefit,
         revised_accrued_benefit: revisedAccruedBenefit,
