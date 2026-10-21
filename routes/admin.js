@@ -1351,25 +1351,74 @@ router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuer
           total: Math.max(0, (recMap[i].total - disMap[i].total) - ohMap[i].total),
         }));
       })(),
-      // Accrued benefit per month = contributions that month minus benefits withdrawn that month
-      accrued: (() => {
-        const cMap = toMap(contributions);
-        const bMap = toMap(benefits);
+      // ROI per month = interest earned on loans disbursed that month (received - disbursed)
+      recovered: (() => {
+        const recMap = toMap(received);
+        const disMap = toMap(disbursed);
         return allMonths.map((mo, i) => ({
           month: mo,
-          total: Math.max(0, cMap[i].total - bMap[i].total),
+          total: Math.max(0, recMap[i].total - disMap[i].total),
         }));
       })(),
-      // Current asset per month = accrued - loan disbursed + loan recovered that month
-      currentAsset: (() => {
+      // Accrued benefit — cumulative running total up to each month
+      accrued: await (async () => {
+        const allContrib = await db.prepare(
+          `SELECT COALESCE(SUM(amount),0) as t FROM monthly_contributions WHERE ${usePostgres
+            ? `TO_DATE(month,'YYYY-MM') < TO_DATE($1,'YYYY-MM')`
+            : `month < ?`}`
+        ).get(`${year}-01`);
+        const allBenefits = await db.prepare(
+          `SELECT COALESCE(SUM(amount),0) as t FROM benefits_withdrawn WHERE ${usePostgres
+            ? `TO_CHAR(created_at,'YYYY-MM') < $1`
+            : `strftime('%Y-%m',created_at) < ?`}`
+        ).get(`${year}-01`);
+
+        const cMap = toMap(contributions);
+        const bMap = toMap(benefits);
+        let runningAccrued = Math.max(0, (parseFloat(allContrib.t)||0) - (parseFloat(allBenefits.t)||0));
+
+        return allMonths.map((mo, i) => {
+          runningAccrued += cMap[i].total - bMap[i].total;
+          return { month: mo, total: Math.max(0, runningAccrued) };
+        });
+      })(),
+      // Current asset — cumulative running total up to each month
+      currentAsset: await (async () => {
+        const allContrib = await db.prepare(
+          `SELECT COALESCE(SUM(amount),0) as t FROM monthly_contributions WHERE ${usePostgres
+            ? `TO_DATE(month,'YYYY-MM') < TO_DATE($1,'YYYY-MM')`
+            : `month < ?`}`
+        ).get(`${year}-01`);
+        const allBenefits = await db.prepare(
+          `SELECT COALESCE(SUM(amount),0) as t FROM benefits_withdrawn WHERE ${usePostgres
+            ? `TO_CHAR(created_at,'YYYY-MM') < $1`
+            : `strftime('%Y-%m',created_at) < ?`}`
+        ).get(`${year}-01`);
+        const allDisbursed = await db.prepare(
+          `SELECT COALESCE(SUM(amount_disbursed),0) as t FROM loans WHERE status IN ('active','closed') AND ${usePostgres
+            ? `TO_CHAR(disbursement_date::date,'YYYY-MM') < $1`
+            : `substr(disbursement_date,1,7) < ?`}`
+        ).get(`${year}-01`);
+        const allRecovered = await db.prepare(
+          `SELECT COALESCE(SUM(amount),0) as t FROM loan_repayments WHERE type='recovery' AND ${usePostgres
+            ? `TO_CHAR(created_at,'YYYY-MM') < $1`
+            : `strftime('%Y-%m',created_at) < ?`}`
+        ).get(`${year}-01`);
+
         const cMap  = toMap(contributions);
         const bMap  = toMap(benefits);
         const dMap  = toMap(disbursed);
         const lrMap = toMap(loanRecovered);
-        return allMonths.map((mo, i) => ({
-          month: mo,
-          total: Math.max(0, (cMap[i].total - bMap[i].total) - dMap[i].total + lrMap[i].total),
-        }));
+
+        let running = (parseFloat(allContrib.t)||0)
+                    - (parseFloat(allBenefits.t)||0)
+                    - (parseFloat(allDisbursed.t)||0)
+                    + (parseFloat(allRecovered.t)||0);
+
+        return allMonths.map((mo, i) => {
+          running += cMap[i].total - bMap[i].total - dMap[i].total + lrMap[i].total;
+          return { month: mo, total: Math.max(0, running) };
+        });
       })(),
       // Dividend per share scalar — uses all-time figures to match the dashboard card formula
       // (Loan Received - Loan Disbursed) / (Total Contributions - Benefits Withdrawn)
