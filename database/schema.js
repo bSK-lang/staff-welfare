@@ -136,6 +136,7 @@ async function initializeDatabase() {
       amount_received   REAL NOT NULL,
       amount_recovered  REAL NOT NULL DEFAULT 0,
       amount_refunded   REAL NOT NULL DEFAULT 0,
+      monthly_instalment REAL DEFAULT NULL,
       status            TEXT NOT NULL DEFAULT 'pending',
       disbursement_date TEXT,
       approved_by       INTEGER,

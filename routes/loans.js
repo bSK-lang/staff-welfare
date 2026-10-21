@@ -74,6 +74,7 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
         l.amount_received,
         l.interest_rate,
         l.loan_term_months,
+        l.monthly_instalment,
         l.disbursement_date,
         l.status,
         l.created_at,
@@ -146,6 +147,7 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
         category_name: loan.category_name,
         interest_rate: loan.interest_rate,
         loan_term_months: loan.loan_term_months,
+        monthly_instalment: loan.monthly_instalment != null ? parseFloat(loan.monthly_instalment) : null,
         status: loan.status,
         created_at: loan.created_at,
         disbursement_date: loan.disbursement_date || null
@@ -355,28 +357,34 @@ router.put('/:id/approve', authenticateToken, requireAdmin, validate(idParamSche
     // Build full name in JS (|| is bitwise OR in PostgreSQL, not string concat)
     const staffFullName = loanDetails
       ? `${loanDetails.other_names || ''} ${loanDetails.surname || ''}`.trim() || 'Staff Member'
-      : 'Staff Member';    // Update loan with interest rate and amount received
+      : 'Staff Member';
+
+    // Compute monthly instalment before the UPDATE so we can persist it
+    const principal     = parseFloat(loanDetails.amount_disbursed);
+    const ratePercent   = parseFloat(interest_rate) < 1
+                            ? parseFloat(interest_rate) * 100
+                            : parseFloat(interest_rate);
+    const interestAmt   = principal * (ratePercent / 100);
+    const totalRepay    = principal + interestAmt;
+    const monthlyDeduct = Math.ceil(totalRepay / loanDetails.loan_term_months);
+
+    // Update loan with interest rate, amount received, and monthly instalment
     await db.prepare(`
       UPDATE loans 
       SET status = 'active', 
           interest_rate = ?,
           amount_received = ?,
+          monthly_instalment = ?,
           approved_by = ?, 
           disbursement_date = CURRENT_DATE,
           updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
-    `).run(parseFloat(interest_rate), amount_received, req.user.id, req.params.id);
+    `).run(parseFloat(interest_rate), amount_received, monthlyDeduct, req.user.id, req.params.id);
 
     // Send email notification with the approved interest rate
     try {
       // Compute email values here in the route where all values are known and verified
-      const principal     = parseFloat(loanDetails.amount_disbursed);
-      const ratePercent   = parseFloat(interest_rate) < 1
-                              ? parseFloat(interest_rate) * 100
-                              : parseFloat(interest_rate);
-      const interestAmt   = principal * (ratePercent / 100);
-      const totalRepay    = principal + interestAmt;
-      const monthlyDeduct = Math.ceil(totalRepay / loanDetails.loan_term_months);
+      // (values already computed above before the UPDATE)
 
       console.log(`[LOAN EMAIL] principal=${principal} rate=${ratePercent}% interest=${interestAmt} total=${totalRepay} months=${loanDetails.loan_term_months} monthly=${monthlyDeduct}`);
 

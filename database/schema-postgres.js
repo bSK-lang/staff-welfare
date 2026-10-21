@@ -241,6 +241,7 @@ async function initializeDatabase() {
         amount_received DECIMAL(15,2) NOT NULL,
         amount_recovered DECIMAL(15,2) NOT NULL DEFAULT 0,
         amount_refunded DECIMAL(15,2) NOT NULL DEFAULT 0,
+        monthly_instalment DECIMAL(15,2) DEFAULT NULL,
         status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','closed','rejected')),
         disbursement_date DATE,
         approved_by INTEGER REFERENCES users(id),
