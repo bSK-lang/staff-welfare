@@ -4090,8 +4090,14 @@ async function loadStaffLoans() {
           return;
         }
 
-        // Case (b): monthly over-deduction — only check if instalment is set
-        if (instalment > 0) {
+        // Case (b): monthly over-deduction — use stored instalment or derive it
+        const effectiveInstalment = instalment > 0
+          ? instalment
+          : (parseFloat(l.loan_term_months) > 0
+              ? (parseFloat(l.amount_received) || 0) / parseFloat(l.loan_term_months)
+              : 0);
+
+        if (effectiveInstalment > 0) {
           try {
             const repayments = await api.get(`/loans/${staffId}/${l.id}/repayments`);
             // Group recovery repayments by month
@@ -4102,9 +4108,9 @@ async function loadStaffLoans() {
               if (!month) return;
               byMonth[month] = (byMonth[month] || 0) + (parseFloat(r.amount) || 0);
             });
-            const overMonths = Object.entries(byMonth).filter(([, amt]) => amt > instalment);
+            const overMonths = Object.entries(byMonth).filter(([, amt]) => amt > effectiveInstalment);
             if (overMonths.length > 0) {
-              const maxExcess = Math.max(...overMonths.map(([, amt]) => amt - instalment));
+              const maxExcess = Math.max(...overMonths.map(([, amt]) => amt - effectiveInstalment));
               refundable.push({ l, reason: `Over-deduction (${overMonths.length} month${overMonths.length > 1 ? 's' : ''})`, excess: maxExcess });
             }
           } catch (_) { /* skip if repayments can't be fetched */ }

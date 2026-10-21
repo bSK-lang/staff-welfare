@@ -300,10 +300,13 @@ router.post('/', authenticateToken, validate(loanCreateSchema), async (req, res)
     const amount_received = parseFloat(amount_disbursed) * (1 + parseFloat(interest_rate) / 100);
 
     const status = req.user.type === 'admin' ? 'active' : 'pending';
+    const monthly_instalment = (status === 'active' && parseInt(loan_term_months) > 0)
+      ? Math.ceil(amount_received / parseInt(loan_term_months))
+      : null;
 
     const result = await db.prepare(`
-      INSERT INTO loans (user_id, category_id, amount_disbursed, interest_rate, loan_term_months, amount_received, status, notes, approved_by, disbursement_date)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO loans (user_id, category_id, amount_disbursed, interest_rate, loan_term_months, amount_received, monthly_instalment, status, notes, approved_by, disbursement_date)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       user_id,
       category_id,
@@ -311,6 +314,7 @@ router.post('/', authenticateToken, validate(loanCreateSchema), async (req, res)
       parseFloat(interest_rate),
       parseInt(loan_term_months),
       amount_received,
+      monthly_instalment,
       status,
       notes || null,
       req.user.type === 'admin' ? req.user.id : null,
