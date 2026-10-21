@@ -1,6 +1,6 @@
 ﻿const express = require('express');
 const router = express.Router();
-const { getDb } = require('../database/db-adapter.js');
+const { getDb, runRefundTransaction } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
 const { sendLoanApprovalNotification } = require('../services/emailService.js');
 const { validate } = require('../middleware/validate.js');
@@ -435,37 +435,35 @@ router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamS
 
     const { amount, type, month, notes } = req.body;
 
-    await db.prepare(`
-      INSERT INTO loan_repayments (loan_id, user_id, amount, type, month, recorded_by, notes)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(req.params.id, loan.user_id, parseFloat(amount), type, month, req.user.id, notes || null);
-
-    // If this is a refund, credit the staff member's accrued benefit
-    // by inserting into monthly_contributions (the source of accrued_benefit in the ledger)
     if (type === 'refund') {
-      await db.prepare(`
-        INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
-        VALUES (?, ?, ?, ?, ?)
-      `).run(
-        loan.user_id,
-        parseFloat(amount),
-        month,
-        `Loan refund credit (loan #${req.params.id})`,
-        req.user.id
-      );
-
-      // Update loans.amount_refunded to the new cumulative total
-      const refundTotals = await db.prepare(`
+      // Compute the new cumulative refunded total here (before any writes),
+      // so the UPDATE value is deterministic even if a retry occurs.
+      const existingRefunds = await db.prepare(`
         SELECT COALESCE(SUM(amount), 0) AS total
         FROM loan_repayments
         WHERE loan_id = ? AND type = 'refund'
       `).get(req.params.id);
 
+      const newRefundedTotal = parseFloat(existingRefunds.total) + parseFloat(amount);
+
+      // Atomically: INSERT loan_repayments + INSERT monthly_contributions +
+      // UPDATE loans.amount_refunded.  On PostgreSQL these run inside a real
+      // non-interactive transaction via the Neon HTTP batch API; on SQLite
+      // (dev) they are sequential awaits (acceptable dev trade-off per plan).
+      await runRefundTransaction({
+        loanId:               req.params.id,
+        userId:               loan.user_id,
+        amount:               parseFloat(amount),
+        month,
+        notes,
+        recordedBy:           req.user.id,
+        currentRefundedTotal: newRefundedTotal
+      });
+    } else {
       await db.prepare(`
-        UPDATE loans
-        SET amount_refunded = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `).run(parseFloat(refundTotals.total), req.params.id);
+        INSERT INTO loan_repayments (loan_id, user_id, amount, type, month, recorded_by, notes)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(req.params.id, loan.user_id, parseFloat(amount), type, month, req.user.id, notes || null);
     }
 
     // Check if loan is fully recovered using the same formula as the balance display

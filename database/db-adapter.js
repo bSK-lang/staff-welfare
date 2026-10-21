@@ -113,11 +113,82 @@ function getDb() {
   };
 }
 
+/**
+ * Atomically records a refund repayment, credits the staff member's
+ * accrued benefit via monthly_contributions, and updates loans.amount_refunded.
+ *
+ * On PostgreSQL: all three writes run inside a single non-interactive transaction
+ *   using the Neon HTTP batch-transaction API (sql.transaction([])).
+ * On SQLite (dev only): sequential awaits — SQLite is local and single-process,
+ *   so inconsistency on failure is an acceptable development trade-off.
+ *
+ * @param {object} opts
+ * @param {string|number} opts.loanId
+ * @param {string|number} opts.userId        - staff member (loan.user_id)
+ * @param {number}        opts.amount        - refund amount (already parseFloat'd)
+ * @param {string}        opts.month         - YYYY-MM
+ * @param {string|null}   opts.notes         - optional repayment notes
+ * @param {string|number} opts.recordedBy    - admin's user id
+ * @param {number}        opts.currentRefundedTotal  - cumulative refunded total
+ *                                                      AFTER this repayment
+ */
+async function runRefundTransaction({ loanId, userId, amount, month, notes, recordedBy, currentRefundedTotal }) {
+  if (usePostgres) {
+    // Use the Neon tagged-template batch-transaction API for real atomicity.
+    const getSql = dbModule.getSql;
+    if (!getSql) {
+      throw new Error('getSql not exported from schema-postgres.js — cannot run batch transaction');
+    }
+    const sql = getSql();
+
+    // Build parameterised tagged-template literals for the three writes.
+    // sql`...` interpolations are always safe from injection.
+    await sql.transaction([
+      sql`
+        INSERT INTO loan_repayments (loan_id, user_id, amount, type, month, recorded_by, notes)
+        VALUES (${loanId}, ${userId}, ${amount}, 'refund', ${month}, ${recordedBy}, ${notes || null})
+      `,
+      sql`
+        INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
+        VALUES (${userId}, ${amount}, ${month},
+                ${'Loan refund credit (loan #' + loanId + ')'},
+                ${recordedBy})
+      `,
+      sql`
+        UPDATE loans
+        SET amount_refunded = ${currentRefundedTotal},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ${loanId}
+      `
+    ]);
+  } else {
+    // SQLite (development only) — sequential awaits, no real transaction.
+    // Matches the existing multi-write pattern throughout the codebase.
+    const db = getDb();
+    await db.prepare(`
+      INSERT INTO loan_repayments (loan_id, user_id, amount, type, month, recorded_by, notes)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(loanId, userId, amount, 'refund', month, recordedBy, notes || null);
+
+    await db.prepare(`
+      INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(userId, amount, month, `Loan refund credit (loan #${loanId})`, recordedBy);
+
+    await db.prepare(`
+      UPDATE loans
+      SET amount_refunded = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(currentRefundedTotal, loanId);
+  }
+}
+
 // Export unified interface
 module.exports = {
   getDb,
   initializeDatabase: dbModule.initializeDatabase,
   adaptQuery,
-  usePostgres
+  usePostgres,
+  runRefundTransaction
 };
 

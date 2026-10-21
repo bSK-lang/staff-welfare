@@ -473,4 +473,4 @@ async function initializeDatabase() {
   }
 }
 
-module.exports = { getDb, initializeDatabase, query, getQuery, allQuery, runQuery };
+module.exports = { getDb, initializeDatabase, query, getQuery, allQuery, runQuery, getSql };
