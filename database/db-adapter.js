@@ -149,12 +149,6 @@ async function runRefundTransaction({ loanId, userId, amount, month, notes, reco
         VALUES (${loanId}, ${userId}, ${amount}, 'refund', ${month}, ${recordedBy}, ${notes || null})
       `,
       sql`
-        INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
-        VALUES (${userId}, ${amount}, ${month},
-                ${'Loan refund credit (loan #' + loanId + ')'},
-                ${recordedBy})
-      `,
-      sql`
         UPDATE loans
         SET amount_refunded = ${currentRefundedTotal},
             updated_at = CURRENT_TIMESTAMP
@@ -169,11 +163,6 @@ async function runRefundTransaction({ loanId, userId, amount, month, notes, reco
       INSERT INTO loan_repayments (loan_id, user_id, amount, type, month, recorded_by, notes)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `).run(loanId, userId, amount, 'refund', month, recordedBy, notes || null);
-
-    await db.prepare(`
-      INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(userId, amount, month, `Loan refund credit (loan #${loanId})`, recordedBy);
 
     await db.prepare(`
       UPDATE loans

@@ -101,8 +101,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
       'SELECT period, dividend_per_share, interest_amount FROM interest_allocations WHERE user_id=? ORDER BY period ASC'
     ).all(uid);
 
-    // Accrued Benefit = Contributions + Interest Allocated - Benefits Withdrawn
-    const accruedBenefit  = Math.max(0, (parseFloat(contributions) || 0) + interest - (parseFloat(benefitsWithdrawn) || 0));
+    // Accrued Benefit = Contributions + Interest Allocated + Loan Refunds - Benefits Withdrawn
+    const accruedBenefit  = Math.max(0, (parseFloat(contributions) || 0) + interest + loanRefunded - (parseFloat(benefitsWithdrawn) || 0));
 
     // Net Balance = Accrued Benefit - Loan Balance (allow negatives)
     const revisedAccrued  = accruedBenefit - loanBalance;
