@@ -88,8 +88,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const accruedBase     = contributions;  // base accrued benefit
     const denominator     = Math.max(accruedBase - benefitsWithdrawn, 1);
     const dividend        = profit / denominator;
-    // Accrued Benefit = Monthly Contributions minus Benefits Already Withdrawn
-    const accruedBenefit  = Math.max(0, contributions - benefitsWithdrawn);
+    // Accrued Benefit = Contributions + Interest Allocated - Benefits Withdrawn
+    const accruedBenefit  = Math.max(0, (parseFloat(contributions) || 0) + interest - (parseFloat(benefitsWithdrawn) || 0));
     // Interest — read actual allocated amounts from interest_allocations
     const interestRow = await db.prepare(
       'SELECT COALESCE(SUM(interest_amount),0) as total, MAX(dividend_per_share) as latest_dividend FROM interest_allocations WHERE user_id=?'
