@@ -1002,14 +1002,15 @@ router.get('/ledger/staff', async (req, res) => {
         totalLoanOwed += parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
       });
       
-      // Calculate actual loan balance: total owed minus repayments made
-      const loanBalance = Math.max(0, totalLoanOwed - (parseFloat(lrec?.t) || 0));
+      // Calculate actual loan balance: total owed minus net repayments (recovered minus refunded)
+      const loanRefunded = parseFloat(lref?.t) || 0;
+      const netRecovered = (parseFloat(lrec?.t) || 0) - loanRefunded;
+      const loanBalance = Math.max(0, totalLoanOwed - netRecovered);
       
       // Calculate accrued benefit: contributions + interest allocated + refunds - benefits withdrawn
       const contributions = parseFloat(mc?.t) || 0;
       const interestAllocated = parseFloat(ia?.t) || 0;
       const benefitsWithdrawn = parseFloat(bw?.t) || 0;
-      const loanRefunded = parseFloat(lref?.t) || 0;
       const accruedBenefit = Math.max(0, contributions + interestAllocated + loanRefunded - benefitsWithdrawn);
       const revisedAccruedBenefit = accruedBenefit - loanBalance; // Allow negative values
 

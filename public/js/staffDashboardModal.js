@@ -138,7 +138,9 @@
     // values — this guarantees the footer always matches what the rows show.
     const activeLoans = loans.filter(l => l.status !== 'rejected' && l.status !== 'pending');
     const loanRows = activeLoans.map(l => {
-      const repaid      = parseFloat(l.total_recovered) || 0;
+      const recovered   = parseFloat(l.total_recovered) || 0;
+      const refunded    = parseFloat(l.total_refunded)  || 0;
+      const repaid      = recovered - refunded;   // net amount actually kept
       const repayable   = parseFloat(l.amount_received)  || 0;
       const disbursed   = parseFloat(l.amount_disbursed) || 0;
       const outstanding = repayable - repaid;   // can be negative (overpaid)

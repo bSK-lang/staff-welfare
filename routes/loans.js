@@ -125,7 +125,7 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
             const rate = loan.interest_rate || 0;
             const ratePercent = rate < 1 ? rate * 100 : rate;
             const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
-            return Math.max(0, totalOwed - rep.recovered);
+            return Math.max(0, totalOwed - (rep.recovered - rep.refunded));
           })();
       
       // Build staff name from available fields
@@ -225,8 +225,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
         ...loan,
         total_recovered: totalRecovered,
         total_refunded:  totalRefunded,
-        loan_balance: Math.max(0, newLoanBalance - totalRecovered),
-        old_loan_balance: Math.max(0, parseFloat(loan.amount_received) - totalRecovered),
+        loan_balance: Math.max(0, newLoanBalance - (totalRecovered - totalRefunded)),
+        old_loan_balance: Math.max(0, parseFloat(loan.amount_received) - (totalRecovered - totalRefunded)),
       };
     });
 

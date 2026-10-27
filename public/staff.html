@@ -996,11 +996,12 @@
           html += '<tr><td colspan="5" class="no-data">No active loans</td></tr>';
         } else {
           activeLoans.forEach(l => {
+            const netRecovered = (parseFloat(l.total_recovered) || 0) - (parseFloat(l.total_refunded) || 0);
             html += `
               <tr>
                 <td>${l.category_name}</td>
                 <td class="amount">${fmtCurrency(l.amount_received)}</td>
-                <td class="amount">${fmtCurrency(l.total_recovered)}</td>
+                <td class="amount">${fmtCurrency(netRecovered)}</td>
                 <td class="amount warning">${fmtCurrency(l.loan_balance)}</td>
                 <td>${formatDate(l.disbursement_date)}</td>
               </tr>
