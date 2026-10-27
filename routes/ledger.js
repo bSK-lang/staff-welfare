@@ -13,7 +13,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const contributionsRow = await db.prepare(
       'SELECT COALESCE(SUM(amount),0) as total FROM monthly_contributions WHERE user_id=?'
     ).get(uid);
-    const contributions = contributionsRow.total;
+    const contributions = parseFloat(contributionsRow.total) || 0;
 
     // Loans (include interest rate for new loan balance calculation)
     const loanRows = await db.prepare(`
@@ -34,8 +34,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const repaymentMap = {};
     repayments.forEach(r => {
       if (!repaymentMap[r.loan_id]) repaymentMap[r.loan_id] = { recovered: 0, refunded: 0 };
-      if (r.type === 'recovery') repaymentMap[r.loan_id].recovered = r.total;
-      if (r.type === 'refund') repaymentMap[r.loan_id].refunded = r.total;
+      if (r.type === 'recovery') repaymentMap[r.loan_id].recovered = parseFloat(r.total) || 0;
+      if (r.type === 'refund')   repaymentMap[r.loan_id].refunded  = parseFloat(r.total) || 0;
     });
 
     // Calculate totals
@@ -46,11 +46,11 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     let loanBalance = 0; // Using new formula
 
     loanRows.forEach(loan => {
-      loanDisbursed += loan.amount_disbursed;
-      loanReceived += loan.amount_received;
+      loanDisbursed += parseFloat(loan.amount_disbursed) || 0;
+      loanReceived  += parseFloat(loan.amount_received)  || 0;
       const rep = repaymentMap[loan.id] || { recovered: 0, refunded: 0 };
-      loanRecovered += rep.recovered;
-      loanRefunded += rep.refunded;
+      loanRecovered += parseFloat(rep.recovered) || 0;
+      loanRefunded  += parseFloat(rep.refunded)  || 0;
       
       // Calculate loan balance: total owed minus repayments
       // Handle both old decimal format (0.10) and new whole number format (10)
@@ -72,7 +72,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     const benefitsRow = await db.prepare(
       'SELECT COALESCE(SUM(amount),0) as total FROM benefits_withdrawn WHERE user_id=?'
     ).get(uid);
-    const benefitsWithdrawn = benefitsRow.total;
+    const benefitsWithdrawn = parseFloat(benefitsRow.total) || 0;
 
     // Overheads
     const overheads = await db.prepare(`
