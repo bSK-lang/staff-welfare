@@ -981,6 +981,7 @@ router.get('/ledger/staff', async (req, res) => {
       const ld   = await db.prepare("SELECT COALESCE(SUM(amount_disbursed),0) as t FROM loans WHERE user_id=? AND status IN ('active','closed')").get(s.id);
       const lr   = await db.prepare("SELECT COALESCE(SUM(amount_received),0) as t FROM loans WHERE user_id=? AND status IN ('active','closed')").get(s.id);
       const lrec = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM loan_repayments WHERE user_id=? AND type='recovery'").get(s.id);
+      const lref = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM loan_repayments WHERE user_id=? AND type='refund'").get(s.id);
       const bw   = await db.prepare("SELECT COALESCE(SUM(amount),0) as t FROM benefits_withdrawn WHERE user_id=?").get(s.id);
       const ia   = await db.prepare("SELECT COALESCE(SUM(interest_amount),0) as t FROM interest_allocations WHERE user_id=?").get(s.id);
       
@@ -1004,11 +1005,12 @@ router.get('/ledger/staff', async (req, res) => {
       // Calculate actual loan balance: total owed minus repayments made
       const loanBalance = Math.max(0, totalLoanOwed - (parseFloat(lrec?.t) || 0));
       
-      // Calculate accrued benefit: contributions + interest allocated - benefits withdrawn
+      // Calculate accrued benefit: contributions + interest allocated + refunds - benefits withdrawn
       const contributions = parseFloat(mc?.t) || 0;
       const interestAllocated = parseFloat(ia?.t) || 0;
       const benefitsWithdrawn = parseFloat(bw?.t) || 0;
-      const accruedBenefit = Math.max(0, contributions + interestAllocated - benefitsWithdrawn);
+      const loanRefunded = parseFloat(lref?.t) || 0;
+      const accruedBenefit = Math.max(0, contributions + interestAllocated + loanRefunded - benefitsWithdrawn);
       const revisedAccruedBenefit = accruedBenefit - loanBalance; // Allow negative values
 
       rows.push({
