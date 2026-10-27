@@ -109,6 +109,9 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
     console.log(`[LEDGER] uid=${uid} contributions=${contributions} interest=${interest} loanRefunded=${loanRefunded} benefits=${benefitsWithdrawn} => accrued=${accruedBenefit} revised=${revisedAccrued}`);
 
+    // TEMP DEBUG: add marker to confirm this code version is running
+    const _debugVersion = 'v2-fixed';
+
     // Monthly breakdown
     const monthly = await db.prepare(`
       SELECT month, amount FROM monthly_contributions WHERE user_id=? ORDER BY month DESC
@@ -116,6 +119,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
     res.json({
       user_id: uid,
+      _debug_version: 'v2-fixed',
       summary: {
         monthly_contribution_total: contributions,
         loan_disbursed:   loanDisbursed,
