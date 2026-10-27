@@ -107,6 +107,8 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
     // Net Balance = Accrued Benefit - Loan Balance (allow negatives)
     const revisedAccrued  = accruedBenefit - loanBalance;
 
+    console.log(`[LEDGER] uid=${uid} contributions=${contributions} interest=${interest} loanRefunded=${loanRefunded} benefits=${benefitsWithdrawn} => accrued=${accruedBenefit} revised=${revisedAccrued}`);
+
     // Monthly breakdown
     const monthly = await db.prepare(`
       SELECT month, amount FROM monthly_contributions WHERE user_id=? ORDER BY month DESC
