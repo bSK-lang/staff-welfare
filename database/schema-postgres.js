@@ -428,6 +428,43 @@ async function initializeDatabase() {
       )
     `);
 
+    await query(`
+      CREATE TABLE IF NOT EXISTS contribution_upload_batches (
+        id                     SERIAL PRIMARY KEY,
+        uploaded_by            INTEGER REFERENCES users(id),
+        uploaded_at            TIMESTAMPTZ DEFAULT NOW(),
+        filename               TEXT,
+        total_rows             INTEGER DEFAULT 0,
+        successful_rows        INTEGER DEFAULT 0,
+        failed_rows            INTEGER DEFAULT 0,
+        total_amount_allocated NUMERIC(12,2) DEFAULT 0
+      )
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS contribution_upload_batch_errors (
+        id           SERIAL PRIMARY KEY,
+        batch_id     INTEGER REFERENCES contribution_upload_batches(id) ON DELETE CASCADE,
+        row_number   INTEGER,
+        welfare_id   TEXT,
+        amount_input TEXT,
+        error_reason TEXT
+      )
+    `);
+
+    await query(`
+      DO $$ BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_name = 'monthly_contributions'
+            AND column_name = 'upload_batch_id'
+        ) THEN
+          ALTER TABLE monthly_contributions
+            ADD COLUMN upload_batch_id INTEGER REFERENCES contribution_upload_batches(id);
+        END IF;
+      END $$;
+    `);
+
     // Indexes
     await query('CREATE INDEX IF NOT EXISTS idx_users_email              ON users(email)');
     await query('CREATE INDEX IF NOT EXISTS idx_users_staff_number       ON users(staff_number)');

@@ -1,0 +1,24 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Add contribution_upload_batches and contribution_upload_batch_errors tables, and an upload_batch_id column on monthly_contributions, to schema-postgres.js. All DDL uses IF NOT EXISTS / DO $$ BEGIN IF NOT EXISTS for idempotency. Inserted after the monthly_contributions CREATE TABLE block and before the '// Indexes' comment.",
+  "status": "completed",
+  "steps": [
+    "Open c:\\staff welfare\\database\\schema-postgres.js. Locate the await query block that creates 'monthly_contributions' table — it ends with a closing backtick and parenthesis. Immediately after that block (before the line '// Indexes'), insert three new await query() calls.",
+    "First new block — CREATE TABLE IF NOT EXISTS contribution_upload_batches with columns: id SERIAL PRIMARY KEY, uploaded_by INTEGER REFERENCES users(id), uploaded_at TIMESTAMPTZ DEFAULT NOW(), filename TEXT, total_rows INTEGER DEFAULT 0, successful_rows INTEGER DEFAULT 0, failed_rows INTEGER DEFAULT 0, total_amount_allocated NUMERIC(12,2) DEFAULT 0.",
+    "Second new block — CREATE TABLE IF NOT EXISTS contribution_upload_batch_errors with columns: id SERIAL PRIMARY KEY, batch_id INTEGER REFERENCES contribution_upload_batches(id) ON DELETE CASCADE, row_number INTEGER, welfare_id TEXT, amount_input TEXT, error_reason TEXT.",
+    "Third new block — a DO $$ BEGIN ... END $$; PL/pgSQL block that checks information_schema.columns for table_name='monthly_contributions' AND column_name='upload_batch_id', and if it does not exist, runs ALTER TABLE monthly_contributions ADD COLUMN upload_batch_id INTEGER REFERENCES contribution_upload_batches(id). This handles idempotency since PostgreSQL has no ADD COLUMN IF NOT EXISTS in older versions."
+  ],
+  "acceptance_criteria": [
+    "schema-postgres.js contains all three new await query() blocks placed after the monthly_contributions table creation and before the Indexes section.",
+    "The DO $$ block uses IF NOT EXISTS check on information_schema.columns so it is safe to run multiple times.",
+    "Running the initializeDatabase() function (in dev mode with DATABASE_URL set) does not throw errors.",
+    "The two new tables and the new column are visible in the Neon/PostgreSQL database after a fresh dev run."
+  ],
+  "verification": [
+    "From c:\\staff welfare run: node -e \"require('dotenv').config(); const {initializeDatabase} = require('./database/db-adapter.js'); initializeDatabase().then(()=>console.log('SCHEMA OK')).catch(e=>{console.error(e);process.exit(1)});\" — must print SCHEMA OK or 'skipping DDL' (production) without errors.",
+    "Confirm no syntax errors by running: node -e \"require('./database/schema-postgres.js'); console.log('parse OK');\" from c:\\staff welfare."
+  ],
+  "blocked_reason": null,
+  "findings": "Three DDL blocks inserted after the membership_applications CREATE TABLE and before the Indexes section. contribution_upload_batches and contribution_upload_batch_errors tables added with IF NOT EXISTS. DO $$ block adds upload_batch_id column to monthly_contributions idempotently via information_schema check. node parse OK verified."
+}
