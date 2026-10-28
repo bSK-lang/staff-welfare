@@ -2,6 +2,7 @@
 const router = express.Router();
 const { getDb, runRefundTransaction } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
+const { requirePermission } = require('../middleware/permissions.js');
 const { sendLoanApprovalNotification } = require('../services/emailService.js');
 const { calcLoanBalance } = require('../services/financials.js');
 const { validate } = require('../middleware/validate.js');
@@ -262,8 +263,14 @@ router.get('/:userId/:loanId/repayments', authenticateToken, requireOwnerOrAdmin
   }
 });
 
-// POST /api/loans - staff applies / admin creates a loan
-router.post('/', authenticateToken, validate(loanCreateSchema), async (req, res) => {
+// POST /api/loans - staff applies / admin creates a loan (disbursement)
+// Permission gate applies only to admins (staff can still apply for their own loans)
+router.post('/', authenticateToken, (req, res, next) => {
+  if (req.user && req.user.type === 'admin') {
+    return requirePermission('record_loan_disbursements')(req, res, next);
+  }
+  next();
+}, validate(loanCreateSchema), async (req, res) => {
   const db = getDb();
   let { user_id, category_id, amount_disbursed, interest_rate, loan_term_months, notes, disbursement_date } = req.body;
 
@@ -320,7 +327,7 @@ router.post('/', authenticateToken, validate(loanCreateSchema), async (req, res)
 });
 
 // PUT /api/loans/:id/approve - admin approves a loan and sets interest rate
-router.put('/:id/approve', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(loanApproveSchema), async (req, res) => {
+router.put('/:id/approve', authenticateToken, requireAdmin, requirePermission('approve_loans'), validate(idParamSchema, 'params'), validate(loanApproveSchema), async (req, res) => {
   const db = getDb();
   const { interest_rate } = req.body;
 
@@ -409,7 +416,7 @@ router.put('/:id/approve', authenticateToken, requireAdmin, validate(idParamSche
 });
 
 // PUT /api/loans/:id/reject - admin rejects a loan
-router.put('/:id/reject', authenticateToken, requireAdmin, async (req, res) => {
+router.put('/:id/reject', authenticateToken, requireAdmin, requirePermission('approve_loans'), async (req, res) => {
   const db = getDb();
   try {
     const loan = await db.prepare('SELECT id, status FROM loans WHERE id = ?').get(req.params.id);
@@ -426,7 +433,7 @@ router.put('/:id/reject', authenticateToken, requireAdmin, async (req, res) => {
 });
 
 // POST /api/loans/:id/repayment - admin records repayment
-router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(loanRepaymentSchema), async (req, res) => {
+router.post('/:id/repayment', authenticateToken, requireAdmin, requirePermission('record_loan_repayments'), validate(idParamSchema, 'params'), validate(loanRepaymentSchema), async (req, res) => {
   const db = getDb();
   
   try {
@@ -489,7 +496,7 @@ router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamS
   }
 });
 // PUT /api/loans/:id/edit - admin edits loan amount, interest rate and term
-router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), validate(loanEditSchema), async (req, res) => {
+router.put('/:id/edit', authenticateToken, requireAdmin, requirePermission('record_loan_disbursements'), validate(idParamSchema, 'params'), validate(loanEditSchema), async (req, res) => {
   const db = getDb();
   const loanId = parseInt(req.params.id);
   const { amount_disbursed, interest_rate, loan_term_months, disbursement_date, category_id } = req.body;
@@ -525,7 +532,7 @@ router.put('/:id/edit', authenticateToken, requireAdmin, validate(idParamSchema,
 });
 
 // PUT /api/loans/repayments/:id  - admin edits a repayment record
-router.put('/repayments/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.put('/repayments/:id', authenticateToken, requireAdmin, requirePermission('record_loan_repayments'), async (req, res) => {
   const db = getDb();
   const repaymentId = parseInt(req.params.id);
   const { amount, type, month } = req.body;
@@ -562,7 +569,7 @@ router.put('/repayments/:id', authenticateToken, requireAdmin, async (req, res) 
 });
 
 // DELETE /api/loans/repayments/:id  - admin deletes a repayment record
-router.delete('/repayments/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.delete('/repayments/:id', authenticateToken, requireAdmin, requirePermission('record_loan_repayments'), async (req, res) => {
   const db = getDb();
   const repaymentId = parseInt(req.params.id);
 
@@ -587,7 +594,7 @@ router.delete('/repayments/:id', authenticateToken, requireAdmin, async (req, re
 });
 
 // DELETE /api/loans/:id - admin deletes a loan (and associated repayments)
-router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
+router.delete('/:id', authenticateToken, requireAdmin, requirePermission('record_loan_disbursements'), validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   const loanId = parseInt(req.params.id);
   

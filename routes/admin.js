@@ -6,6 +6,7 @@ const multer = require('multer');
 const xlsx = require('xlsx');
 const { getDb, adaptQuery } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin } = require('../middleware/auth.js');
+const { requirePermission } = require('../middleware/permissions.js');
 const { sendAdminPrivilegesGranted } = require('../services/emailService.js');
 const { validate } = require('../middleware/validate.js');
 const { getStaffFinancials } = require('../services/financials.js');
@@ -402,7 +403,7 @@ router.delete('/admins/:id/permanent', async (req, res) => {
 // ── User Management ──────────────────────────────────────────────────────────
 
 // GET /api/admin/staff  – list all staff
-router.get('/staff', async (req, res) => {
+router.get('/staff', requirePermission('manage_staff'), async (req, res) => {
   const db = getDb();
   try {
     const staff = await db.all(`
@@ -424,7 +425,7 @@ router.get('/staff', async (req, res) => {
 });
 
 // POST /api/admin/staff  – create staff account
-router.post('/staff', validate(staffCreateSchema), async (req, res) => {
+router.post('/staff', requirePermission('manage_staff'), validate(staffCreateSchema), async (req, res) => {
   const db = getDb();
   const {
     staff_number, staff_school_id, email, first_name, surname, other_names,
@@ -479,7 +480,7 @@ router.post('/staff', validate(staffCreateSchema), async (req, res) => {
 });
 
 // POST /api/admin/staff/bulk-upload  – bulk create staff from Excel
-router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
+router.post('/staff/bulk-upload', requirePermission('manage_staff'), upload.single('file'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded' });
   }
@@ -600,7 +601,7 @@ router.post('/staff/bulk-upload', upload.single('file'), async (req, res) => {
 });
 
 // PUT /api/admin/staff/:id  – update staff
-router.put('/staff/:id', validate(idParamSchema, 'params'), validate(staffUpdateSchema), async (req, res) => {
+router.put('/staff/:id', requirePermission('manage_staff'), validate(idParamSchema, 'params'), validate(staffUpdateSchema), async (req, res) => {
   const db = getDb();
   const {
     first_name, surname, other_names, phone, account_number,
@@ -654,7 +655,7 @@ router.put('/staff/:id', validate(idParamSchema, 'params'), validate(staffUpdate
 });
 
 // PUT /api/admin/staff/:id/toggle  – activate / deactivate
-router.put('/staff/:id/toggle', async (req, res) => {
+router.put('/staff/:id/toggle', requirePermission('manage_staff'), async (req, res) => {
   const db = getDb();
   try {
     const user = await db.prepare('SELECT is_active FROM users WHERE id = ? AND role = \'staff\'').get(req.params.id);
@@ -672,7 +673,7 @@ router.put('/staff/:id/toggle', async (req, res) => {
 });
 
 // PUT /api/admin/staff/:id/reset-password
-router.put('/staff/:id/reset-password', validate(idParamSchema, 'params'), validate(staffResetPasswordSchema), async (req, res) => {
+router.put('/staff/:id/reset-password', requirePermission('manage_staff'), validate(idParamSchema, 'params'), validate(staffResetPasswordSchema), async (req, res) => {
 
   const db = getDb();
   try {
@@ -699,7 +700,7 @@ router.put('/staff/:id/reset-password', validate(idParamSchema, 'params'), valid
 });
 
 // PUT /api/admin/staff/:id/change-role - change user role between admin and staff
-router.put('/staff/:id/change-role', validate(idParamSchema, 'params'), validate(staffChangeRoleSchema), async (req, res) => {
+router.put('/staff/:id/change-role', requirePermission('manage_staff'), validate(idParamSchema, 'params'), validate(staffChangeRoleSchema), async (req, res) => {
 
   const db = getDb();
   const { new_role } = req.body;
@@ -778,7 +779,7 @@ router.put('/staff/:id/change-role', validate(idParamSchema, 'params'), validate
 });
 
 // DELETE /api/admin/staff/:id - delete staff member permanently
-router.delete('/staff/:id', async (req, res) => {
+router.delete('/staff/:id', requirePermission('manage_staff'), async (req, res) => {
   const db = getDb();
   try {
     // Check if staff exists and is not admin
@@ -799,7 +800,7 @@ router.delete('/staff/:id', async (req, res) => {
 // ── Global Ledger ────────────────────────────────────────────────────────────
 
 // GET /api/admin/ledger  – system-wide financial summary
-router.get('/ledger', async (req, res) => {
+router.get('/ledger', requirePermission('view_ledger'), async (req, res) => {
   const db = getDb();
   const { usePostgres } = require('../database/db-adapter.js');
 
@@ -957,7 +958,7 @@ router.get('/ledger', async (req, res) => {
 });
 
 // GET /api/admin/ledger/staff  – per-staff financial summary
-router.get('/ledger/staff', async (req, res) => {
+router.get('/ledger/staff', requirePermission('view_ledger'), async (req, res) => {
   const db = getDb();
 
   try {
@@ -1000,7 +1001,7 @@ router.get('/ledger/staff', async (req, res) => {
 });
 
 // GET /api/admin/contributions/recent  – all recent monthly contributions
-router.get('/contributions/recent', async (req, res) => {
+router.get('/contributions/recent', requirePermission('record_contributions'), async (req, res) => {
   const db = getDb();
   
   try {
@@ -1205,7 +1206,7 @@ router.post('/check-user-password', validate(z.object({ email: z.string().email(
 });
 
 // GET /api/admin/breakdown?year=2026 — monthly breakdown for all summary card metrics
-router.get('/breakdown', authenticateToken, requireAdmin, validate(breakdownQuerySchema, 'query'), async (req, res) => {
+router.get('/breakdown', authenticateToken, requireAdmin, requirePermission('view_reports'), validate(breakdownQuerySchema, 'query'), async (req, res) => {
   const db  = getDb();
   const { usePostgres } = require('../database/db-adapter.js');
   const year = req.query.year || new Date().getFullYear();
@@ -1830,7 +1831,7 @@ router.get('/overheads/all', async (req, res) => {
 
 // POST /api/admin/distribute-interest
 // Thin wrapper around the shared distribution service — keeps admin auth context.
-router.post('/distribute-interest', validate(distributeInterestSchema), async (req, res) => {
+router.post('/distribute-interest', requirePermission('view_reports'), validate(distributeInterestSchema), async (req, res) => {
   const { runMonthlyInterestDistribution } = require('../services/interestDistribution.js');
 
   // Use supplied period or default to previous month (service handles the default)
@@ -1873,7 +1874,7 @@ router.post('/distribute-interest', validate(distributeInterestSchema), async (r
 // GET /api/admin/interest-allocations
 // Returns all interest allocation records.
 // Query params: ?period=YYYY-MM  &search=keyword
-router.get('/interest-allocations', validate(interestAllocationsQuerySchema, 'query'), async (req, res) => {
+router.get('/interest-allocations', requirePermission('view_reports'), validate(interestAllocationsQuerySchema, 'query'), async (req, res) => {
   const db = getDb();
   const { period, search } = req.query;
 

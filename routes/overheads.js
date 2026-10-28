@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
+const { requirePermission } = require('../middleware/permissions.js');
 const { validate } = require('../middleware/validate.js');
 const { overheadCreateSchema, idParamSchema } = require('../schemas/index.js');
 
@@ -39,7 +40,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 });
 
 // POST /api/overheads
-router.post('/', authenticateToken, requireAdmin, validate(overheadCreateSchema), async (req, res) => {
+router.post('/', authenticateToken, requireAdmin, requirePermission('manage_overheads'), validate(overheadCreateSchema), async (req, res) => {
   const db = getDb();
   const { user_id, scope, type, amount, month, description } = req.body;
 
@@ -60,7 +61,7 @@ router.post('/', authenticateToken, requireAdmin, validate(overheadCreateSchema)
 });
 
 // DELETE /api/overheads/:id
-router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
+router.delete('/:id', authenticateToken, requireAdmin, requirePermission('manage_overheads'), validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   try {
     const existing = await db.prepare('SELECT id FROM overheads WHERE id = ?').get(req.params.id);

@@ -4,6 +4,7 @@ const multer = require('multer');
 const xlsx = require('xlsx');
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
+const { requirePermission } = require('../middleware/permissions.js');
 const { validate } = require('../middleware/validate.js');
 const { contributionCreateSchema, idParamSchema } = require('../schemas/index.js');
 
@@ -47,7 +48,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 });
 
 // POST /api/contributions - admin adds a contribution
-router.post('/', authenticateToken, requireAdmin, validate(contributionCreateSchema), async (req, res) => {
+router.post('/', authenticateToken, requireAdmin, requirePermission('record_contributions'), validate(contributionCreateSchema), async (req, res) => {
   const db = getDb();
   const { user_id, amount, month, notes } = req.body;
 
@@ -83,7 +84,7 @@ router.post('/', authenticateToken, requireAdmin, validate(contributionCreateSch
 });
 
 // PUT /api/contributions/:id - admin edits a contribution
-router.put('/:id', authenticateToken, requireAdmin, async (req, res) => {
+router.put('/:id', authenticateToken, requireAdmin, requirePermission('record_contributions'), async (req, res) => {
   const db = getDb();
   const { amount, month, notes } = req.body;
   const id = parseInt(req.params.id);
@@ -121,7 +122,7 @@ router.put('/:id', authenticateToken, requireAdmin, async (req, res) => {
 });
 
 // DELETE /api/contributions/:id - admin removes a contribution
-router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, 'params'), async (req, res) => {
+router.delete('/:id', authenticateToken, requireAdmin, requirePermission('record_contributions'), validate(idParamSchema, 'params'), async (req, res) => {
   const db = getDb();
   try {
     // Check existence first — Neon/Postgres rowCount is unreliable for DELETE
@@ -139,7 +140,7 @@ router.delete('/:id', authenticateToken, requireAdmin, validate(idParamSchema, '
 });
 
 // POST /api/contributions/bulk-upload - admin uploads contributions via Excel
-router.post('/bulk-upload', authenticateToken, requireAdmin, upload.single('file'), async (req, res) => {
+router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('record_contributions'), upload.single('file'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded' });
   }
