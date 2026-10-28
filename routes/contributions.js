@@ -22,6 +22,114 @@ const upload = multer({
   }
 });
 
+// GET /api/contributions/reports/:batchId/download - download xlsx report for a batch
+router.get('/reports/:batchId/download', authenticateToken, requireAdmin, async (req, res) => {
+  const batchId = parseInt(req.params.batchId);
+  if (isNaN(batchId)) {
+    return res.status(400).json({ error: 'Invalid batchId' });
+  }
+
+  const db = getDb();
+
+  try {
+    // Fetch batch record
+    const batch = await db.get(
+      'SELECT * FROM contribution_upload_batches WHERE id = ?',
+      [batchId]
+    );
+    if (!batch) {
+      return res.status(404).json({ error: 'Batch not found' });
+    }
+
+    // Fetch uploader — try admins first, fall back to users
+    let uploaderName = 'Unknown';
+    let uploaderEmail = '';
+    const adminUser = await db.get(
+      'SELECT full_name, email FROM admins WHERE id = ?',
+      [batch.uploaded_by]
+    );
+    if (adminUser) {
+      uploaderName = adminUser.full_name || adminUser.email || 'Unknown';
+      uploaderEmail = adminUser.email || '';
+    } else {
+      const regularUser = await db.get(
+        'SELECT email FROM users WHERE id = ?',
+        [batch.uploaded_by]
+      );
+      if (regularUser) {
+        uploaderEmail = regularUser.email || '';
+        uploaderName = regularUser.email || 'Unknown';
+      }
+    }
+
+    // Fetch failed rows
+    const failedRows = await db.all(
+      'SELECT * FROM contribution_upload_batch_errors WHERE batch_id = ? ORDER BY row_number',
+      [batchId]
+    );
+
+    // Fetch successful rows
+    const successfulRows = await db.all(`
+      SELECT mc.id, mc.month, mc.amount, mc.notes, mc.upload_batch_id,
+             u.email, p.staff_school_id
+      FROM monthly_contributions mc
+      LEFT JOIN users u ON u.id = mc.user_id
+      LEFT JOIN profiles p ON p.user_id = mc.user_id
+      WHERE mc.upload_batch_id = ?
+      ORDER BY mc.id
+    `, [batchId]);
+
+    // Build workbook
+    const wb = xlsx.utils.book_new();
+
+    // Sheet 1: Summary
+    const summaryData = [
+      ['Field', 'Value'],
+      ['Batch ID', batch.id],
+      ['Filename', batch.filename || ''],
+      ['Upload Date/Time', batch.created_at || batch.uploaded_at || ''],
+      ['Uploaded By', uploaderName],
+      ['Uploader Email', uploaderEmail],
+      ['Total Rows', batch.total_rows || 0],
+      ['Successful Rows', batch.successful_rows || 0],
+      ['Failed Rows', batch.failed_rows || 0],
+      ['Total Amount Allocated', batch.total_amount_allocated || 0]
+    ];
+    const summarySheet = xlsx.utils.aoa_to_sheet(summaryData);
+    xlsx.utils.book_append_sheet(wb, summarySheet, 'Summary');
+
+    // Sheet 2: Failed Records
+    let failedData;
+    if (failedRows.length === 0) {
+      failedData = [['No failed records']];
+    } else {
+      failedData = [
+        ['Row Number', 'Welfare ID', 'Amount Input', 'Error Reason']
+      ];
+      for (const r of failedRows) {
+        failedData.push([
+          r.row_number,
+          r.welfare_id || '',
+          r.amount_input || '',
+          r.error_reason || ''
+        ]);
+      }
+    }
+    const failedSheet = xlsx.utils.aoa_to_sheet(failedData);
+    xlsx.utils.book_append_sheet(wb, failedSheet, 'Failed Records');
+
+    // Write to buffer and send
+    const buffer = xlsx.write(wb, { type: 'buffer', bookType: 'xlsx' });
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename=upload-report-${batchId}.xlsx`);
+    res.send(buffer);
+  } catch (err) {
+    console.error('Report download error:', err);
+    res.status(500).json({ error: 'Server error: ' + err.message });
+  }
+});
+
 // GET /api/contributions/:userId  - get all contributions for a user
 router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) => {
   const db = getDb();
@@ -164,45 +272,63 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('
       return res.status(400).json({ error: 'Excel file is empty or invalid' });
     }
 
+    // Create batch record before processing
+    const batchResult = await db.run(
+      'INSERT INTO contribution_upload_batches (uploaded_by, filename) VALUES (?, ?)',
+      [req.user.id, req.file.originalname]
+    );
+    const batchId = batchResult.lastInsertRowid;
+
     results.total = data.length;
+    let totalAmountAllocated = 0;
 
     // Process each row
     for (let i = 0; i < data.length; i++) {
       const row = data[i];
       const rowNumber = i + 2; // Excel row (accounting for header)
 
+      // Capture raw values as strings BEFORE any validation
+      const rawStaffId = String(row['Staff ID'] || row['staff_id'] || '').trim();
+      const rawAmount = String(row['Amount'] || row['amount'] || '').trim();
+
       try {
         // Extract and validate fields
-        const staff_id = String(row['Staff ID'] || row['staff_id'] || '').trim();
+        const staff_id = rawStaffId;
         const month = String(row['Month (YYYY-MM)'] || row['Month'] || row['month'] || '').trim();
-        const amount = parseFloat(row['Amount'] || row['amount'] || 0);
+        const amount = parseFloat(rawAmount || 0);
         const notes = String(row['Notes'] || row['notes'] || '').trim();
 
         // Validate required fields
         if (!staff_id) {
           results.failed++;
-          results.errors.push({
-            row: rowNumber,
-            error: 'Staff ID is required'
-          });
+          const reason = 'Staff ID is required';
+          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          await db.run(
+            'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
+            [batchId, rowNumber, rawStaffId, rawAmount, reason]
+          );
           continue;
         }
 
         if (!month || !/^\d{4}-\d{2}$/.test(month)) {
           results.failed++;
-          results.errors.push({
-            row: rowNumber,
-            error: 'Invalid month format (must be YYYY-MM)'
-          });
+          const reason = 'Invalid month format (must be YYYY-MM)';
+          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          await db.run(
+            'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
+            [batchId, rowNumber, rawStaffId, rawAmount, reason]
+          );
           continue;
         }
 
         if (!amount || amount <= 0) {
           results.failed++;
-          results.errors.push({
-            row: rowNumber,
-            error: 'Invalid amount (must be greater than 0)'
-          });
+          const reason = 'Invalid amount (must be greater than 0)';
+          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          await db.run(
+            'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
+            [batchId, rowNumber, rawStaffId, rawAmount, reason]
+          );
           continue;
         }
 
@@ -213,47 +339,64 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('
           JOIN profiles p ON p.user_id = u.id 
           WHERE p.staff_school_id = ? AND u.role = ?
         `, [staff_id, 'staff']);
-        
+
         if (!user) {
           results.failed++;
-          results.errors.push({
-            row: rowNumber,
-            error: `Staff ID "${staff_id}" not found`
-          });
+          const reason = `Staff ID "${staff_id}" not found`;
+          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          await db.run(
+            'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
+            [batchId, rowNumber, rawStaffId, rawAmount, reason]
+          );
           continue;
         }
 
         // Check if contribution already exists for this user and month
-        const existing = await db.get('SELECT id FROM monthly_contributions WHERE user_id = ? AND month = ?', [user.id, month]);
-        
+        const existing = await db.get(
+          'SELECT id FROM monthly_contributions WHERE user_id = ? AND month = ?',
+          [user.id, month]
+        );
+
         if (existing) {
           results.failed++;
-          results.errors.push({
-            row: rowNumber,
-            error: `Contribution already exists for ${month}`
-          });
+          const reason = `Contribution already exists for ${month}`;
+          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          await db.run(
+            'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
+            [batchId, rowNumber, rawStaffId, rawAmount, reason]
+          );
           continue;
         }
 
-        // Insert contribution
+        // Insert contribution with upload_batch_id
         await db.run(`
-          INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by)
-          VALUES (?, ?, ?, ?, ?)
-        `, [user.id, amount, month, notes || null, req.user.id]);
+          INSERT INTO monthly_contributions (user_id, amount, month, notes, recorded_by, upload_batch_id)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `, [user.id, amount, month, notes || null, req.user.id, batchId]);
 
+        totalAmountAllocated += amount;
         results.successful++;
       } catch (err) {
         results.failed++;
-        results.errors.push({
-          row: rowNumber,
-          error: err.message
-        });
+        const reason = err.message;
+        results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+        await db.run(
+          'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
+          [batchId, rowNumber, rawStaffId, rawAmount, reason]
+        );
       }
     }
 
+    // Update batch record with final counts
+    await db.run(
+      'UPDATE contribution_upload_batches SET total_rows = ?, successful_rows = ?, failed_rows = ?, total_amount_allocated = ? WHERE id = ?',
+      [results.total, results.successful, results.failed, totalAmountAllocated, batchId]
+    );
+
     res.json({
       message: `Bulk upload completed: ${results.successful} successful, ${results.failed} failed`,
-      results
+      results,
+      batch_id: batchId
     });
   } catch (err) {
     console.error('Bulk upload error:', err);

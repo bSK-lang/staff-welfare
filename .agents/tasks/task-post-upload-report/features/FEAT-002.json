@@ -1,0 +1,30 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Update routes/contributions.js: (a) add GET /reports/:batchId/download BEFORE GET /:userId to avoid route shadowing, and (b) rewrite the POST /bulk-upload handler to create/update batch records, capture welfare_id and amount_input in errors, pass upload_batch_id to successful inserts, persist errors to contribution_upload_batch_errors, and return batch_id in the response. Depends on FEAT-001 (new tables must exist).",
+  "status": "completed",
+  "steps": [
+    "Open c:\\staff welfare\\routes\\contributions.js. Locate the line 'router.get(\\'/\\:userId\\', authenticateToken, requireOwnerOrAdmin, ...' — this is where the new GET route must be inserted BEFORE to avoid shadowing.",
+    "Insert the new GET /reports/:batchId/download route immediately before the GET /:userId route. The handler: (1) parses batchId as integer, returns 400 if NaN; (2) fetches batch from contribution_upload_batches via db.get(); returns 404 if not found; (3) fetches uploader — try admins table first (SELECT full_name, email FROM admins WHERE id = batch.uploaded_by), fall back to users table (SELECT email FROM users WHERE id = batch.uploaded_by); (4) fetches failed rows from contribution_upload_batch_errors ORDER BY row_number; (5) fetches successful rows from monthly_contributions JOIN users JOIN profiles WHERE upload_batch_id = batchId; (6) builds a two-sheet xlsx workbook using xlsx.utils.aoa_to_sheet and xlsx.utils.book_append_sheet — Sheet 1 named 'Summary' with field/value rows, Sheet 2 named 'Failed Records' with header row then data rows or a single 'No failed records' row; (7) calls xlsx.write(wb, {type:'buffer', bookType:'xlsx'}); (8) sets Content-Type application/vnd.openxmlformats-officedocument.spreadsheetml.sheet and Content-Disposition attachment; filename=upload-report-{batchId}.xlsx; (9) sends the buffer.",
+    "Replace the entire body of the POST /bulk-upload handler (keeping the same route signature and middleware). New body: (1) parse Excel as before; (2) call db.run('INSERT INTO contribution_upload_batches (uploaded_by, filename) VALUES (?, ?)', [req.user.id, req.file.originalname]) — result.lastInsertRowid is batchId; (3) for each row, capture rawStaffId and rawAmount as strings BEFORE validation; (4) on every failure (missing staff_id, bad month, bad amount, staff not found, duplicate), push to results.errors with {row, error, welfare_id: rawStaffId, amount_input: rawAmount} AND call db.run('INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)', [batchId, rowNumber, rawStaffId, rawAmount, reason]); (5) on success, call db.run INSERT into monthly_contributions including upload_batch_id column, accumulate totalAmountAllocated; (6) after the loop, call db.run('UPDATE contribution_upload_batches SET total_rows=?, successful_rows=?, failed_rows=?, total_amount_allocated=? WHERE id=?', [results.total, results.successful, results.failed, totalAmountAllocated, batchId]); (7) respond with { message, results, batch_id: batchId }."
+  ],
+  "acceptance_criteria": [
+    "GET /reports/:batchId/download is registered before GET /:userId in the router.",
+    "POST /bulk-upload response JSON includes a top-level batch_id field alongside results.{total, successful, failed, errors}.",
+    "Each error in results.errors includes welfare_id and amount_input fields in addition to row and error.",
+    "contribution_upload_batches row is created at the start and updated with final counts after processing.",
+    "Each failed row inserts a row into contribution_upload_batch_errors.",
+    "Each successful monthly_contributions insert includes upload_batch_id.",
+    "GET /reports/:batchId/download returns a valid xlsx binary with Content-Type application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.",
+    "GET /reports/:batchId/download returns 404 for unknown batchId."
+  ],
+  "verification": [
+    "Start server: node server.js from c:\\staff welfare — no startup errors.",
+    "POST /api/contributions/bulk-upload with a valid xlsx (at least one valid row, one invalid row) and admin auth header — confirm response has batch_id, results.errors[0].welfare_id exists, results.errors[0].amount_input exists.",
+    "GET /api/contributions/reports/{batch_id}/download with admin auth — confirm response Content-Type is application/vnd.openxmlformats-officedocument.spreadsheetml.sheet and body is non-empty binary.",
+    "GET /api/contributions/reports/99999/download — confirm 404 JSON response.",
+    "GET /api/contributions/99999 (existing route) still works — confirm /:userId is not shadowed."
+  ],
+  "blocked_reason": null,
+  "findings": "Implemented both changes in routes/contributions.js. GET /reports/:batchId/download is registered first in the router stack (confirmed by node -e introspection). POST /bulk-upload now: (1) creates a contribution_upload_batches row at the start and stores batchId from result.lastInsertRowid; (2) captures rawStaffId and rawAmount before all validation; (3) pushes welfare_id and amount_input on every error object and INSERTs into contribution_upload_batch_errors; (4) includes upload_batch_id in every successful monthly_contributions INSERT; (5) UPDATE contribution_upload_batches after the loop; (6) returns batch_id at the top level of the JSON response. Module loads without errors in both SQLite (dev) and PostgreSQL (prod) paths."
+}
