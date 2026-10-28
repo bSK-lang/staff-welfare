@@ -3430,14 +3430,14 @@ async function handleContributionsBulkUpload(event) {
 
   try {
     toast('Processing file...', 'info');
-    
+
     const token = localStorage.getItem('wf_token');
     if (!token) {
       toast('Session expired. Please log in again.', 'error');
       window.location.href = '/admin/login';
       return;
     }
-    
+
     const formData = new FormData();
     formData.append('file', file);
 
@@ -3463,35 +3463,130 @@ async function handleContributionsBulkUpload(event) {
       throw new Error(result.error || 'Upload failed');
     }
 
-    // Show detailed results
-    let message = `Upload Complete!\n\n`;
-    message += `Total: ${result.results.total}\n`;
-    message += `Successful: ${result.results.successful}\n`;
-    message += `Failed: ${result.results.failed}\n`;
-
-    if (result.results.errors.length > 0) {
-      message += `\nErrors:\n`;
-      result.results.errors.slice(0, 5).forEach(err => {
-        message += `Row ${err.row}: ${err.error}\n`;
-      });
-      if (result.results.errors.length > 5) {
-        message += `... and ${result.results.errors.length - 5} more errors`;
-      }
-    }
-
-    alert(message);
-    
-    // Clear file input
+    // Reset file input and reload data immediately (not gated on modal close)
     event.target.value = '';
-    
-    // Reload data
     loadContributionsMgmt();
     loadDashboard();
-    toast(`Uploaded ${result.results.successful} contributions successfully`, 'success');
+
+    const batchId = result.batch_id;
+    const r = result.results || {};
+
+    // Format total amount allocated
+    const totalAmountDisplay = (typeof fmtCurrency === 'function')
+      ? fmtCurrency(r.total_amount_allocated || 0)
+      : `GHC ${(r.total_amount_allocated || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    // Build failed records table HTML
+    let failedTableHtml = '';
+    if (r.failed > 0 && Array.isArray(r.errors) && r.errors.length > 0) {
+      const rows = r.errors.slice(0, 10).map(e => `
+        <tr>
+          <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;">${e.row != null ? e.row : '—'}</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;">${e.welfare_id != null ? e.welfare_id : '—'}</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;">${e.amount_input != null ? e.amount_input : '—'}</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#dc2626;">${e.error || '—'}</td>
+        </tr>`).join('');
+      const moreNote = r.errors.length > 10
+        ? `<p style="font-size:12px;color:#64748b;margin:8px 0 0 0;">Showing 10 of ${r.errors.length} failed records. Download the report for the full list.</p>`
+        : '';
+      failedTableHtml = `
+        <div style="margin-top:18px;">
+          <div style="font-size:13px;font-weight:600;color:#1e3a8a;margin-bottom:8px;">Failed Records</div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="padding:7px 10px;text-align:left;font-size:12px;font-weight:600;color:#475569;border-bottom:2px solid #e2e8f0;">Row #</th>
+                  <th style="padding:7px 10px;text-align:left;font-size:12px;font-weight:600;color:#475569;border-bottom:2px solid #e2e8f0;">Welfare ID</th>
+                  <th style="padding:7px 10px;text-align:left;font-size:12px;font-weight:600;color:#475569;border-bottom:2px solid #e2e8f0;">Amount</th>
+                  <th style="padding:7px 10px;text-align:left;font-size:12px;font-weight:600;color:#475569;border-bottom:2px solid #e2e8f0;">Reason</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+          ${moreNote}
+        </div>`;
+    }
+
+    // Build the download button HTML (only if batchId is present)
+    const downloadBtnHtml = batchId
+      ? `<button id="upload-report-download-btn" class="btn btn-admin">Download Upload Report</button>`
+      : '';
+
+    // Create overlay matching openEditContributionModal pattern
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;padding:16px;';
+    overlay.innerHTML = `
+      <div style="background:#fff;border-radius:12px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;box-shadow:0 16px 48px rgba(0,0,0,0.22);">
+        <div style="background:#1e3a8a;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-radius:12px 12px 0 0;">
+          <div style="font-size:15px;font-weight:700;">Upload Complete</div>
+          <button id="upload-report-close-x"
+            style="background:rgba(255,255,255,0.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;">&times;</button>
+        </div>
+        <div style="padding:20px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+            <div style="background:#f8fafc;border-radius:8px;padding:12px;text-align:center;border:1px solid #e2e8f0;">
+              <div style="font-size:22px;font-weight:700;color:#1e3a8a;">${r.total || 0}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:4px;">Total Processed</div>
+            </div>
+            <div style="background:#f0fdf4;border-radius:8px;padding:12px;text-align:center;border:1px solid #bbf7d0;">
+              <div style="font-size:22px;font-weight:700;color:#16a34a;">${r.successful || 0}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:4px;">Successfully Allocated</div>
+            </div>
+            <div style="background:${(r.failed || 0) > 0 ? '#fff7ed' : '#f8fafc'};border-radius:8px;padding:12px;text-align:center;border:1px solid ${(r.failed || 0) > 0 ? '#fed7aa' : '#e2e8f0'};">
+              <div style="font-size:22px;font-weight:700;color:${(r.failed || 0) > 0 ? '#ea580c' : '#64748b'};">${r.failed || 0}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:4px;">Failed</div>
+            </div>
+          </div>
+          <div style="background:#eff6ff;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:space-between;border:1px solid #bfdbfe;margin-bottom:4px;">
+            <div style="font-size:13px;font-weight:600;color:#1e40af;">Total Amount Allocated</div>
+            <div style="font-size:15px;font-weight:700;color:#1e3a8a;">${totalAmountDisplay}</div>
+          </div>
+          ${failedTableHtml}
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px;">
+            ${downloadBtnHtml}
+            <button id="upload-report-close-btn" class="btn btn-ghost">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Wire up close handlers
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+    overlay.querySelector('#upload-report-close-x').addEventListener('click', () => overlay.remove());
+    overlay.querySelector('#upload-report-close-btn').addEventListener('click', () => overlay.remove());
+
+    // Wire up download handler
+    if (batchId) {
+      overlay.querySelector('#upload-report-download-btn').addEventListener('click', async () => {
+        try {
+          const dlToken = localStorage.getItem('wf_token');
+          const dlResponse = await fetch(`/api/contributions/reports/${batchId}/download`, {
+            headers: { 'Authorization': `Bearer ${dlToken}` }
+          });
+          if (!dlResponse.ok) throw new Error('Download failed');
+          const blob = await dlResponse.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `upload-report-${batchId}.xlsx`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        } catch (dlErr) {
+          toast(dlErr.message || 'Failed to download report', 'error');
+        }
+      });
+    }
+
+    document.body.appendChild(overlay);
+    toast(`Uploaded ${r.successful || 0} contributions successfully`, 'success');
   } catch (err) {
     console.error('Bulk upload error:', err);
-    toast(err.message || 'Upload failed', 'error');
     event.target.value = '';
+    toast(err.message || 'Upload failed', 'error');
   }
 }
 

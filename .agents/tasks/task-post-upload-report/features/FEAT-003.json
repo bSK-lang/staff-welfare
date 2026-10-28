@@ -1,0 +1,34 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Replace handleContributionsBulkUpload in public/admin.html with an updated version that shows a styled summary modal instead of alert(), includes a 'Download Upload Report' button, and preserves all existing behavior (file reset, loadContributionsMgmt, loadDashboard). Depends on FEAT-002 (batch_id in response, download endpoint).",
+  "status": "completed",
+  "steps": [
+    "Open c:\\staff welfare\\public\\admin.html. Use grep or text search to find the exact function signature 'async function handleContributionsBulkUpload(event)' — it is around line 3427. Read from that line to the closing brace of the function (around line 3490).",
+    "Replace the entire handleContributionsBulkUpload function with the new version. The new function: (a) keeps the same fetch call to /api/contributions/bulk-upload with Authorization header; (b) keeps the 401 redirect logic; (c) after a successful response, resets event.target.value = '' immediately; (d) calls loadContributionsMgmt() and loadDashboard() immediately (not waiting for modal close); (e) extracts batchId = result.batch_id and r = result.results; (f) computes currency display: if typeof fmtCurrency === 'function' use fmtCurrency(r.total_amount_allocated || 0), else use template literal GHC + toLocaleString; (g) builds failedTableHtml — if r.failed > 0 and r.errors.length > 0, render a table with columns Row #, Welfare ID, Amount, Reason using r.errors.slice(0,10), with a note if more than 10; (h) creates overlay div with style position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;padding:16px; matching the openEditContributionModal pattern; (i) modal box: background:#fff;border-radius:12px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;box-shadow:0 16px 48px rgba(0,0,0,0.22); (j) modal header: background:#1e3a8a;color:#fff, title 'Upload Complete', × close button; (k) modal body: 3-column stat grid (Total Processed, Successfully Allocated, Failed) + total amount allocated row + failedTableHtml + action buttons row; (l) if batchId is truthy, render 'Download Upload Report' button (btn btn-admin); (m) render 'Close' button (btn btn-ghost); (n) attach close handler to overlay click, × button, and Close button — all call overlay.remove(); (o) attach download handler to Download button: fetch /api/contributions/reports/${batchId}/download with Authorization header, get blob, createObjectURL, create <a> element, click, removeChild, revokeObjectURL; (p) appendChild overlay to document.body; (q) call toast with success message.",
+    "Verify the catch block still calls event.target.value = '' and toast with error."
+  ],
+  "acceptance_criteria": [
+    "No alert() call remains in handleContributionsBulkUpload.",
+    "After upload, a modal appears with Total Processed, Successfully Allocated, and Failed stat boxes.",
+    "Total Amount Allocated is displayed using fmtCurrency if available.",
+    "If there are failed rows, a table shows up to 10 failed records with Row #, Welfare ID, Amount, Reason columns populated from r.errors[].welfare_id and r.errors[].amount_input.",
+    "'Download Upload Report' button appears when batch_id is present in the response.",
+    "Clicking Download fetches /api/contributions/reports/${batchId}/download and triggers a file download named upload-report-{batchId}.xlsx.",
+    "loadContributionsMgmt() and loadDashboard() are called right after the modal is shown (not gated on close).",
+    "event.target.value = '' is called in both success and error paths.",
+    "Modal closes when clicking the overlay background, the × button, or the Close button.",
+    "Modal uses inline styles consistent with openEditContributionModal (position:fixed, rgba overlay, 12px border-radius box, #1e3a8a header)."
+  ],
+  "verification": [
+    "Open admin panel in browser, navigate to the contributions/bulk-upload section.",
+    "Upload a test xlsx with at least one valid row and one invalid row. Confirm: modal appears (no alert), stat boxes show correct counts.",
+    "If batch_id present: click 'Download Upload Report' — confirm .xlsx file downloads to local machine.",
+    "Open downloaded xlsx in Excel or LibreOffice — confirm two sheets: 'Summary' with upload metadata and 'Failed Records' with the bad rows.",
+    "Confirm the contributions table and dashboard reload without waiting for the modal to close.",
+    "Click × or overlay — confirm modal disappears.",
+    "Upload an invalid (non-xlsx) file — confirm toast error appears and no modal is shown."
+  ],
+  "blocked_reason": null,
+  "findings": "Replaced handleContributionsBulkUpload in public/admin.html (~line 3427). Removed alert() entirely. New function: resets event.target.value and calls loadContributionsMgmt()/loadDashboard() immediately after success (not gated on modal). Builds styled overlay modal matching openEditContributionModal pattern (position:fixed, rgba(0,0,0,0.55) overlay, white box with border-radius:12px, #1e3a8a header). Modal shows 3-column stat grid (Total Processed / Successfully Allocated / Failed), total amount allocated row using fmtCurrency() with GHC fallback, failed records table (up to 10 rows: Row#, Welfare ID from e.welfare_id, Amount from e.amount_input, Reason from e.error) with overflow note. 'Download Upload Report' button (btn btn-admin) conditionally rendered when batch_id present — fetches /api/contributions/reports/${batchId}/download with Authorization header, gets blob, triggers download as upload-report-{batchId}.xlsx, revokes URL. 'Close' button (btn btn-ghost), × button in header, overlay background click all call overlay.remove(). Catch block preserved: event.target.value='' and toast with error. server.js syntax check passes (exit 0)."
+}
