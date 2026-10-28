@@ -1996,7 +1996,7 @@ async function loadStaffOptions() {
     
   } catch(e) { 
     console.error('Load staff options error:', e);
-    toast(e.message,'error'); 
+    if (isPermissionError(e)) { showNoAccess('sec-staff'); } else { toast(e.message,'error'); }
   }
 }
 
@@ -3070,9 +3070,13 @@ async function loadContributionsMgmt() {
     
   } catch (error) {
     console.error('Error loading contributions:', error);
-    const tbody = document.getElementById('mc-mgmt-table');
-    if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
-    toast('Error loading contributions data', 'error');
+    if (isPermissionError(error)) {
+      showNoAccess('sec-contributions-mgmt');
+    } else {
+      const tbody = document.getElementById('mc-mgmt-table');
+      if (tbody) tbody.innerHTML = '<tr><td colspan="5" class="table-empty text-danger">Error loading contributions. Please try again.</td></tr>';
+      toast('Error loading contributions data', 'error');
+    }
   }
 }
 
@@ -3620,7 +3624,7 @@ async function loadLoansMgmt() {
     }
   } catch (error) {
     console.error('Error loading loans management:', error);
-    toast('Error loading Loans Management. Please refresh the page.', 'error');
+    if (isPermissionError(error)) { showNoAccess('sec-loans-mgmt'); } else { toast('Error loading Loans Management. Please refresh the page.', 'error'); }
   }
 }
 
@@ -4317,7 +4321,7 @@ async function loadBenefitRequests() {
 
     renderBenefitRequests(requests);
   } catch(e) {
-    container.innerHTML = `<p class="error-message" style="padding:20px;">Failed to load requests: ${e.message}</p>`;
+    if (isPermissionError(e)) { showNoAccess('sec-benefit-requests'); } else { container.innerHTML = `<p class="error-message" style="padding:20px;">Failed to load requests: ${e.message}</p>`; }
   }
 }
 
@@ -4599,10 +4603,8 @@ async function recordBenefit(e) {
     document.getElementById('ben-staff-search').value = '';
     loadDashboard();
     loadBenefitWithdrawals();
-  } catch(e) { toast(e.message,'error'); }
+  } catch(e) { if (isPermissionError(e)) { showNoAccess('sec-benefits-mgmt'); } else { toast(e.message,'error'); } }
 }
-
-// -- Overheads Management ----------------------------------------------------
 async function loadOverheadsMgmt() {
   try {
     await loadStaffOptions();
@@ -4654,7 +4656,7 @@ async function loadOverheadsMgmt() {
     if (overheadForm) overheadForm.reset();
   } catch (error) {
     console.error('Error loading overheads management:', error);
-    toast('Error loading Overheads Management. Please refresh the page.', 'error');
+    if (isPermissionError(error)) { showNoAccess('sec-overheads-mgmt'); } else { toast('Error loading Overheads Management. Please refresh the page.', 'error'); }
   }
 }
 
@@ -4690,7 +4692,7 @@ async function recordOverhead(e) {
     document.getElementById('oh-staff-search').value = '';
     loadDashboard();
     loadOverheadsMgmt();
-  } catch(e) { toast(e.message,'error'); }
+  } catch(e) { if (isPermissionError(e)) { showNoAccess('sec-overheads-mgmt'); } else { toast(e.message,'error'); } }
 }
 
 // -- Staff Ledger ------------------------------------------------------------
@@ -4754,7 +4756,7 @@ async function loadStaffLedger() {
     renderLedgerRows(sortedData, tbody);
   } catch(e) { 
     console.error('Error loading staff ledger:', e);
-    toast(e.message,'error'); 
+    if (isPermissionError(e)) { showNoAccess('sec-staff-ledger'); } else { toast(e.message,'error'); }
   }
 }
 
@@ -4802,7 +4804,7 @@ async function loadInterestAllocations() {
     filterInterestAllocations();
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="10" class="table-empty text-danger">Error loading allocations: ${err.message}</td></tr>`;
-    toast(err.message, 'error');
+    if (isPermissionError(err)) { showNoAccess('sec-interest-allocations'); } else { toast(err.message, 'error'); }
   }
 }
 
@@ -4912,7 +4914,7 @@ async function runInterestDistribution() {
     filterInterestAllocations();
 
   } catch (err) {
-    toast(err.message, 'error');
+    if (isPermissionError(err)) { showNoAccess('sec-interest-allocations'); } else { toast(err.message, 'error'); }
   }
 }
 
@@ -4988,9 +4990,7 @@ async function loadAuditLog() {
     }).join('');
   } catch(e) { 
     console.error('Audit log error:', e);
-    toast(e.message,'error'); 
-    tbody.innerHTML = 
-      '<tr><td colspan="7" class="table-empty text-danger">Error loading audit log: ' + e.message + '</td></tr>';
+    if (isPermissionError(e)) { showNoAccess('sec-audit-log'); } else { toast(e.message,'error'); tbody.innerHTML = '<tr><td colspan="7" class="table-empty text-danger">Error loading audit log: ' + e.message + '</td></tr>'; }
   }
 }
 
@@ -5267,7 +5267,7 @@ async function loadApplications(status = null) {
     
   } catch (err) {
     console.error('Error loading applications:', err);
-    document.getElementById('applications-table').innerHTML = '<tr><td colspan="9" class="table-empty text-danger">Failed to load applications</td></tr>';
+    if (isPermissionError(err)) { showNoAccess('sec-applications'); } else { document.getElementById('applications-table').innerHTML = '<tr><td colspan="9" class="table-empty text-danger">Failed to load applications</td></tr>'; }
   }
 }
 
@@ -5603,7 +5603,7 @@ async function loadContactMessages(status = null) {
     updateContactMessagesBadge();
   } catch (err) {
     console.error('Error loading contact messages:', err);
-    tbody.innerHTML = `<tr><td colspan="8" class="table-empty">Failed to load messages</td></tr>`;
+    if (isPermissionError(err)) { showNoAccess('sec-contact-messages'); } else { tbody.innerHTML = `<tr><td colspan="8" class="table-empty">Failed to load messages</td></tr>`; }
   }
 }
 
