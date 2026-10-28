@@ -3,6 +3,7 @@ const router = express.Router();
 const { getDb } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
 const { validate } = require('../middleware/validate.js');
+const { getStaffFinancials } = require('../services/financials.js');
 const {
   benefitWithdrawSchema,
   benefitRequestSchema,
@@ -58,38 +59,10 @@ router.post('/request', authenticateToken, validate(benefitRequestSchema), async
   const requestedAmount = parseFloat(amount);
 
   try {
-    // ── Guard: amount must not exceed net balance ─────────────────
-    // Contributions
-    const contribRow = await db.prepare(
-      'SELECT COALESCE(SUM(amount),0) AS total FROM monthly_contributions WHERE user_id=?'
-    ).get(userId);
-    const contributions = parseFloat(contribRow.total) || 0;
-
-    // Benefits already withdrawn
-    const bwRow = await db.prepare(
-      'SELECT COALESCE(SUM(amount),0) AS total FROM benefits_withdrawn WHERE user_id=?'
-    ).get(userId);
-    const benefitsWithdrawn = parseFloat(bwRow.total) || 0;
-
-    // Loan balance (principal + interest - repayments)
-    const loanRows = await db.prepare(
-      'SELECT amount_disbursed, interest_rate FROM loans WHERE user_id=? AND status IN (\'active\',\'closed\')'
-    ).all(userId);
-    const repayRows = await db.prepare(
-      'SELECT loan_id, SUM(amount) AS total FROM loan_repayments WHERE user_id=? AND type=\'recovery\' GROUP BY loan_id'
-    ).all(userId);
-    const repayMap = {};
-    repayRows.forEach(r => { repayMap[r.loan_id] = parseFloat(r.total) || 0; });
-    let loanBalance = 0;
-    loanRows.forEach(l => {
-      const rate = l.interest_rate || 0;
-      const ratePercent = rate < 1 ? rate * 100 : rate;
-      const totalOwed = l.amount_disbursed * (1 + ratePercent / 100);
-      loanBalance += Math.max(0, totalOwed - (repayMap[l.id] || 0));
-    });
-
-    const accruedBenefit    = Math.max(0, contributions - benefitsWithdrawn);
-    const revisedAccrued    = accruedBenefit - loanBalance;
+    // ── Guard: amount must not exceed accrued benefit ─────────────
+    const fin = await getStaffFinancials(db, userId);
+    const accruedBenefit = fin.accrued_benefit;
+    const revisedAccrued = fin.net_balance;
 
     if (requestedAmount > accruedBenefit) {
       return res.status(400).json({
@@ -170,48 +143,14 @@ router.get('/requests/all', authenticateToken, requireAdmin, async (req, res) =>
     // using the same formula as the ledger route
     const enriched = await Promise.all(requests.map(async (r) => {
       try {
-        const contributionsRow = await db.prepare(
-          'SELECT COALESCE(SUM(amount),0) as total FROM monthly_contributions WHERE user_id=?'
-        ).get(r.user_id);
-
-        const loanRows = await db.prepare(`
-          SELECT l.id, l.amount_disbursed, l.amount_received, l.interest_rate
-          FROM loans l WHERE l.user_id=? AND l.status IN ('active','closed')
-        `).all(r.user_id);
-
-        const repayments = await db.prepare(`
-          SELECT loan_id, type, SUM(amount) as total
-          FROM loan_repayments WHERE user_id=? GROUP BY loan_id, type
-        `).all(r.user_id);
-
-        const repaymentMap = {};
-        repayments.forEach(rep => {
-          if (!repaymentMap[rep.loan_id]) repaymentMap[rep.loan_id] = { recovered: 0 };
-          if (rep.type === 'recovery') repaymentMap[rep.loan_id].recovered = rep.total;
-        });
-
-        let loanBalance = 0;
-        loanRows.forEach(loan => {
-          const rate = loan.interest_rate || 0;
-          const ratePercent = rate < 1 ? rate * 100 : rate;
-          const totalOwed = loan.amount_disbursed * (1 + ratePercent / 100);
-          const repaid = (repaymentMap[loan.id] || {}).recovered || 0;
-          loanBalance += Math.max(0, totalOwed - repaid);
-        });
-
-        const contributions = parseFloat(contributionsRow.total);
-
-        const withdrawnRow = await db.prepare(
-          'SELECT COALESCE(SUM(amount),0) as total FROM benefits_withdrawn WHERE user_id=?'
-        ).get(r.user_id);
-        const withdrawn = parseFloat(withdrawnRow.total);
-
-        const accrued = Math.max(0, contributions - withdrawn);
-        const revised_accrued = accrued - loanBalance;
-
-        return { ...r, accrued_benefit: accrued, revised_accrued };
+        const fin = await getStaffFinancials(db, r.user_id);
+        return {
+          ...r,
+          accrued_benefit: fin.accrued_benefit,
+          revised_accrued: fin.net_balance,
+        };
       } catch (e) {
-        return { ...r, revised_accrued: 0 };
+        return { ...r, accrued_benefit: 0, revised_accrued: 0 };
       }
     }));
 
