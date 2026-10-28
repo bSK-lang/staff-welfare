@@ -393,6 +393,9 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('
       [results.total, results.successful, results.failed, totalAmountAllocated, batchId]
     );
 
+    // Include total_amount_allocated in results so the frontend modal can display it
+    results.total_amount_allocated = totalAmountAllocated;
+
     res.json({
       message: `Bulk upload completed: ${results.successful} successful, ${results.failed} failed`,
       results,
