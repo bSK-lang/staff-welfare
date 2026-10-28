@@ -54,10 +54,14 @@ async function apiFetch(path, options = {}) {
       return;
     }
 
-    // Other forbidden
+    // Permission denied (role-based restriction) — throw as a regular error, don't redirect
+    if (res.status === 403 && data.error) {
+      throw new Error(data.error);
+    }
+
+    // Other 403 with no error body = session/auth problem — kick to login
     if (res.status === 403) {
       clearSession();
-      // Check if we're on admin page to redirect to admin login
       if (window.location.pathname.includes('/admin')) {
         window.location.href = '/admin/login';
       } else {
