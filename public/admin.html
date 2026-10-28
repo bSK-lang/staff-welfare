@@ -2206,7 +2206,7 @@ async function loadDashboard() {
       </div>`;
   } catch(e) { 
     console.error('Dashboard load error:', e);
-    toast(e.message,'error'); 
+    if (isPermissionError(e)) { showNoAccess('sec-dashboard'); } else { toast(e.message,'error'); }
   }
 }
 
@@ -2248,7 +2248,7 @@ async function loadPendingLoans() {
           </td>
         </tr>`).join('')
       : '<tr><td colspan="6" class="table-empty">No pending applications</td></tr>';
-  } catch(e) { toast(e.message,'error'); }
+  } catch(e) { if (isPermissionError(e)) { showNoAccess('sec-pending-loans'); } else { toast(e.message,'error'); } }
 }
 
 async function openLoanApprovalModal(button) {
@@ -3484,7 +3484,7 @@ async function handleContributionsBulkUpload(event) {
           <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;">${e.row != null ? e.row : '—'}</td>
           <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;">${e.welfare_id != null ? e.welfare_id : '—'}</td>
           <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;">${e.amount_input != null ? e.amount_input : '—'}</td>
-          <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#dc2626;">${e.error || '—'}</td>
+          <td style="padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#dc2626;">${e.error_reason || '—'}</td>
         </tr>`).join('');
       const moreNote = r.errors.length > 10
         ? `<p style="font-size:12px;color:#64748b;margin:8px 0 0 0;">Showing 10 of ${r.errors.length} failed records. Download the report for the full list.</p>`
@@ -5791,6 +5791,35 @@ setInterval(updateContactMessagesBadge, 60000);
 })();
 
 // -- Admin Accounts Management -------------------------------------------------
+
+// ── Permission denial helper ──────────────────────────────────────────────────
+// Returns true if the error is a server-side permission denial (not a network/data error)
+function isPermissionError(e) {
+  const msg = (e && e.message) ? e.message.toLowerCase() : '';
+  return msg.includes('permission') || msg.includes('role does not have') || msg.includes('super admin') || msg.includes('only super');
+}
+
+// Renders a "no access" placeholder into a section, clearing its current content.
+function showNoAccess(sectionId) {
+  const section = document.getElementById(sectionId);
+  if (!section) return;
+  section.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;
+                min-height:260px;gap:16px;color:var(--text-muted);text-align:center;padding:40px;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+           style="opacity:0.4;">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+      </svg>
+      <div>
+        <p style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px;">
+          Access Restricted
+        </p>
+        <p style="font-size:14px;">You do not have access to this page.</p>
+        <p style="font-size:12px;margin-top:4px;">Contact your super admin to request access.</p>
+      </div>
+    </div>`;
+}
 
 // ── Roles & Access Management ──────────────────────────────────────────────────
 const ALL_PERMISSIONS = [

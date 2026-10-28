@@ -23,7 +23,7 @@ const upload = multer({
 });
 
 // GET /api/contributions/reports/:batchId/download - download xlsx report for a batch
-router.get('/reports/:batchId/download', authenticateToken, requireAdmin, async (req, res) => {
+router.get('/reports/:batchId/download', authenticateToken, requireAdmin, requirePermission('record_contributions'), async (req, res) => {
   const batchId = parseInt(req.params.batchId);
   if (isNaN(batchId)) {
     return res.status(400).json({ error: 'Invalid batchId' });
@@ -302,7 +302,7 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('
         if (!staff_id) {
           results.failed++;
           const reason = 'Staff ID is required';
-          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          results.errors.push({ row: rowNumber, error_reason: reason, welfare_id: rawStaffId, amount_input: rawAmount });
           await db.run(
             'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
             [batchId, rowNumber, rawStaffId, rawAmount, reason]
@@ -313,7 +313,7 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('
         if (!month || !/^\d{4}-\d{2}$/.test(month)) {
           results.failed++;
           const reason = 'Invalid month format (must be YYYY-MM)';
-          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          results.errors.push({ row: rowNumber, error_reason: reason, welfare_id: rawStaffId, amount_input: rawAmount });
           await db.run(
             'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
             [batchId, rowNumber, rawStaffId, rawAmount, reason]
@@ -324,7 +324,7 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('
         if (!amount || amount <= 0) {
           results.failed++;
           const reason = 'Invalid amount (must be greater than 0)';
-          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          results.errors.push({ row: rowNumber, error_reason: reason, welfare_id: rawStaffId, amount_input: rawAmount });
           await db.run(
             'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
             [batchId, rowNumber, rawStaffId, rawAmount, reason]
@@ -343,7 +343,7 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('
         if (!user) {
           results.failed++;
           const reason = `Staff ID "${staff_id}" not found`;
-          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          results.errors.push({ row: rowNumber, error_reason: reason, welfare_id: rawStaffId, amount_input: rawAmount });
           await db.run(
             'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
             [batchId, rowNumber, rawStaffId, rawAmount, reason]
@@ -360,7 +360,7 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('
         if (existing) {
           results.failed++;
           const reason = `Contribution already exists for ${month}`;
-          results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+          results.errors.push({ row: rowNumber, error_reason: reason, welfare_id: rawStaffId, amount_input: rawAmount });
           await db.run(
             'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
             [batchId, rowNumber, rawStaffId, rawAmount, reason]
@@ -379,7 +379,7 @@ router.post('/bulk-upload', authenticateToken, requireAdmin, requirePermission('
       } catch (err) {
         results.failed++;
         const reason = err.message;
-        results.errors.push({ row: rowNumber, error: reason, welfare_id: rawStaffId, amount_input: rawAmount });
+        results.errors.push({ row: rowNumber, error_reason: reason, welfare_id: rawStaffId, amount_input: rawAmount });
         await db.run(
           'INSERT INTO contribution_upload_batch_errors (batch_id, row_number, welfare_id, amount_input, error_reason) VALUES (?, ?, ?, ?, ?)',
           [batchId, rowNumber, rawStaffId, rawAmount, reason]
