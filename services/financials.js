@@ -147,4 +147,20 @@ async function getStaffFinancials(db, userId) {
   };
 }
 
-module.exports = { getStaffFinancials };
+/**
+ * Compute the balance for a single loan.
+ *
+ * @param {object} loan   - must have amount_disbursed, interest_rate
+ * @param {number} recovered - total gross recovered (from loan_repayments type=recovery)
+ * @param {number} refunded  - total refunded (from loan_repayments type=refund)
+ * @returns {number} loan balance (>= 0)
+ */
+function calcLoanBalance(loan, recovered = 0, refunded = 0) {
+  const rate       = parseFloat(loan.interest_rate) || 0;
+  const ratePercent = rate < 1 ? rate * 100 : rate;
+  const totalOwed  = (parseFloat(loan.amount_disbursed) || 0) * (1 + ratePercent / 100);
+  const netRecovered = (parseFloat(recovered) || 0) - (parseFloat(refunded) || 0);
+  return Math.max(0, totalOwed - netRecovered);
+}
+
+module.exports = { getStaffFinancials, calcLoanBalance };

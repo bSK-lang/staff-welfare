@@ -3,6 +3,7 @@ const router = express.Router();
 const { getDb, runRefundTransaction } = require('../database/db-adapter.js');
 const { authenticateToken, requireAdmin, requireOwnerOrAdmin } = require('../middleware/auth.js');
 const { sendLoanApprovalNotification } = require('../services/emailService.js');
+const { calcLoanBalance } = require('../services/financials.js');
 const { validate } = require('../middleware/validate.js');
 const {
   loanCreateSchema,
@@ -121,12 +122,7 @@ router.get('/recent/all', authenticateToken, requireAdmin, async (req, res) => {
       // Rejected/pending loans carry no balance
       const loanBalance = (loan.status === 'rejected' || loan.status === 'pending')
         ? 0
-        : (() => {
-            const rate = loan.interest_rate || 0;
-            const ratePercent = rate < 1 ? rate * 100 : rate;
-            const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
-            return Math.max(0, totalOwed - (rep.recovered - rep.refunded));
-          })();
+        : calcLoanBalance(loan, rep.recovered, rep.refunded);
       
       // Build staff name from available fields
       let staffName = 'N/A';
@@ -214,18 +210,11 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
         };
       }
 
-      // New formula: loan_balance = loan_disbursed * (1 + (interest_rate)/100)
-      // Handle both old decimal format (0.10) and new whole number format (10)
-      // If rate is less than 1, assume it's old decimal format, otherwise it's percentage
-      const rate = loan.interest_rate || 0;
-      const ratePercent = rate < 1 ? rate * 100 : rate;
-      const newLoanBalance = loan.amount_disbursed * (1 + ratePercent / 100);
-
       return {
         ...loan,
         total_recovered: totalRecovered,
         total_refunded:  totalRefunded,
-        loan_balance: Math.max(0, newLoanBalance - (totalRecovered - totalRefunded)),
+        loan_balance:     calcLoanBalance(loan, totalRecovered, totalRefunded),
         old_loan_balance: Math.max(0, parseFloat(loan.amount_received) - (totalRecovered - totalRefunded)),
       };
     });
@@ -486,10 +475,7 @@ router.post('/:id/repayment', authenticateToken, requireAdmin, validate(idParamS
     `).get(req.params.id);
 
     // Recalculate total owed using live interest rate (same as balance display)
-    const rate = loan.interest_rate || 0;
-    const ratePercent = rate < 1 ? rate * 100 : rate;
-    const totalOwed = parseFloat(loan.amount_disbursed) * (1 + ratePercent / 100);
-    const remaining = totalOwed - parseFloat(totals.recovered);
+    const remaining = calcLoanBalance(loan, parseFloat(totals.recovered), 0);
 
     if (remaining <= 0) {
       await db.prepare("UPDATE loans SET status = 'closed', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
