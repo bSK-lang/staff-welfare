@@ -5811,16 +5811,43 @@ function permissionCheckboxes(selected = []) {
     </label>`).join('');
 }
 
+function openRolesModal(title, bodyHtml) {
+  const existing = document.getElementById('roles-modal-overlay');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'roles-modal-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;padding:24px;';
+  overlay.innerHTML = `
+    <div style="background:#fff;border-radius:12px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;
+                box-shadow:0 16px 48px rgba(0,0,0,0.22);">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px;
+                  border-bottom:1px solid #e2e8f0;">
+        <h3 style="margin:0;font-size:16px;font-weight:700;color:#1e293b;">${title}</h3>
+        <button onclick="document.getElementById('roles-modal-overlay').remove()"
+          style="background:none;border:none;font-size:22px;cursor:pointer;color:#64748b;line-height:1;">×</button>
+      </div>
+      <div style="padding:20px 24px;">${bodyHtml}</div>
+    </div>`;
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+}
+
+function closeRolesModal() {
+  const el = document.getElementById('roles-modal-overlay');
+  if (el) el.remove();
+}
+
 function openCreateRoleModal() {
-  openModal('Create Role', `
-    <div style="padding:4px 0;">
+  openRolesModal('Create Role', `
+    <div>
       <div class="form-group" style="margin-bottom:16px;">
         <label>Role Name</label>
         <input type="text" id="role-name-input" class="form-control" placeholder="e.g. Financial Secretary" maxlength="100">
       </div>
       <div class="form-group">
-        <label>Permissions</label>
-        <div id="perm-checkboxes" style="margin-top:8px;">${permissionCheckboxes()}</div>
+        <label style="margin-bottom:8px;display:block;">Permissions</label>
+        <div id="perm-checkboxes">${permissionCheckboxes()}</div>
       </div>
       <div style="margin-top:20px;">
         <button class="btn btn-admin" onclick="submitCreateRole()">Create Role</button>
@@ -5835,7 +5862,7 @@ async function submitCreateRole() {
   try {
     await api.post('/roles', { name, permissions: perms });
     toast('Role created');
-    closeModal();
+    closeRolesModal();
     loadRolesList();
   } catch (e) { toast(e.message, 'error'); }
 }
@@ -5843,15 +5870,15 @@ async function submitCreateRole() {
 function openEditRoleModal(roleId) {
   const role = _roles.find(r => r.id === roleId);
   if (!role) return;
-  openModal('Edit Role', `
-    <div style="padding:4px 0;">
+  openRolesModal('Edit Role', `
+    <div>
       <div class="form-group" style="margin-bottom:16px;">
         <label>Role Name</label>
         <input type="text" id="role-name-input" class="form-control" value="${escapeHtml(role.name)}" maxlength="100">
       </div>
       <div class="form-group">
-        <label>Permissions</label>
-        <div id="perm-checkboxes" style="margin-top:8px;">${permissionCheckboxes(role.permissions)}</div>
+        <label style="margin-bottom:8px;display:block;">Permissions</label>
+        <div id="perm-checkboxes">${permissionCheckboxes(role.permissions)}</div>
       </div>
       <div style="margin-top:20px;">
         <button class="btn btn-admin" onclick="submitEditRole(${roleId})">Save Changes</button>
@@ -5866,7 +5893,7 @@ async function submitEditRole(roleId) {
   try {
     await api.put(`/roles/${roleId}`, { name, permissions: perms });
     toast('Role updated');
-    closeModal();
+    closeRolesModal();
     loadRolesList();
   } catch (e) { toast(e.message, 'error'); }
 }
@@ -5882,8 +5909,8 @@ async function deleteRole(roleId, name) {
 
 function openCreateAccountModal() {
   if (!_roles.length) { toast('Create at least one role first', 'warning'); return; }
-  openModal('Create Role-Based Account', `
-    <div style="padding:4px 0;">
+  openRolesModal('Create Role-Based Account', `
+    <div>
       <div class="form-grid">
         <div class="form-group">
           <label>Full Name</label>
@@ -5930,14 +5957,14 @@ async function submitCreateAccount() {
   try {
     await api.post('/roles/accounts', { full_name, username, email, password, role_id: parseInt(role_id) });
     toast('Account created');
-    closeModal();
+    closeRolesModal();
     loadRoleAccounts();
   } catch (e) { toast(e.message, 'error'); }
 }
 
 function openEditAccountModal(accountId) {
-  openModal('Edit Account', `
-    <div style="padding:4px 0;">
+  openRolesModal('Edit Account', `
+    <div>
       <div class="form-grid">
         <div class="form-group">
           <label>Role</label>
@@ -5964,18 +5991,18 @@ function openEditAccountModal(accountId) {
 }
 
 async function submitEditAccount(accountId) {
-  const role_id     = document.getElementById('edit-acc-role')?.value;
-  const is_active   = document.getElementById('edit-acc-status')?.value;
+  const role_id      = document.getElementById('edit-acc-role')?.value;
+  const is_active    = document.getElementById('edit-acc-status')?.value;
   const new_password = document.getElementById('edit-acc-password')?.value;
   const payload = {
-    role_id: role_id ? parseInt(role_id) : undefined,
+    role_id:   role_id   ? parseInt(role_id)   : undefined,
     is_active: is_active !== undefined ? parseInt(is_active) : undefined,
   };
   if (new_password) payload.new_password = new_password;
   try {
     await api.put(`/roles/accounts/${accountId}`, payload);
     toast('Account updated');
-    closeModal();
+    closeRolesModal();
     loadRoleAccounts();
   } catch (e) { toast(e.message, 'error'); }
 }
