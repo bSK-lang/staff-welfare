@@ -105,6 +105,9 @@
       <button class="nav-item" data-section="sec-settings" onclick="showSection('sec-settings')">
         <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m4.22-13.78l-4.24 4.24m-2.83 2.83l-4.24 4.24m15.56 0l-4.24-4.24m-2.83-2.83l-4.24-4.24"></path></svg></span> Settings
       </button>
+      <button class="nav-item" id="nav-roles" data-section="sec-roles" onclick="showSection('sec-roles')">
+        <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span> Roles &amp; Access
+      </button>
     </nav>
     <div class="sidebar-footer">
       <button class="btn btn-ghost" style="width:100%;justify-content:center;display:flex;align-items:center;gap:8px;" onclick="logout()">
@@ -980,6 +983,28 @@
       </div>
 
       <!-- -- SYSTEM SETTINGS -- -->
+      <div class="section" id="sec-roles">
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="card-title">Roles &amp; Permissions</span>
+            <button class="btn btn-admin btn-sm" onclick="openCreateRoleModal()">+ New Role</button>
+          </div>
+          <div id="roles-list-container">
+            <p style="padding:16px;color:var(--text-muted);">Loading roles…</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="card-title">Role-Based Accounts</span>
+            <button class="btn btn-admin btn-sm" onclick="openCreateAccountModal()">+ New Account</button>
+          </div>
+          <div id="role-accounts-container">
+            <p style="padding:16px;color:var(--text-muted);">Loading accounts…</p>
+          </div>
+        </div>
+      </div>
+
       <div class="section" id="sec-settings">
         
         <!-- Admin Profile Settings -->
@@ -1880,7 +1905,8 @@ const sectionTitles = {
   'sec-staff-ledger':'Staff Financial Ledger',
   'sec-audit-log':'Admin Login/Logout Timestamp',
 
-  'sec-settings':'Admin Profile'
+  'sec-settings':'Admin Profile',
+  'sec-roles':'Roles & Access'
 };
 
 // Section navigation - wraps ui.js showSection with data loading
@@ -1916,6 +1942,7 @@ window.showSection = function(id) {
   if (id === 'sec-interest-allocations') loadInterestAllocations();
   if (id === 'sec-staff-ledger')       loadStaffLedger();
   if (id === 'sec-audit-log')          loadAuditLog();
+  if (id === 'sec-roles')              loadRolesSection();
 
   if (id === 'sec-settings')           loadSettings();
 };
@@ -5669,6 +5696,311 @@ setInterval(updateContactMessagesBadge, 60000);
 })();
 
 // -- Admin Accounts Management -------------------------------------------------
+
+// ── Roles & Access Management ──────────────────────────────────────────────────
+const ALL_PERMISSIONS = [
+  { key: 'record_contributions',      label: 'Record Contributions' },
+  { key: 'record_loan_repayments',    label: 'Record Loan Repayments' },
+  { key: 'record_loan_disbursements', label: 'Record Loan Disbursements' },
+  { key: 'record_benefits',           label: 'Record Benefits' },
+  { key: 'approve_loans',             label: 'Approve / Reject Loans' },
+  { key: 'view_ledger',               label: 'View Staff Ledger' },
+  { key: 'view_reports',              label: 'View Financial Reports' },
+  { key: 'manage_staff',              label: 'Manage Staff Accounts' },
+  { key: 'manage_overheads',          label: 'Manage Overheads' },
+];
+
+let _roles = []; // cached roles
+
+async function loadRolesSection() {
+  await Promise.all([loadRolesList(), loadRoleAccounts()]);
+}
+
+async function loadRolesList() {
+  const container = document.getElementById('roles-list-container');
+  if (!container) return;
+  container.innerHTML = '<p style="padding:16px;color:var(--text-muted);">Loading…</p>';
+  try {
+    _roles = await api.get('/roles');
+    if (!_roles.length) {
+      container.innerHTML = '<p style="padding:16px;color:var(--text-muted);">No roles yet. Create one to get started.</p>';
+      return;
+    }
+    container.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr>
+            <th>Role Name</th>
+            <th>Permissions</th>
+            <th style="text-align:center;">Actions</th>
+          </tr></thead>
+          <tbody>
+            ${_roles.map(r => `
+              <tr>
+                <td style="font-weight:600;">${escapeHtml(r.name)}</td>
+                <td style="font-size:12px;color:var(--text-muted);">
+                  ${r.permissions.length
+                    ? r.permissions.map(p => {
+                        const found = ALL_PERMISSIONS.find(x => x.key === p);
+                        return `<span style="display:inline-block;background:var(--primary)18;color:var(--primary);
+                          border-radius:10px;padding:2px 8px;margin:2px;font-size:11px;">${found ? found.label : p}</span>`;
+                      }).join('')
+                    : '<em>No permissions</em>'}
+                </td>
+                <td style="text-align:center;white-space:nowrap;">
+                  <button class="btn btn-sm btn-ghost" onclick="openEditRoleModal(${r.id})">Edit</button>
+                  <button class="btn btn-sm btn-delete" onclick="deleteRole(${r.id}, '${escapeHtml(r.name)}')">Delete</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  } catch (e) {
+    container.innerHTML = `<p style="padding:16px;color:var(--danger);">Failed to load roles: ${e.message}</p>`;
+  }
+}
+
+async function loadRoleAccounts() {
+  const container = document.getElementById('role-accounts-container');
+  if (!container) return;
+  container.innerHTML = '<p style="padding:16px;color:var(--text-muted);">Loading…</p>';
+  try {
+    const accounts = await api.get('/roles/accounts');
+    if (!accounts.length) {
+      container.innerHTML = '<p style="padding:16px;color:var(--text-muted);">No role-based accounts yet.</p>';
+      return;
+    }
+    container.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr>
+            <th>Name</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th style="text-align:center;">Actions</th>
+          </tr></thead>
+          <tbody>
+            ${accounts.map(a => `
+              <tr>
+                <td>${escapeHtml(a.full_name)}</td>
+                <td style="font-weight:600;">${escapeHtml(a.username)}</td>
+                <td>${escapeHtml(a.email)}</td>
+                <td><span style="background:var(--primary)18;color:var(--primary);border-radius:10px;padding:2px 10px;font-size:12px;">${escapeHtml(a.role_name || '—')}</span></td>
+                <td><span class="badge badge-${a.is_active ? 'green' : 'red'}">${a.is_active ? 'Active' : 'Inactive'}</span></td>
+                <td style="text-align:center;white-space:nowrap;">
+                  <button class="btn btn-sm btn-ghost" onclick="openEditAccountModal(${a.id})">Edit</button>
+                  <button class="btn btn-sm btn-delete" onclick="deleteRoleAccount(${a.id}, '${escapeHtml(a.full_name)}')">Delete</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  } catch (e) {
+    container.innerHTML = `<p style="padding:16px;color:var(--danger);">Failed to load accounts: ${e.message}</p>`;
+  }
+}
+
+function permissionCheckboxes(selected = []) {
+  return ALL_PERMISSIONS.map(p => `
+    <label style="display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;">
+      <input type="checkbox" value="${p.key}" ${selected.includes(p.key) ? 'checked' : ''}
+        style="width:16px;height:16px;cursor:pointer;">
+      <span>${p.label}</span>
+    </label>`).join('');
+}
+
+function openCreateRoleModal() {
+  openModal('Create Role', `
+    <div style="padding:4px 0;">
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Role Name</label>
+        <input type="text" id="role-name-input" class="form-control" placeholder="e.g. Financial Secretary" maxlength="100">
+      </div>
+      <div class="form-group">
+        <label>Permissions</label>
+        <div id="perm-checkboxes" style="margin-top:8px;">${permissionCheckboxes()}</div>
+      </div>
+      <div style="margin-top:20px;">
+        <button class="btn btn-admin" onclick="submitCreateRole()">Create Role</button>
+      </div>
+    </div>`);
+}
+
+async function submitCreateRole() {
+  const name = document.getElementById('role-name-input')?.value.trim();
+  if (!name) { toast('Role name is required', 'warning'); return; }
+  const perms = [...document.querySelectorAll('#perm-checkboxes input:checked')].map(el => el.value);
+  try {
+    await api.post('/roles', { name, permissions: perms });
+    toast('Role created');
+    closeModal();
+    loadRolesList();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function openEditRoleModal(roleId) {
+  const role = _roles.find(r => r.id === roleId);
+  if (!role) return;
+  openModal('Edit Role', `
+    <div style="padding:4px 0;">
+      <div class="form-group" style="margin-bottom:16px;">
+        <label>Role Name</label>
+        <input type="text" id="role-name-input" class="form-control" value="${escapeHtml(role.name)}" maxlength="100">
+      </div>
+      <div class="form-group">
+        <label>Permissions</label>
+        <div id="perm-checkboxes" style="margin-top:8px;">${permissionCheckboxes(role.permissions)}</div>
+      </div>
+      <div style="margin-top:20px;">
+        <button class="btn btn-admin" onclick="submitEditRole(${roleId})">Save Changes</button>
+      </div>
+    </div>`);
+}
+
+async function submitEditRole(roleId) {
+  const name = document.getElementById('role-name-input')?.value.trim();
+  if (!name) { toast('Role name is required', 'warning'); return; }
+  const perms = [...document.querySelectorAll('#perm-checkboxes input:checked')].map(el => el.value);
+  try {
+    await api.put(`/roles/${roleId}`, { name, permissions: perms });
+    toast('Role updated');
+    closeModal();
+    loadRolesList();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteRole(roleId, name) {
+  if (!confirmAction(`Delete role "${name}"?\n\nThis cannot be undone. Roles assigned to accounts cannot be deleted.`)) return;
+  try {
+    await api.delete(`/roles/${roleId}`);
+    toast('Role deleted');
+    loadRolesList();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function openCreateAccountModal() {
+  if (!_roles.length) { toast('Create at least one role first', 'warning'); return; }
+  openModal('Create Role-Based Account', `
+    <div style="padding:4px 0;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="acc-fullname" class="form-control" placeholder="e.g. John Doe">
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="acc-username" class="form-control" placeholder="e.g. john.doe">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="acc-email" class="form-control" placeholder="e.g. john@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="acc-password" class="form-control" placeholder="Min. 6 characters">
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select id="acc-role" class="form-control">
+            <option value="">Select role…</option>
+            ${_roles.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">
+        ℹ️ The user will be required to change their password on first login.
+      </p>
+      <div style="margin-top:16px;">
+        <button class="btn btn-admin" onclick="submitCreateAccount()">Create Account</button>
+      </div>
+    </div>`);
+}
+
+async function submitCreateAccount() {
+  const full_name = document.getElementById('acc-fullname')?.value.trim();
+  const username  = document.getElementById('acc-username')?.value.trim();
+  const email     = document.getElementById('acc-email')?.value.trim();
+  const password  = document.getElementById('acc-password')?.value;
+  const role_id   = document.getElementById('acc-role')?.value;
+  if (!full_name || !username || !email || !password || !role_id) {
+    toast('All fields are required', 'warning'); return;
+  }
+  try {
+    await api.post('/roles/accounts', { full_name, username, email, password, role_id: parseInt(role_id) });
+    toast('Account created');
+    closeModal();
+    loadRoleAccounts();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function openEditAccountModal(accountId) {
+  openModal('Edit Account', `
+    <div style="padding:4px 0;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Role</label>
+          <select id="edit-acc-role" class="form-control">
+            ${_roles.map(r => `<option value="${r.id}">${escapeHtml(r.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="edit-acc-status" class="form-control">
+            <option value="1">Active</option>
+            <option value="0">Inactive</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>New Password <small style="color:var(--text-muted)">(leave blank to keep)</small></label>
+          <input type="password" id="edit-acc-password" class="form-control" placeholder="Leave blank to keep current">
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <button class="btn btn-admin" onclick="submitEditAccount(${accountId})">Save Changes</button>
+      </div>
+    </div>`);
+}
+
+async function submitEditAccount(accountId) {
+  const role_id     = document.getElementById('edit-acc-role')?.value;
+  const is_active   = document.getElementById('edit-acc-status')?.value;
+  const new_password = document.getElementById('edit-acc-password')?.value;
+  const payload = {
+    role_id: role_id ? parseInt(role_id) : undefined,
+    is_active: is_active !== undefined ? parseInt(is_active) : undefined,
+  };
+  if (new_password) payload.new_password = new_password;
+  try {
+    await api.put(`/roles/accounts/${accountId}`, payload);
+    toast('Account updated');
+    closeModal();
+    loadRoleAccounts();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function deleteRoleAccount(accountId, name) {
+  if (!confirmAction(`Delete account for "${name}"?\n\nThis cannot be undone.`)) return;
+  try {
+    await api.delete(`/roles/accounts/${accountId}`);
+    toast('Account deleted');
+    loadRoleAccounts();
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+// Hide "Roles & Access" nav item for non-super-admins
+(function restrictNavForRoles() {
+  const stored = localStorage.getItem('wf_user');
+  if (!stored) return;
+  try {
+    const user = JSON.parse(stored);
+    if (user.role_id) {
+      const btn = document.getElementById('nav-roles');
+      if (btn) btn.style.display = 'none';
+    }
+  } catch (_) {}
+})();
 </script>
 </body>
 </html>

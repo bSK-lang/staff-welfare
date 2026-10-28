@@ -16,7 +16,7 @@ function authenticateToken(req, res, next) {
     if (decoded.type === 'admin') {
       // Verify admin still exists and is active
       const query = adaptQuery(
-        'SELECT id, username, email, is_active, must_change_password, linked_staff_id FROM admins WHERE id = ?',
+        'SELECT id, username, email, is_active, must_change_password, linked_staff_id, role_id FROM admins WHERE id = ?',
         [decoded.id]
       );
       getDb().get(query.sql, query.params).then(admin => {

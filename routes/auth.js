@@ -236,6 +236,18 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
       // Don't fail the login for audit log issues
     }
 
+    // Fetch role permissions if role_id is set
+    let permissions = null;
+    let role_name = 'Super Admin';
+    if (admin.role_id) {
+      const roleQuery = adaptQuery('SELECT name, permissions FROM admin_roles WHERE id = ?', [admin.role_id]);
+      const role = await db.get(roleQuery.sql, roleQuery.params);
+      if (role) {
+        permissions = Array.isArray(role.permissions) ? role.permissions : JSON.parse(role.permissions || '[]');
+        role_name = role.name;
+      }
+    }
+
     res.json({
       token,
       must_change_password: Boolean(admin.must_change_password),
@@ -244,7 +256,10 @@ router.post('/admin-login', validate(authAdminLoginSchema), async (req, res) => 
         username: admin.username,
         email: admin.email,
         type: 'admin',
-        name: admin.full_name
+        name: admin.full_name,
+        role_id: admin.role_id || null,
+        role_name,
+        permissions,
       }
     });
   } catch (err) {
