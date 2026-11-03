@@ -901,12 +901,6 @@ router.get('/ledger', requirePermission('view_ledger'), async (req, res) => {
     const dividend = profitNumerator / accrualDenominator;
     const interest = dividend * profitNumerator;
 
-    // Latest period dividend per share from interest_allocations (period-based, not recalculated)
-    const latestDividendRow = await db.prepare(
-      `SELECT dividend_per_share FROM interest_allocations ORDER BY period DESC LIMIT 1`
-    ).get();
-    const latestDividendPerShare = parseFloat(latestDividendRow?.dividend_per_share) || 0;
-
     // Accrued Benefit Summary = sum of each staff member's accrued benefit
     // Per-staff accrued = MAX(0, their contributions - their benefits withdrawn)
     // Includes all active welfare members (staff + admin-members) to match contributions total
@@ -942,7 +936,6 @@ router.get('/ledger', requirePermission('view_ledger'), async (req, res) => {
       benefits_withdrawn: benefitsWithdrawn,
       overhead_summary: overheadSummary,
       dividend,
-      latest_dividend_per_share: latestDividendPerShare,
       interest,
       profit: profitNumerator,
       accrued_benefit: accruedBenefit,
