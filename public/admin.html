@@ -2164,11 +2164,9 @@ async function loadDashboard() {
                        + parseFloat(data.loan_recovered   || 0);
     document.getElementById('gas-current-asset').textContent = fmtCurrency(currentAsset);
 
-    // Calculate dividend: (Loan Received - Loan Disbursed) / (Contributions - Benefits Withdrawn)
-    const loanProfit = (data.loan_received || 0) - (data.loan_disbursed || 0);
-    const netContributions = (data.total_contributions || 0) - (data.benefits_withdrawn || 0);
-    const calculatedDividend = netContributions > 0 ? (loanProfit / netContributions) : 0;
-    document.getElementById('gas-dividend').textContent = fmt(calculatedDividend, 6);
+    // Current Dividend Per Share = latest period's recorded dividend_per_share from interest_allocations
+    const latestDividend = data.latest_dividend_per_share || 0;
+    document.getElementById('gas-dividend').textContent = fmt(latestDividend, 6);
 
     const oh = data.overhead_summary || { individual: {}, group: {} };
     const ohPurchases = (oh.individual.purchases||0) + (oh.group.purchases||0);
