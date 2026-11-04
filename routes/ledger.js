@@ -14,18 +14,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
   try {
     const fin = await getStaffFinancials(db, uid);
 
-    // Overheads (ledger-specific, not needed in admin summary)
-    const overheads = await db.prepare(`
-      SELECT scope, type, COALESCE(SUM(amount),0) as total
-      FROM overheads WHERE user_id=? GROUP BY scope, type
-    `).all(uid);
-    const overheadSummary = {
-      individual: { purchases: 0, donations: 0, loss: 0 },
-      group:      { purchases: 0, donations: 0, loss: 0 },
-    };
-    overheads.forEach(o => {
-      if (overheadSummary[o.scope]) overheadSummary[o.scope][o.type] = parseFloat(o.total) || 0;
-    });
+    // Overheads are org-level, not per-staff — omitted from individual ledger
 
     // Per-month interest breakdown
     const interestMonthly = await db.prepare(
@@ -53,7 +42,7 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
         accrued_benefit:            fin.accrued_benefit,
         revised_accrued:            fin.net_balance,
       },
-      overhead_summary:      overheadSummary,
+      overhead_summary:      { group: { purchases: 0, donations: 0, loss: 0 } },
       monthly_contributions: monthly,
       interest_monthly:      interestMonthly,
     });

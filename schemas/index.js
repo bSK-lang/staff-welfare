@@ -162,8 +162,6 @@ const benefitReviewSchema = z.object({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const overheadCreateSchema = z.object({
-  user_id:     positiveInt,
-  scope:       z.enum(['individual', 'group']),
   type:        z.enum(['purchases', 'donations', 'loss']),
   amount:      z.coerce.number().min(0.01),
   month:       monthStr,

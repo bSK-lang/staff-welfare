@@ -783,22 +783,6 @@
           <form id="overheadForm" onsubmit="recordOverhead(event)">
             <div class="form-grid">
               <div class="form-group">
-                <label>Staff Member</label>
-                <div class="searchable-select" id="oh-staff-wrapper">
-                  <input type="text" class="form-control searchable-select-input" id="oh-staff-search"
-                    placeholder="Search by name or welfare ID..." autocomplete="off"/>
-                  <input type="hidden" id="oh-staff" required />
-                  <div class="searchable-select-dropdown" id="oh-staff-dropdown"></div>
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Scope</label>
-                <select class="form-control" id="oh-scope" required>
-                  <option value="individual">Individual</option>
-                  <option value="group">Group</option>
-                </select>
-              </div>
-              <div class="form-group">
                 <label>Type</label>
                 <select class="form-control" id="oh-type" required>
                   <option value="purchases">Purchases</option>
@@ -836,9 +820,6 @@
               <thead>
                 <tr>
                   <th>Month</th>
-                  <th>Welfare ID</th>
-                  <th>Name</th>
-                  <th>Scope</th>
                   <th>Type</th>
                   <th class="text-right">Amount</th>
                   <th>Description</th>
@@ -846,7 +827,7 @@
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody id="overheads-table"><tr><td colspan="9" class="table-empty">Loading...</td></tr></tbody>
+              <tbody id="overheads-table"><tr><td colspan="6" class="table-empty">Loading...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -2170,10 +2151,10 @@ async function loadDashboard() {
     const monthDividend = monthNetContributions > 0 ? (monthLoanProfit / monthNetContributions) : 0;
     document.getElementById('gas-dividend').textContent = fmt(monthDividend, 6);
 
-    const oh = data.overhead_summary || { individual: {}, group: {} };
-    const ohPurchases = (oh.individual.purchases||0) + (oh.group.purchases||0);
-    const ohDonations = (oh.individual.donations||0) + (oh.group.donations||0);
-    const ohLoss      = (oh.individual.loss||0)      + (oh.group.loss||0);
+    const oh = data.overhead_summary || { group: {} };
+    const ohPurchases = (oh.group.purchases||0);
+    const ohDonations = (oh.group.donations||0);
+    const ohLoss      = (oh.group.loss||0);
     const ohTotal     = ohPurchases + ohDonations + ohLoss;
 
     // Update the summary card badge - current month overheads
@@ -4619,10 +4600,6 @@ async function loadOverheadsMgmt() {
           tbody.innerHTML = '<tr><td colspan="9" class="table-empty">No overhead records yet</td></tr>';
         } else {
           tbody.innerHTML = rows.map(o => {
-            const name = `${o.other_names || ''} ${o.surname || ''}`.trim() || '-';
-            const scopeBadge = o.scope === 'group'
-              ? '<span class="badge badge-blue">Group</span>'
-              : '<span class="badge badge-green">Individual</span>';
             const typeBadge = {
               purchases: '<span class="badge badge-orange">Purchases</span>',
               donations: '<span class="badge badge-purple">Donations</span>',
@@ -4630,11 +4607,6 @@ async function loadOverheadsMgmt() {
             }[o.type] || o.type;
             return `<tr>
               <td style="font-weight:600;">${o.month || '-'}</td>
-              <td><span class="sdm-link" onclick="openStaffDashboardModal(0)"
-                style="color:#1e3a8a;cursor:pointer;font-weight:600;text-decoration:underline dotted;"
-                title="View Staff Dashboard">${o.staff_number || '-'}</span></td>
-              <td>${escapeHtml(name)}</td>
-              <td>${scopeBadge}</td>
               <td>${typeBadge}</td>
               <td class="text-right fw-bold">${fmtCurrency(o.amount)}</td>
               <td style="font-size:12px;color:var(--text-muted);">${escapeHtml(o.description || '-')}</td>
@@ -4648,7 +4620,7 @@ async function loadOverheadsMgmt() {
           }).join('');
         }
       } catch (tableErr) {
-        tbody.innerHTML = `<tr><td colspan="9" class="table-empty text-danger">Error loading overheads: ${tableErr.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="table-empty text-danger">Error loading overheads: ${tableErr.message}</td></tr>`;
       }
     }
 
@@ -4675,21 +4647,18 @@ async function deleteOverhead(id) {
 async function recordOverhead(e) {
   e.preventDefault();
   const data = {
-    user_id:     parseInt(document.getElementById('oh-staff').value),
-    scope:       document.getElementById('oh-scope').value,
     type:        document.getElementById('oh-type').value,
     amount:      parseFloat(document.getElementById('oh-amount').value),
     month:       document.getElementById('oh-month').value,
     description: document.getElementById('oh-desc').value.trim(),
   };
-  if (!data.user_id || !data.scope || !data.type || !data.amount || !data.month) {
+  if (!data.type || !data.amount || !data.month) {
     toast('Please fill all required fields','warning'); return;
   }
   try {
     await api.post('/overheads', data);
     toast('Overhead recorded');
     document.getElementById('overheadForm').reset();
-    document.getElementById('oh-staff-search').value = '';
     loadDashboard();
     loadOverheadsMgmt();
   } catch(e) { if (isPermissionError(e)) { showNoAccess('sec-overheads-mgmt'); } else { toast(e.message,'error'); } }

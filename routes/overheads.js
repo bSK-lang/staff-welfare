@@ -24,12 +24,11 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 
     // Structured summary
     const summary = {
-      individual: { purchases: 0, donations: 0, loss: 0 },
-      group:      { purchases: 0, donations: 0, loss: 0 }
+      group: { purchases: 0, donations: 0, loss: 0 }
     };
 
     overheads.forEach(o => {
-      summary[o.scope][o.type] += o.amount;
+      if (summary[o.scope]) summary[o.scope][o.type] += o.amount;
     });
 
     res.json({ overheads, summary });
@@ -42,16 +41,13 @@ router.get('/:userId', authenticateToken, requireOwnerOrAdmin, async (req, res) 
 // POST /api/overheads
 router.post('/', authenticateToken, requireAdmin, requirePermission('manage_overheads'), validate(overheadCreateSchema), async (req, res) => {
   const db = getDb();
-  const { user_id, scope, type, amount, month, description } = req.body;
+  const { type, amount, month, description } = req.body;
 
   try {
-    const user = await db.prepare("SELECT id FROM users WHERE id = ? AND role = 'staff'").get(user_id);
-    if (!user) return res.status(404).json({ error: 'Staff member not found' });
-
     const result = await db.prepare(`
       INSERT INTO overheads (user_id, scope, type, amount, month, description, recorded_by)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(user_id, scope, type, parseFloat(amount), month, description || null, req.user.id);
+    `).run(null, 'group', type, parseFloat(amount), month, description || null, req.user.id);
 
     res.status(201).json({ id: result.lastInsertRowid, message: 'Overhead recorded' });
   } catch (err) {

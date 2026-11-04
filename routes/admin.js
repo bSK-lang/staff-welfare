@@ -868,7 +868,7 @@ router.get('/ledger', requirePermission('view_ledger'), async (req, res) => {
     const roiMonth            = loanReceivedMonth - loanDisbursedMonth;
     const ohTotalMonth        = parseFloat(overheadsMonth?.total) || 0;
 
-    const overheadSummary = { individual: {}, group: {} };
+    const overheadSummary = { group: {} };
     if (overheads && Array.isArray(overheads)) {
       overheads.forEach(o => { overheadSummary[o.scope][o.type] = o.total; });
     }
@@ -1806,19 +1806,12 @@ router.get('/overheads/all', async (req, res) => {
     const rows = await db.prepare(`
       SELECT
         o.id,
-        o.scope,
         o.type,
         o.amount,
         o.month,
         o.description,
-        o.created_at,
-        u.staff_number,
-        p.surname,
-        p.other_names,
-        p.staff_school_id
+        o.created_at
       FROM overheads o
-      JOIN users u ON u.id = o.user_id
-      LEFT JOIN profiles p ON p.user_id = o.user_id
       ORDER BY o.created_at DESC
       LIMIT 500
     `).all();
