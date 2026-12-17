@@ -138,13 +138,14 @@
     // values — this guarantees the footer always matches what the rows show.
     const activeLoans = loans.filter(l => l.status !== 'rejected' && l.status !== 'pending');
     const loanRows = activeLoans.map(l => {
-      const recovered   = parseFloat(l.total_recovered) || 0;
-      const refunded    = parseFloat(l.total_refunded)  || 0;
-      const repaid      = recovered - refunded;   // net amount actually kept
-      const repayable   = parseFloat(l.amount_received)  || 0;
-      const disbursed   = parseFloat(l.amount_disbursed) || 0;
-      const outstanding = repayable - repaid;   // can be negative (overpaid)
-      return { l, repaid, repayable, disbursed, outstanding };
+      const recovered    = parseFloat(l.total_recovered)    || 0;
+      const refunded     = parseFloat(l.total_refunded)     || 0;
+      const repaid       = recovered - refunded;   // net amount actually kept
+      const repayable    = parseFloat(l.amount_received)    || 0;
+      const disbursed    = parseFloat(l.amount_disbursed)   || 0;
+      const outstanding  = repayable - repaid;   // can be negative (overpaid)
+      const monthlyInst  = parseFloat(l.monthly_instalment) || 0;
+      return { l, repaid, repayable, disbursed, outstanding, monthlyInst };
     });
     const totalRepaid      = loanRows.reduce((s, r) => s + r.repaid,      0);
     const totalOutstanding = loanRows.reduce((s, r) => s + r.outstanding, 0);
@@ -162,18 +163,20 @@
                 <th style="padding:8px 10px;text-align:left;color:#64748b;font-weight:600;">Category</th>
                 <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Disbursed</th>
                 <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Total Repayable</th>
+                <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Monthly Repayment</th>
                 <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Amount Repaid</th>
                 <th style="padding:8px 10px;text-align:right;color:#64748b;font-weight:600;">Outstanding</th>
                 <th style="padding:8px 10px;text-align:center;color:#64748b;font-weight:600;">Status</th>
               </tr>
             </thead>
             <tbody>
-              ${loanRows.map(({ l, repaid, repayable, disbursed, outstanding }) => {
+              ${loanRows.map(({ l, repaid, repayable, disbursed, outstanding, monthlyInst }) => {
                 const sc = l.status === 'active' ? '#15803d' : '#64748b';
                 return `<tr style="border-bottom:1px solid #f1f5f9;">
                   <td style="padding:8px 10px;">${esc(l.category_name || '—')}</td>
                   <td style="padding:8px 10px;text-align:right;">${fmt(disbursed)}</td>
                   <td style="padding:8px 10px;text-align:right;">${fmt(repayable)}</td>
+                  <td style="padding:8px 10px;text-align:right;font-weight:600;color:#1e3a8a;">${monthlyInst > 0 ? fmt(monthlyInst) : '—'}</td>
                   <td style="padding:8px 10px;text-align:right;font-weight:600;color:#15803d;">${fmt(repaid)}</td>
                   <td style="padding:8px 10px;text-align:right;font-weight:600;color:${outstanding < 0 ? '#15803d' : outstanding > 0 ? '#b91c1c' : '#15803d'};">${fmt(outstanding)}</td>
                   <td style="padding:8px 10px;text-align:center;">
@@ -186,7 +189,7 @@
             </tbody>
             <tfoot>
               <tr style="background:#f8fafc;border-top:2px solid #e2e8f0;">
-                <td colspan="3" style="padding:10px;font-weight:700;color:#1e293b;">Total</td>
+                <td colspan="4" style="padding:10px;font-weight:700;color:#1e293b;">Total</td>
                 <td style="padding:10px;text-align:right;font-weight:700;color:#15803d;">${fmt(totalRepaid)}</td>
                 <td style="padding:10px;text-align:right;font-weight:700;color:${totalOutstanding < 0 ? '#15803d' : '#b91c1c'};">${fmt(totalOutstanding)}</td>
                 <td></td>
